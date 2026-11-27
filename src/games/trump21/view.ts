@@ -207,7 +207,7 @@ addStrings(
       <h4>Winning</h4>
       <p>Closest to the <b>target</b> (21 unless a Trick Card changes it) without going over wins 1:1. If both bust, the lower total wins. <b>Ties go to you.</b> <b>Safe Exit</b> ends the round at once and half your bet comes back.</p>
       <h4>Trick Cards</h4>
-      <p>Each round you and the dealer get a Trick Card (up to <b>five</b>, kept between rounds; one that comes with your hand full is discarded at once, until you play one). Tap a Trick Card to play it any time on your turn; <b>press and hold it to read what it does</b> without playing it. There are {n} of them. Each has a <b>rarity</b>, its colour, which sets how often it is dealt, and a <b>category</b>, the badge in its corner, which tells what it is for.</p>
+      <p>Each round you and the dealer start with <b>one</b> new Trick Card, and a hit may turn up a bonus one (up to <b>five</b> in hand; one that comes with your hand full is discarded at once). The ones not played are discarded when the round is over. Tap a Trick Card to play it any time on your turn; <b>press and hold it to read what it does</b> without playing it. There are {n} of them. Each has a <b>rarity</b>, its colour, which sets how often it is dealt, and a <b>category</b>, the badge in its corner, which tells what it is for.</p>
       <p><b>Bonus Trick Cards:</b> about one hit in five turns up a Trick Card instead of your card. It joins your hand with its own sound, the turn stays yours, and your next hit is a sure card, so the bonus never costs you your draw. The dealer's cards can bring a Trick Card along too.</p>
       <p>The dealer plays Trick Cards too! A <b>Barrier</b> blocks the next attack Trick Card played against its owner.</p>
       <p>Target cards set the line to 17, 18, 19, 20, 21, 22, 23, 24, 27 or 29.</p>`,
@@ -398,7 +398,7 @@ addStrings(
       <h4>Vitória</h4>
       <p>Quem chegar mais perto do <b>alvo</b> (21, a não ser que uma Trick Card mude) sem passar ganha 1:1. Se os dois estourarem, vence o total menor. <b>Empate é seu.</b> A <b>Saída Segura</b> encerra a rodada na hora e metade da aposta volta.</p>
       <h4>Trick Cards</h4>
-      <p>A cada rodada você e o dealer ganham uma Trick Card (até <b>cinco</b>, guardadas entre rodadas; uma que chega com a sua mão cheia é descartada na hora, até você usar alguma). Toque numa Trick Card para usá-la no seu turno; <b>segure-a para ler o que ela faz</b> sem usá-la. São {n}. Cada uma tem uma <b>raridade</b>, a sua cor, que define com que frequência ela sai, e uma <b>categoria</b>, o selo no canto, que diz para que ela serve.</p>
+      <p>A cada rodada você e o dealer começam com <b>uma</b> Trick Card nova, e um pedido pode trazer uma bônus (até <b>cinco</b> na mão; uma que chega com a sua mão cheia é descartada na hora). As que não forem usadas são descartadas quando a rodada termina. Toque numa Trick Card para usá-la no seu turno; <b>segure-a para ler o que ela faz</b> sem usá-la. São {n}. Cada uma tem uma <b>raridade</b>, a sua cor, que define com que frequência ela sai, e uma <b>categoria</b>, o selo no canto, que diz para que ela serve.</p>
       <p><b>Trick Cards bônus:</b> mais ou menos um pedido em cada cinco tira uma Trick Card no lugar da sua carta. Ela entra na sua mão com um som próprio, o turno continua seu e o próximo pedido é carta garantida, então o bônus nunca custa o seu saque. As cartas do dealer também podem trazer uma Trick Card junto.</p>
       <p>O dealer também usa Trick Cards! A <b>Barreira</b> bloqueia a próxima Trick Card de ataque usada contra quem a jogou.</p>
       <p>As Trick Cards de alvo levam a linha para 17, 18, 19, 20, 21, 22, 23, 24, 27 ou 29.</p>`,
@@ -530,7 +530,7 @@ export class Trump21View extends TableGame {
   }
 
   /** The player's trumps: a tap plays one on your turn, a press held shows what it does. */
-  private renderTrumps() {
+  protected renderTrumps() {
     const el = this.rowEl;
     if (!el) return;
     const ids = this.duel.trumps.player;

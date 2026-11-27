@@ -667,6 +667,11 @@ export class Duel {
   bonusChance = BONUS_ON_HIT;
   /** This round's deal skips the player's Trick Card: he starts the table with the one he picked (once). */
   skipPlayerGrant = false;
+  /**
+   * Fresh hands: every round starts with one new Trick Card each; the ones not played are discarded
+   * when the round is over (a Sealed Deck keeps them, since no new ones come).
+   */
+  freshHands = false;
   /** A rival's bets this round: Guard, Stakes (the round's multiplier), Bounty. */
   rivalGuard = false;
   roundStakes = 1;
@@ -914,6 +919,11 @@ export class Duel {
     this.give('dealer');
     this.give('player');
     this.give('dealer');
+    // fresh hands: last round's unplayed Trick Cards are gone (the player keeps the one he picked for the table)
+    if (this.freshHands && !this.sealed) {
+      if (!this.skipPlayerGrant) this.trumps.player = [];
+      this.trumps.dealer = [];
+    }
     // one Trick Card each a round (the first round of a run's table: the player's may be the one he picked)
     if (this.skipPlayerGrant) this.skipPlayerGrant = false;
     else this.grant('player', 1);

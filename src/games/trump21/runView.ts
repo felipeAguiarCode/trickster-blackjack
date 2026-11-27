@@ -137,6 +137,8 @@ export class RunView extends Trump21View {
       d.bonusChance = BONUS_ON_HIT;
       d.openHand = false;
     }
+    // every round starts with one Trick Card each (the unplayed ones go when it ends)
+    d.freshHands = true;
     // the felt matches the table's banner on the map: the First Table green, the Second Table blue, the Royal Table red
     this.felt = this.mode === 'run' && run.stage === BOSS ? 'boss' : this.mode === 'run' && run.stage === 1 ? 'second' : 'trump21';
     d.maxTricks = rule === 'shortHands' ? SHORT_HANDS : MAX_TRUMPS;
@@ -313,6 +315,13 @@ export class RunView extends Trump21View {
   protected async afterRound() {
     const run = this.run;
     run.rounds++;
+    // the round is over: the Trick Cards not played are discarded (a Sealed Deck keeps them)
+    const d = this.duel;
+    if (d.freshHands && !d.sealed) {
+      d.trumps.player = [];
+      d.trumps.dealer = [];
+      this.renderTrumps();
+    }
     this.save();
     const won = run.rival < MIN_BET;
     const lost = !won && this.bank.stack < MIN_BET;

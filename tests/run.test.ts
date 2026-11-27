@@ -201,6 +201,32 @@ describe('one Trick Card each to start', () => {
     p.start();
     expect(p.trumps.player).toHaveLength(2);
   });
+
+  it('fresh hands: every round starts with one Trick Card each, the unplayed ones gone', () => {
+    const d = new Duel(seededRng(9));
+    d.freshHands = true;
+    for (let round = 0; round < 6; round++) {
+      d.start();
+      expect([d.trumps.player.length, d.trumps.dealer.length]).toEqual([1, 1]);
+    }
+    // a hit may still bring a bonus card within the round
+    let bonus = 0;
+    for (let seed = 1; seed <= 40; seed++) {
+      const x = new Duel(seededRng(seed));
+      x.freshHands = true;
+      x.start();
+      x.hit('player');
+      if (x.trumps.player.length > 1) bonus++;
+    }
+    expect(bonus).toBeGreaterThan(0);
+    // a Sealed Deck keeps what is held (no new ones come)
+    const s = new Duel(seededRng(2));
+    s.freshHands = true;
+    s.sealed = true;
+    s.trumps.player = ['jackpot', 'mirror'];
+    s.start();
+    expect(s.trumps.player).toEqual(['jackpot', 'mirror']);
+  });
 });
 
 describe('the table\'s rarest Trick Card holds for both sides', () => {
