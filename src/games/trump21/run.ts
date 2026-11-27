@@ -199,7 +199,7 @@ export function rivalPool(world: number, stake = 1): TrumpId[] {
 /** The cards a specialty leans to (Combinations and Every Specialty lean to none: everything goes). */
 export const focusCards = (sp: Specialty): TrumpId[] => (sp === 'all' || sp === 'combos' ? [] : SPECIALTY_CARDS[sp]);
 
-export function newRun(stake = 1, deck: DeckId = 'vault'): RunState {
+export function newRun(stake = 1, deck: DeckId = 'normal'): RunState {
   const b = loadBest();
   const s: RunState = {
     world: 1,
@@ -510,10 +510,14 @@ addStrings(
     'run.deckSub': 'Every deck plays the run its own way. Its back is the one the cards wear at your tables.',
     'run.stakes': 'Stakes',
     'deck.vault': 'Vault Deck',
+    'deck.normal': 'Normal Deck',
+    'deck.normal.d': 'The game as it is: no effects.',
+    'deck.none': 'No effects: the game as it is',
     'deck.diff.1': 'Easy',
     'deck.diff.2': 'Normal',
-    'deck.diff.3': 'Hard',
-    'deck.diff.4': 'Very Hard',
+    'deck.diff.3': 'Challenging',
+    'deck.diff.4': 'Hard',
+    'deck.diff.5': 'Very Hard',
     'deck.aspect.bank': 'Bankroll',
     'deck.aspect.tricks': 'Trick Cards',
     'deck.aspect.rival': 'Rival',
@@ -664,10 +668,14 @@ addStrings(
     'run.deckSub': 'Cada baralho muda a jornada do seu jeito. O verso dele é o das cartas nas suas mesas.',
     'run.stakes': 'Stakes',
     'deck.vault': 'Baralho do Cofre',
+    'deck.normal': 'Baralho Normal',
+    'deck.normal.d': 'O jogo como ele é: sem efeitos.',
+    'deck.none': 'Sem efeitos: o jogo como ele é',
     'deck.diff.1': 'Fácil',
     'deck.diff.2': 'Normal',
-    'deck.diff.3': 'Difícil',
-    'deck.diff.4': 'Muito Difícil',
+    'deck.diff.3': 'Desafiador',
+    'deck.diff.4': 'Difícil',
+    'deck.diff.5': 'Muito Difícil',
     'deck.aspect.bank': 'Banco',
     'deck.aspect.tricks': 'Trick Cards',
     'deck.aspect.rival': 'Rival',

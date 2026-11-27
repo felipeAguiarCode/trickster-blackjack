@@ -3716,59 +3716,7 @@
   vertical-align: middle;
 }
 
-/* ---------------- the deck picker before a run */
-.dk-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: calc(2.6 * var(--u));
-  perspective: calc(120 * var(--u));
-}
-
-.dk-card {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: calc(1 * var(--u));
-  padding: calc(2.2 * var(--u)) calc(1.6 * var(--u));
-  border-radius: calc(3 * var(--u));
-  background: linear-gradient(160deg, rgba(30, 26, 46, 0.92), rgba(12, 10, 20, 0.92));
-  border: calc(0.4 * var(--u)) solid rgba(214, 180, 106, 0.3);
-  text-align: center;
-  transition:
-    transform 0.15s,
-    border-color 0.2s,
-    box-shadow 0.2s;
-}
-
-.dk-card img {
-  width: calc(16 * var(--u));
-  border-radius: calc(1.4 * var(--u));
-  border: calc(0.35 * var(--u)) solid #f3e7c6;
-  box-shadow: 0 calc(1 * var(--u)) calc(2 * var(--u)) rgba(0, 0, 0, 0.55);
-  transform: rotate(-4deg);
-}
-
-.dk-card b {
-  margin-top: calc(0.6 * var(--u));
-  font: 800 calc(3.6 * var(--u)) / 1.05 'Cinzel';
-  color: #fff3cf;
-}
-
-.dk-card small {
-  font: 500 calc(2.7 * var(--u)) / 1.2 'Barlow Condensed';
-  color: #c9d0da;
-}
-
-.dk-card.on {
-  border-color: #ffe9a6;
-  box-shadow: 0 0 calc(3 * var(--u)) rgba(255, 215, 120, 0.55);
-  transform: translateY(calc(-0.8 * var(--u)));
-}
-
-.dk-card.on img {
-  transform: rotate(0deg) scale(1.05);
-}
-
+/* ---------------- the deck picker before a run: the stakes */
 .dk-stakes {
   display: flex;
   flex-direction: column;
@@ -3833,26 +3781,6 @@
 }
 
 /* ---------------- each deck in its colour, with its difficulty and its four effects */
-.dk-card {
-  border-color: color-mix(in srgb, var(--dc) 45%, transparent);
-}
-
-.dk-card b {
-  color: var(--dc);
-}
-
-.dk-card small {
-  font: 700 calc(2.8 * var(--u)) / 1 'Barlow Condensed';
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: #e9e3d2;
-}
-
-.dk-card.on {
-  border-color: var(--dc);
-  box-shadow: 0 0 calc(3 * var(--u)) color-mix(in srgb, var(--dc) 70%, transparent);
-}
-
 .dk-pips {
   display: inline-flex;
   gap: calc(0.8 * var(--u));
@@ -3943,4 +3871,243 @@
 
 .dk-row.on .dk-ic svg {
   fill: var(--dc);
+}
+
+/* ---------------- the deck picker: one floating, turning deck box at a time */
+.runsetup .sp-body {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.dk-stage {
+  position: relative;
+  height: calc(86 * var(--u));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  perspective: calc(190 * var(--u));
+  touch-action: pan-y;
+  user-select: none;
+}
+
+.dk-float {
+  position: relative;
+  flex: 1;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  animation: dk-float 2.8s ease-in-out infinite alternate;
+}
+
+@keyframes dk-float {
+  to {
+    translate: 0 calc(-2.6 * var(--u));
+  }
+}
+
+.dk-spin {
+  transform-style: preserve-3d;
+  scale: 1.45;
+  animation: dk-turn 9s linear infinite;
+}
+
+@keyframes dk-turn {
+  from {
+    transform: rotateX(-12deg) rotateY(0deg);
+  }
+  to {
+    transform: rotateX(-12deg) rotateY(360deg);
+  }
+}
+
+.dk-shadow {
+  position: absolute;
+  bottom: calc(3 * var(--u));
+  left: 50%;
+  width: calc(44 * var(--u));
+  height: calc(5 * var(--u));
+  margin-left: calc(-22 * var(--u));
+  border-radius: 50%;
+  background: radial-gradient(ellipse, color-mix(in srgb, var(--dc) 45%, rgba(0, 0, 0, 0.6)), transparent 70%);
+  filter: blur(calc(1 * var(--u)));
+}
+
+/* the box: 28 wide, 40 tall, 9 deep */
+.dk-box {
+  position: relative;
+  width: calc(28 * var(--u));
+  height: calc(40 * var(--u));
+  transform-style: preserve-3d;
+}
+
+.dk-face {
+  position: absolute;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.dk-front,
+.dk-rear {
+  inset: 0;
+  border-radius: calc(1.4 * var(--u));
+  overflow: hidden;
+  border: calc(0.6 * var(--u)) solid color-mix(in srgb, var(--dc) 60%, #fff3cf);
+  background: color-mix(in srgb, var(--dc) 40%, #0b0a16);
+  box-shadow: inset 0 0 calc(3 * var(--u)) rgba(0, 0, 0, 0.45);
+}
+
+.dk-front {
+  transform: translateZ(calc(4.5 * var(--u)));
+}
+
+.dk-rear {
+  transform: rotateY(180deg) translateZ(calc(4.5 * var(--u)));
+}
+
+.dk-front img,
+.dk-rear img {
+  position: absolute;
+  inset: calc(1.6 * var(--u)) calc(1.6 * var(--u)) calc(9 * var(--u));
+  width: calc(100% - calc(3.2 * var(--u)));
+  height: calc(100% - calc(10.6 * var(--u)));
+  object-fit: cover;
+  border-radius: calc(1 * var(--u));
+}
+
+.dk-band {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: calc(8.4 * var(--u));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(0.6 * var(--u));
+  background: linear-gradient(180deg, color-mix(in srgb, var(--dc) 70%, #000), color-mix(in srgb, var(--dc) 35%, #000));
+  border-top: calc(0.35 * var(--u)) solid #f0d58f;
+  font: 900 calc(3 * var(--u)) / 1 'Cinzel';
+  letter-spacing: 0.2em;
+  color: #ffe39a;
+}
+
+.dk-band small {
+  font: 700 calc(2.2 * var(--u)) / 1 'Barlow Condensed';
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #fff3cf;
+}
+
+.dk-side {
+  top: 0;
+  left: calc(9.5 * var(--u));
+  width: calc(9 * var(--u));
+  height: calc(40 * var(--u));
+  display: grid;
+  place-items: center;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--dc) 50%, #000), color-mix(in srgb, var(--dc) 75%, #000), color-mix(in srgb, var(--dc) 50%, #000));
+  border-top: calc(0.4 * var(--u)) solid #f0d58f;
+  border-bottom: calc(0.4 * var(--u)) solid #f0d58f;
+}
+
+.dk-side span {
+  writing-mode: vertical-rl;
+  font: 800 calc(2.2 * var(--u)) / 1 'Cinzel';
+  letter-spacing: 0.24em;
+  color: #f0d58f;
+}
+
+.dk-right {
+  transform: rotateY(90deg) translateZ(calc(14 * var(--u)));
+}
+
+.dk-left {
+  transform: rotateY(-90deg) translateZ(calc(14 * var(--u)));
+}
+
+.dk-top,
+.dk-bottom {
+  left: 0;
+  top: calc(15.5 * var(--u));
+  width: calc(28 * var(--u));
+  height: calc(9 * var(--u));
+  background: linear-gradient(180deg, color-mix(in srgb, var(--dc) 65%, #000), color-mix(in srgb, var(--dc) 40%, #000));
+}
+
+.dk-top {
+  transform: rotateX(90deg) translateZ(calc(20 * var(--u)));
+  border-bottom: calc(0.4 * var(--u)) solid #f0d58f;
+}
+
+.dk-bottom {
+  transform: rotateX(-90deg) translateZ(calc(20 * var(--u)));
+}
+
+/* the arrows either side of the box */
+.dk-arrow {
+  position: relative;
+  z-index: 2;
+  flex: 0 0 auto;
+  width: calc(11 * var(--u));
+  height: calc(11 * var(--u));
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 30%, color-mix(in srgb, var(--dc) 55%, #fff), color-mix(in srgb, var(--dc) 70%, #000) 75%);
+  border: calc(0.5 * var(--u)) solid #f0d58f;
+  box-shadow: 0 calc(0.8 * var(--u)) calc(1.6 * var(--u)) rgba(0, 0, 0, 0.55);
+}
+
+.dk-arrow svg {
+  width: 55%;
+  height: 55%;
+  fill: #fff;
+}
+
+.dk-arrow.prev svg {
+  transform: rotate(180deg);
+}
+
+.dk-arrow:disabled {
+  opacity: 0.25;
+}
+
+.dk-arrow:active:not(:disabled) {
+  transform: scale(0.9);
+}
+
+.dk-dots {
+  display: flex;
+  justify-content: center;
+  gap: calc(1.8 * var(--u));
+  margin: calc(0.6 * var(--u)) 0 calc(1 * var(--u));
+}
+
+.dk-dots i {
+  width: calc(2.2 * var(--u));
+  height: calc(2.2 * var(--u));
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--dc) 35%, #1a1d26);
+  cursor: pointer;
+  transition: transform 0.2s;
+}
+
+.dk-dots i.on {
+  background: var(--dc);
+  box-shadow: 0 0 calc(1.4 * var(--u)) var(--dc);
+  transform: scale(1.4);
+}
+
+.dk-none {
+  margin-top: calc(0.4 * var(--u));
+  text-align: center;
+  font: italic 700 calc(3 * var(--u)) / 1 'Barlow Condensed';
+  letter-spacing: 0.06em;
+  color: var(--dc);
+}
+
+.runsetup .sp-sub {
+  display: none;
 }

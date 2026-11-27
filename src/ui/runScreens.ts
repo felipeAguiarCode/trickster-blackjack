@@ -5,7 +5,7 @@ import { money } from '../core/wallet';
 import { trumpFace } from '../games/trump21/cardArt';
 import { catInfo } from '../games/trump21/categories';
 import { TRUMPS, type TrumpId } from '../games/trump21/rules';
-import { DECKS, ECONOMY, STAKES, WORLD_COUNT, type DeckDef, type DeckId } from '../games/trump21/progression';
+import { DECKS, DEFAULT_DECK, ECONOMY, STAKES, WORLD_COUNT, type DeckDef, type DeckId } from '../games/trump21/progression';
 import {
   baseBet,
   BOSS,
@@ -447,51 +447,110 @@ export function showRunWon(host: HTMLElement, run: RunState, opened: boolean, sf
   };
 }
 
+/** A deck's box in CSS 3D: its back on the front and the rear, its colour on the sides, a tuck on top. */
+function deckBox(d: DeckDef) {
+  const art = cardDataURL('back', 200, d.back, d.pattern);
+  const face = (cls: string) => `<div class="dk-face ${cls}"><img alt="" src="${art}"><span class="dk-band">TRICKSTER<small>${t(`deck.${d.id}`)}</small></span></div>`;
+  return (
+    `<div class="dk-box" style="--dc:${d.color}">` +
+    face('dk-front') +
+    face('dk-rear') +
+    `<div class="dk-face dk-side dk-right"><span>TRICKSTER BLACKJACK</span></div>` +
+    `<div class="dk-face dk-side dk-left"><span>TRICKSTER BLACKJACK</span></div>` +
+    `<div class="dk-face dk-top"></div><div class="dk-face dk-bottom"></div>` +
+    `</div>`
+  );
+}
+
 /**
- * Before a new run: the deck to play it with (each changes the run its own way, and its back is the
- * one the cards wear) and, once one above Bronze is open, the Stake.
+ * Before a new run: the deck to play it with, one at a time as a floating, turning deck box (the
+ * arrows, or a swipe, show the next ones; easiest on the left, the Normal Deck first), its effects on
+ * your bankroll, your Trick Cards, the rival and the table spelled out below, and, once one above
+ * Bronze is open, the Stake.
  */
 export function showRunSetup(host: HTMLElement, st: StakesState, sfx: Sfx, on: { start: (deck: DeckId, stake: number) => void; back: () => void }) {
   const el = h('div', 'screen stakepick runsetup live');
-  let deck: DeckId = DECKS[0].id;
+  let at = Math.max(0, DECKS.findIndex((d) => d.id === DEFAULT_DECK));
   let stake = st.unlocked;
   el.innerHTML =
     `<div class="sc-head"><button class="sc-back sp-back">${ICONS.chevron}</button><h2 class="gold-text">${t('run.chooseDeck')}</h2></div>` +
-    `<div class="sp-body"><p class="sp-sub">${t('run.deckSub')}</p><div class="dk-grid"></div><div class="dk-detail"></div>` +
+    `<div class="sp-body">` +
+    `<div class="dk-stage"><button class="dk-arrow prev" aria-label="‹">${ICONS.chevron}</button><div class="dk-float"><div class="dk-spin"></div><div class="dk-shadow"></div></div><button class="dk-arrow next" aria-label="›">${ICONS.chevron}</button></div>` +
+    `<div class="dk-dots">${DECKS.map((d) => `<i style="--dc:${d.color}"></i>`).join('')}</div>` +
+    `<div class="dk-detail"></div>` +
     (st.unlocked > 1 ? `<div class="dk-stakes"><small>${t('run.stakes')}</small><div class="dk-chips"></div><b class="dk-stake-name"></b><em class="dk-stake-text"></em></div>` : '') +
     `</div><div class="sp-foot"><button class="vbtn green rs-start"><span class="face"><span class="txt">${t('run.start')}</span></span></button></div>`;
-  const grid = el.querySelector('.dk-grid')!;
+  const spin = el.querySelector<HTMLElement>('.dk-spin')!;
+  const float = el.querySelector<HTMLElement>('.dk-float')!;
   const detail = el.querySelector<HTMLElement>('.dk-detail')!;
-  const pips = (d: DeckDef) => Array.from({ length: 4 }, (_, i) => `<i class="${i < d.difficulty ? 'on' : ''}"></i>`).join('');
-  /** The chosen deck, aspect by aspect: your bankroll, your Trick Cards, the rival, the table (what it changes, lit). */
+  const dots = [...el.querySelectorAll<HTMLElement>('.dk-dots i')];
+  const pips = (d: DeckDef) => Array.from({ length: 5 }, (_, i) => `<i class="${i < d.difficulty ? 'on' : ''}"></i>`).join('');
+  /** The deck, aspect by aspect: your bankroll, your Trick Cards, the rival, the table (what it changes, lit). */
   const describe = (d: DeckDef) => {
     const row = (icon: string, label: string, text: string, changed: boolean) =>
       `<div class="dk-row${changed ? ' on' : ''}"><span class="dk-ic">${icon}</span><b>${label}</b><span>${text}</span></div>`;
+    const none = !d.carryBankroll && d.playerMax === 5 && d.rivalMax === 5 && !d.roulette;
     detail.style.setProperty('--dc', d.color);
     detail.innerHTML =
       `<div class="dk-head"><b>${t(`deck.${d.id}`)}</b><span class="dk-pips">${pips(d)}</span><em>${t(`deck.diff.${d.difficulty}`)}</em></div>` +
       row(ICONS.chips, t('deck.aspect.bank'), d.carryBankroll ? t('deck.bank.carry', { n: money(ECONOMY.startBankroll) }) : t('deck.bank.level'), d.carryBankroll) +
       row(ICONS.deal, t('deck.aspect.tricks'), t('deck.tricks.n', { n: d.playerMax }), d.playerMax !== 5) +
       row(ICONS.crown, t('deck.aspect.rival'), t('deck.rival.n', { n: d.rivalMax }), d.rivalMax !== 5) +
-      row(ICONS.target, t('deck.aspect.table'), d.roulette ? t('deck.table.roulette') : t('deck.table.std'), d.roulette);
+      row(ICONS.target, t('deck.aspect.table'), d.roulette ? t('deck.table.roulette') : t('deck.table.std'), d.roulette) +
+      (none ? `<div class="dk-none">${t('deck.none')}</div>` : '');
   };
-  for (const d of DECKS) {
-    const b = h('button', `dk-card${d.id === deck ? ' on' : ''}`);
-    b.style.setProperty('--dc', d.color);
-    b.innerHTML = `<img alt="" src="${cardDataURL('back', 160, d.back, d.pattern)}"><b>${t(`deck.${d.id}`)}</b><span class="dk-pips">${pips(d)}</span><small>${t(`deck.diff.${d.difficulty}`)}</small>`;
-    b.onclick = () => {
-      sfx.click();
-      deck = d.id;
-      grid.querySelectorAll('.dk-card').forEach((x) => x.classList.toggle('on', x === b));
-      describe(d);
-      gsap.from(detail, { y: 10, opacity: 0, duration: 0.25 });
-    };
-    grid.appendChild(b);
-  }
-  describe(DECKS[0]);
+  const show = () => {
+    const d = DECKS[at];
+    spin.innerHTML = deckBox(d);
+    el.style.setProperty('--dc', d.color);
+    dots.forEach((x, i) => x.classList.toggle('on', i === at));
+    el.querySelector<HTMLButtonElement>('.dk-arrow.prev')!.disabled = at === 0;
+    el.querySelector<HTMLButtonElement>('.dk-arrow.next')!.disabled = at === DECKS.length - 1;
+    describe(d);
+  };
+  /** The next deck to the left (easier) or right (harder): the box slides away and the next slides in. */
+  let moving = false;
+  const go = (dir: number) => {
+    const to = at + dir;
+    if (moving || to < 0 || to >= DECKS.length) return;
+    moving = true;
+    sfx.play('slide', { vol: 0.6 });
+    gsap.to(float, {
+      x: -dir * 140,
+      opacity: 0,
+      duration: 0.2,
+      ease: 'power2.in',
+      onComplete: () => {
+        at = to;
+        show();
+        gsap.fromTo(float, { x: dir * 140, opacity: 0 }, { x: 0, opacity: 1, duration: 0.32, ease: 'back.out(1.4)', onComplete: () => void (moving = false) });
+        gsap.from(detail, { y: 10, opacity: 0, duration: 0.25 });
+      },
+    });
+  };
+  el.querySelector<HTMLButtonElement>('.dk-arrow.prev')!.onclick = () => go(-1);
+  el.querySelector<HTMLButtonElement>('.dk-arrow.next')!.onclick = () => go(1);
+  dots.forEach((x, i) => (x.onclick = () => go(i - at)));
+  // a swipe on the stage: drag left for the next deck, right for the one before
+  const stageEl = el.querySelector<HTMLElement>('.dk-stage')!;
+  let x0: number | null = null;
+  stageEl.addEventListener('pointerdown', (e) => {
+    if ((e.target as HTMLElement).closest('.dk-arrow')) return;
+    x0 = e.clientX;
+  });
+  const end = (e: PointerEvent) => {
+    if (x0 === null) return;
+    const dx = e.clientX - x0;
+    x0 = null;
+    if (Math.abs(dx) > 30) go(dx < 0 ? 1 : -1);
+  };
+  stageEl.addEventListener('pointerup', end);
+  stageEl.addEventListener('pointerleave', end);
+  show();
+
   const chips = el.querySelector('.dk-chips');
   if (chips) {
-    const show = () => {
+    const showStake = () => {
       const s = STAKES[stake - 1];
       el.querySelector('.dk-stake-name')!.textContent = s.name;
       el.querySelector<HTMLElement>('.dk-stake-name')!.style.color = s.color;
@@ -506,19 +565,19 @@ export function showRunSetup(host: HTMLElement, st: StakesState, sfx: Sfx, on: {
         sfx.click();
         stake = s.tier;
         chips.querySelectorAll('.dk-chip').forEach((x) => x.classList.toggle('on', x === c));
-        show();
+        showStake();
       };
       chips.appendChild(c);
     }
-    show();
+    showStake();
   }
   host.appendChild(el);
-  gsap.from(el.querySelectorAll('.dk-card'), { y: 40, rotationY: 90, opacity: 0, duration: 0.45, stagger: 0.08, ease: 'back.out(1.4)', clearProps: 'transform,opacity' });
+  gsap.from(float, { y: -80, opacity: 0, duration: 0.6, ease: 'back.out(1.5)' });
   const close = () => gsap.to(el, { opacity: 0, duration: 0.25, onComplete: () => el.remove() });
   el.querySelector<HTMLButtonElement>('.rs-start')!.onclick = () => {
     sfx.click();
     close();
-    on.start(deck, stake);
+    on.start(DECKS[at].id, stake);
   };
   el.querySelector<HTMLButtonElement>('.sp-back')!.onclick = () => {
     sfx.click();

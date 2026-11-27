@@ -189,15 +189,16 @@ describe('the new boss conditions', () => {
 
 describe('the decks', () => {
   it('four decks: only the Vault carries the bankroll; the others start every table level with the rival', () => {
-    // easiest first: the Vault, whose bankroll carries over
-    expect(DECKS.map((d) => d.id)).toEqual(['vault', 'roulette', 'tight', 'rival']);
-    expect(DECKS.map((d) => d.difficulty)).toEqual([1, 2, 3, 4]);
+    // easiest first (the Vault, whose bankroll carries over); the Normal Deck, with no effects, is the vanilla game
+    expect(DECKS.map((d) => d.id)).toEqual(['vault', 'normal', 'roulette', 'tight', 'rival']);
+    expect(DECKS.map((d) => d.difficulty)).toEqual([1, 2, 3, 4, 5]);
+    expect(DECKS.find((d) => d.id === 'normal')).toMatchObject({ carryBankroll: false, playerMax: 5, rivalMax: 5, roulette: false });
     const v = newRun(1, 'vault');
     expect([v.player, v.rival]).toEqual([5000, 250]);
     v.player = 5600;
     advance(v);
     expect([v.player, v.rival]).toEqual([5600, 350]);
-    for (const id of ['tight', 'rival', 'roulette'] as const) {
+    for (const id of ['normal', 'tight', 'rival', 'roulette'] as const) {
       const r = newRun(1, id);
       expect([r.player, r.rival]).toEqual([250, 250]);
       r.player = 900;
@@ -278,7 +279,7 @@ describe('Trickster Run', () => {
       "The Joker's Court",
     ]);
     expect(WORLDS[9].boss).toBe('The Joker');
-    const r = newRun();
+    const r = newRun(1, 'vault');
     expect([r.world, r.stage, r.stake]).toEqual([1, 0, 1]);
     expect([r.player, r.rival]).toEqual([5000, 250]);
     expect(BOSS_RULES).toContain(r.bosses[1]);
@@ -354,7 +355,7 @@ describe('Trickster Run', () => {
       expect(winStake(1)).toBe(false);
       winStake(2);
       expect(loadStakes().unlocked).toBe(3);
-      expect(newRun(7).player).toBe(3000);
+      expect(newRun(7, 'vault').player).toBe(3000);
     } finally {
       g.localStorage = before;
     }

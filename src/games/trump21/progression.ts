@@ -96,13 +96,13 @@ export const SPECIALTY_CARDS: Record<Exclude<Specialty, 'all' | 'combos'>, Trump
  * changes the run in its own way, and its back is the one the cards wear at the run's tables.
  * Without the Vault Deck every table starts you with as many chips as the rival.
  */
-export type DeckId = 'vault' | 'tight' | 'rival' | 'roulette';
+export type DeckId = 'vault' | 'normal' | 'roulette' | 'tight' | 'rival';
 
 export interface DeckDef {
   id: DeckId;
   /** The deck's colour on the picker. */
   color: string;
-  /** How hard the run plays with it: 1 Easy … 4 Very Hard (the picker lists them in this order). */
+  /** How hard the run plays with it: 1 Easy … 5 Very Hard (the picker lists them in this order). */
   difficulty: number;
   /** The deck's card back. */
   back: BackColor;
@@ -118,10 +118,14 @@ export interface DeckDef {
 
 export const DECKS: DeckDef[] = [
   { id: 'vault', color: '#e0b24e', difficulty: 1, back: 'dourado', pattern: 'ornate', carryBankroll: true, playerMax: 5, rivalMax: 5, roulette: false },
-  { id: 'roulette', color: '#a774f0', difficulty: 2, back: 'roxo', pattern: 'deco', carryBankroll: false, playerMax: 5, rivalMax: 5, roulette: true },
-  { id: 'tight', color: '#5b95f5', difficulty: 3, back: 'azul', pattern: 'pinstripe', carryBankroll: false, playerMax: 3, rivalMax: 5, roulette: false },
-  { id: 'rival', color: '#e2392c', difficulty: 4, back: 'vermelho', pattern: 'diamond', carryBankroll: false, playerMax: 5, rivalMax: 10, roulette: false },
+  // the vanilla game: no effects at all (the one the picker opens on)
+  { id: 'normal', color: '#2bb565', difficulty: 2, back: 'esmeralda', pattern: 'fan', carryBankroll: false, playerMax: 5, rivalMax: 5, roulette: false },
+  { id: 'roulette', color: '#a774f0', difficulty: 3, back: 'roxo', pattern: 'deco', carryBankroll: false, playerMax: 5, rivalMax: 5, roulette: true },
+  { id: 'tight', color: '#5b95f5', difficulty: 4, back: 'azul', pattern: 'pinstripe', carryBankroll: false, playerMax: 3, rivalMax: 5, roulette: false },
+  { id: 'rival', color: '#e2392c', difficulty: 5, back: 'vermelho', pattern: 'diamond', carryBankroll: false, playerMax: 5, rivalMax: 10, roulette: false },
 ];
+/** The deck the picker opens on: the vanilla game. */
+export const DEFAULT_DECK: DeckId = 'normal';
 /** The back the cards wear outside a run (the Free Battle). */
 export const DEFAULT_BACK: { back: BackColor; pattern: BackPattern } = { back: 'bordo', pattern: 'lake' };
 
