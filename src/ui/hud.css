@@ -1969,7 +1969,9 @@ input[type='range'] {
 .gamerow {
   position: relative;
   flex: 0 0 auto;
-  height: calc(22 * var(--u));
+  min-height: calc(22 * var(--u));
+  padding-top: calc(2.2 * var(--u)) !important;
+  padding-bottom: calc(2.2 * var(--u)) !important;
   display: flex;
   align-items: center;
   gap: calc(3 * var(--u));
@@ -2018,7 +2020,7 @@ input[type='range'] {
 }
 
 .gamerow .gr-text b {
-  font: 700 calc(5.3 * var(--u)) / 1.08 'Cinzel';
+  font: 700 calc(4.9 * var(--u)) / 1.08 'Cinzel';
   letter-spacing: 0.02em;
   color: #fff3cf;
   text-shadow: 0 calc(0.4 * var(--u)) 0 rgba(0, 0, 0, 0.6);

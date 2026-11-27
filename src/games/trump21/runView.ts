@@ -9,6 +9,7 @@ import {
   BOSS,
   bossRule,
   FEW_MOVES,
+  freeDuel,
   isBoss,
   loadRun,
   MIN_BET,
@@ -21,29 +22,46 @@ import {
 import { Trump21View } from './view';
 
 /**
- * The run's table: Trump 21 played for the stage's stacks. Your stack is the HUD's chip pill (no
+ * The duel table: Trump 21 played for two stacks that only live for this duel, a run's stage
+ * (mode 'run') or a Free Battle (mode 'free', one duel outside any run). The stacks of a run's stage. Your stack is the HUD's chip pill (no
  * refill), the rival's sits under it; a win is paid out of the rival's stack, never more than it
  * holds. After every round the stacks are saved; when one side can't bet any more the stage is
  * decided and the app takes over (the reward, the map, or the end of the run).
  */
 export class RunView extends Trump21View {
-  readonly id = 'run';
-  readonly title = 'Trickster Run';
+  readonly id: string;
+  readonly title: string;
   run!: RunState;
   private bank: StackBank;
   private info: HTMLElement | null = null;
   /** Set by the app: the stage was won (true) or lost. */
   onStageEnd: (won: boolean) => void = () => {};
 
-  constructor(g: GameCtx) {
+  constructor(
+    g: GameCtx,
+    readonly mode: 'run' | 'free' = 'run',
+  ) {
     const bank = new StackBank();
     super({ ...g, wallet: bank });
     this.bank = bank;
     this.reportBroke = false;
+    this.id = mode;
+    this.title = mode === 'free' ? 'Trickster Blackjack' : 'Trickster Run';
+  }
+
+  /** The rival's name. */
+  get foe() {
+    return this.run.foe ?? rivalName(this.run.world, this.run.stage);
+  }
+
+  /** The tag of the duel: the stage (1-2, 1-BOSS) or FREE. */
+  private label() {
+    return this.mode === 'free' ? t('free.label') : stageLabel(this.run.world, this.run.stage);
   }
 
   async enter() {
-    const run = loadRun();
+    // a Free Battle is always a new duel; a run's stage goes on from where it was saved
+    const run = this.mode === 'free' ? freeDuel() : loadRun();
     if (!run) return;
     this.run = run;
     this.configure();
@@ -56,8 +74,8 @@ export class RunView extends Trump21View {
     const rule = bossRule(run);
     if (rule) {
       sfx.bossIntro();
-      void hud.banner(t('run.bossFight'), `${rivalName(run.world, run.stage)} · ${t(`boss.${rule}`)}`, 'lose', 2200);
-    } else void hud.banner(stageLabel(run.world, run.stage), rivalName(run.world, run.stage), 'small', 1500);
+      void hud.banner(t('run.bossFight'), `${this.foe} · ${t(`boss.${rule}`)}`, 'lose', 2200);
+    } else void hud.banner(this.mode === 'free' ? t('free.battle') : this.label(), this.foe, 'small', 1500);
     await super.enter();
   }
 
@@ -133,8 +151,8 @@ export class RunView extends Trump21View {
     const rule = bossRule(run);
     this.info.classList.toggle('boss', run.stage === BOSS);
     this.info.innerHTML =
-      `<span class="ri-stage">${stageLabel(run.world, run.stage)}</span>` +
-      `<span class="ri-rival"><small>${t('run.rival')}</small><b>${rivalName(run.world, run.stage)}</b></span>` +
+      `<span class="ri-stage">${this.label()}</span>` +
+      `<span class="ri-rival"><small>${t('run.rival')}</small><b>${this.foe}</b></span>` +
       `<span class="ri-stack">${money(Math.max(0, run.rival))}</span>` +
       (rule ? `<span class="ri-rule">${t(`boss.${rule}`)}</span>` : '');
   }
@@ -157,7 +175,8 @@ export class RunView extends Trump21View {
     this.run.tricks = [...this.duel.trumps.player];
     this.run.rivalTricks = [...this.duel.trumps.dealer];
     this.run.player = this.bank.stack;
-    saveRun(this.run);
+    // a Free Battle lives only while it is played
+    if (this.mode === 'run') saveRun(this.run);
   }
 
   protected async afterRound() {
@@ -168,17 +187,20 @@ export class RunView extends Trump21View {
     const lost = !won && this.bank.stack < MIN_BET;
     if (!won && !lost) return;
     this.g.hud.setBetBar(null);
-    if (won) {
+    if (won && this.mode === 'free') {
+      this.g.sfx.win(true);
+      await this.g.hud.banner(t('free.win'), this.foe, 'win', 1800);
+    } else if (won) {
       // the cards set aside for a Short Hands boss come back
       run.tricks = [...run.tricks, ...run.stash].slice(0, MAX_TRUMPS);
       run.stash = [];
       saveRun(run);
       progress.stageCleared(isBoss(run), run.rounds, run.stage === BOSS ? run.world + 1 : run.world);
       this.g.sfx.win(true);
-      await this.g.hud.banner(t(isBoss(run) ? 'run.bossDown' : 'run.clear'), stageLabel(run.world, run.stage), 'win', 1800);
+      await this.g.hud.banner(t(isBoss(run) ? 'run.bossDown' : 'run.clear'), this.label(), 'win', 1800);
     } else {
       this.g.sfx.lose();
-      await this.g.hud.banner(t('run.broke'), stageLabel(run.world, run.stage), 'lose', 1600);
+      await this.g.hud.banner(t('run.broke'), this.label(), 'lose', 1600);
     }
     this.onStageEnd(won);
   }

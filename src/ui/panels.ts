@@ -110,7 +110,7 @@ function backPicker(s: Settings, apply: (s: Settings) => void): HTMLElement {
   return box;
 }
 
-export function openSettings(hud: Hud, s: Settings, apply: (s: Settings) => void, resetWallet: () => void) {
+export function openSettings(hud: Hud, s: Settings, apply: (s: Settings) => void) {
   const body = document.createElement('div');
   const vol = document.createElement('input');
   vol.type = 'range';
@@ -188,27 +188,6 @@ export function openSettings(hud: Hud, s: Settings, apply: (s: Settings) => void
       ),
     ),
   );
-  const reset = document.createElement('button');
-  reset.className = 'vbtn dark';
-  reset.setAttribute('aria-label', t('settings.reset'));
-  reset.innerHTML = `<span class="face">${ICONS.redo}</span><span class="lbl">${t('settings.reset')}</span>`;
-  let armed = false;
-  reset.onclick = () => {
-    if (!armed) {
-      armed = true;
-      reset.className = 'vbtn red';
-      reset.querySelector('.lbl')!.textContent = t('settings.resetConfirm');
-      return;
-    }
-    resetWallet();
-    reset.className = 'vbtn green';
-    reset.querySelector('.face')!.innerHTML = ICONS.check;
-    reset.disabled = true;
-  };
-  const ar = document.createElement('div');
-  ar.className = 'actions-row';
-  ar.appendChild(reset);
-  body.appendChild(ar);
   hud.modal(t('settings.title'), body);
 }
 

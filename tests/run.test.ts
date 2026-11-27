@@ -3,7 +3,7 @@ import { seededRng } from '../src/core/rng';
 import { StackBank } from '../src/core/wallet';
 import { ACHIEVEMENTS, discovered, progress } from '../src/games/trump21/progress';
 import { Duel, MAX_TRUMPS, TRUMPS, type DuelEvent, type TrumpId } from '../src/games/trump21/rules';
-import { advance, BOSS, BOSS_RULES, bossRule, newRun, rewardChoices, stageIndex, stageStack, STAGES_PER_WORLD } from '../src/games/trump21/run';
+import { advance, BOSS, BOSS_RULES, bossRule, freeDuel, newRun, rewardChoices, stageIndex, stageStack, STAGES_PER_WORLD } from '../src/games/trump21/run';
 
 const spot = (player: number[], dealer: number[], trumps: { player?: TrumpId[]; dealer?: TrumpId[] } = {}, seed = 1) => {
   const d = new Duel(seededRng(seed));
@@ -76,6 +76,16 @@ describe('Trickster Run', () => {
     expect([r.world, r.stage]).toEqual([2, 0]);
     expect(r.bosses[2]).toBeDefined();
     expect(stageIndex(2, 0)).toBe(4);
+  });
+
+  it('a Free Battle is one duel with stacks of its own and a rival drawn at random', () => {
+    const f = freeDuel();
+    expect(f.player).toBe(f.rival);
+    expect(f.player).toBeGreaterThanOrEqual(3000);
+    expect(f.player).toBeLessThanOrEqual(5000);
+    expect(f.tricks).toEqual([]);
+    expect(typeof f.foe).toBe('string');
+    expect(bossRule(f)).toBe(null);
   });
 
   it('a stage stack is its own bank', () => {

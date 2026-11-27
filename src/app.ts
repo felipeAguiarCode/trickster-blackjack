@@ -2,15 +2,14 @@ import * as THREE from 'three';
 import gsap from 'gsap';
 import { Sfx } from './audio/sfx';
 import { loadSettings, saveSettings, SPEED_SCALE, type Settings } from './core/settings';
-import { money, REFILL_BELOW, Wallet } from './core/wallet';
+import { Wallet } from './core/wallet';
 import { setFavicon } from './ui/favicon';
-import { Trump21View } from './games/trump21/view';
 import { RunView } from './games/trump21/runView';
 import { progress as tracker } from './games/trump21/progress';
 import { MAX_TRUMPS } from './games/trump21/rules';
 import { advance, isBoss, loadRun, newRun, recordBest, rewardChoices, saveRun, stageIndex } from './games/trump21/run';
 import { AchievementToast, openAchievements, openMuseum } from './ui/collection';
-import { showReward, showRunMap, showRunOver } from './ui/runScreens';
+import { showDuelResult, showReward, showRunMap, showRunOver } from './ui/runScreens';
 import { GAMES } from './games/registry';
 import type { GameCtx, GameView } from './games/types';
 import { collectCards, dealCard, wait } from './table/anim';
@@ -101,10 +100,13 @@ export class App {
       wallet: this.wallet,
       settings: this.settings,
     };
-    this.games.set('trump21', new Trump21View(this.ctx));
-    const runView = new RunView(this.ctx);
+    // every duel plays for stacks of its own: a run's stage, or a Free Battle
+    const runView = new RunView(this.ctx, 'run');
     runView.onStageEnd = (won) => void this.stageEnded(runView, won);
     this.games.set('run', runView);
+    const freeView = new RunView(this.ctx, 'free');
+    freeView.onStageEnd = (won) => void this.stageEnded(freeView, won);
+    this.games.set('free', freeView);
     // achievements pop up wherever they unlock; a first play of a Trick Card goes to the Museum
     const toast = new AchievementToast(this.hud.root, this.sfx);
     tracker.listenUnlock((list) => toast.show(list));
@@ -126,12 +128,6 @@ export class App {
       },
     );
 
-    this.wallet.onChange((w) => {
-      this.hud.setBalance(w.balance);
-      this.current?.onWalletChange?.();
-    });
-    this.hud.setBalance(this.wallet.balance, false);
-    this.hud.onPlus = () => this.refill();
     this.hud.onGear = () => this.openSettings();
     this.hud.onMenu = (k) => {
       if (k === 'lobby') {
@@ -152,15 +148,6 @@ export class App {
   async start() {
     setFavicon();
     await this.showLobby(false);
-  }
-
-  private refill() {
-    const add = this.wallet.refill();
-    if (add > 0) {
-      this.sfx.win();
-      this.fx.burst(new THREE.Vector3(-0.8, 0.4, this.stage.screenToTable(0.25, 0.08).z), 80);
-      this.hud.toast(t('toast.refill', { n: money(add) }));
-    } else this.hud.toast(t('toast.refillNo', { n: money(REFILL_BELOW) }), 2200);
   }
 
   applySettings(s: Settings) {
@@ -188,10 +175,7 @@ export class App {
   }
 
   private openSettings() {
-    openSettings(this.hud, this.settings, (s) => this.applySettings(s), () => {
-      this.wallet.reset();
-      this.hud.toast(t('toast.resetDone'));
-    });
+    openSettings(this.hud, this.settings, (s) => this.applySettings(s));
   }
 
   private openRules() {
@@ -236,7 +220,6 @@ export class App {
       this.current = null;
     }
     this.hud.setRunMode(false);
-    this.hud.setBalance(this.wallet.balance, false);
     this.table.setFelt('lobby', !first);
     this.lobby.show(true);
     this.frame.classList.add('in-lobby');
@@ -256,7 +239,6 @@ export class App {
       this.current = null;
     }
     this.hud.setRunMode(false);
-    this.hud.setBalance(this.wallet.balance, false);
     this.lobby.show(false);
     this.frame.classList.remove('in-lobby');
     await this.clearShowcase();
@@ -292,6 +274,10 @@ export class App {
     this.hud.setActions(null);
     this.hud.setBetBar(null);
     this.switching = false;
+    if (view.mode === 'free') {
+      showDuelResult(this.hud.root, won, view.foe, this.sfx, { again: () => void this.openGame('free'), title: () => void this.showLobby() });
+      return;
+    }
     if (won) {
       const boss = isBoss(run);
       const title = t(boss ? 'run.bossDown' : 'run.clear');

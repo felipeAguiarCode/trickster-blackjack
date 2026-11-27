@@ -3,7 +3,7 @@ import type { GameInfo } from './types';
 /** The title screen, top to bottom. `tagline` is an i18n key. Art codes: "n7" (a Trump 21 card). */
 export const GAMES: GameInfo[] = [
   { id: 'run', title: 'Trickster Run', titleKey: 'run.title', tagline: 'run.tag', felt: ['#6b1a3a', '#1a0610'], art: ['n7', 'n11', 'n3'], ready: true },
-  { id: 'trump21', title: 'Trump 21', tagline: 'game.trump21.tag', felt: ['#4a3d5c', '#120e18'], art: ['n10', 'n11'], ready: true },
+  { id: 'free', title: 'Trickster Blackjack', titleKey: 'free.title', tagline: 'free.tag', felt: ['#17703d', '#073a1c'], art: ['n10', 'n11'], ready: true },
   {
     id: 'museum',
     title: 'Museum',

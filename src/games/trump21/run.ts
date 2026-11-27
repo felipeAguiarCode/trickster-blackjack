@@ -45,6 +45,8 @@ export interface RunState {
   bosses: Record<number, BossRule>;
   /** The best stage index before this run began (-1: none). */
   prevBest: number;
+  /** A Free Battle's rival (a run's rivals come from the world and the stage). */
+  foe?: string;
 }
 
 export interface Best {
@@ -113,6 +115,16 @@ export function rewardChoices(boss: boolean, n = 3): TrumpId[] {
   return out;
 }
 
+/**
+ * A Free Battle: one duel, outside any run. Both sides get the stack of a run's stage
+ * (3,000–5,000) that only lives for this duel; the rival is drawn at random and starts with no
+ * Trick Cards, like you.
+ */
+export function freeDuel(): RunState {
+  const start = stageStack(0);
+  return { world: 1, stage: 0, player: start, rival: start, start, rounds: 0, tricks: [], stash: [], rivalTricks: [], bosses: {}, prevBest: -1, foe: RIVALS[rand(RIVALS.length)] };
+}
+
 // ---------------------------------------------------------------- the rivals and the worlds
 const RIVALS = ['Lucky Lou', 'Velvet Vera', 'Dice Dimitri', 'Slick Nico', 'Madame Rosa', 'Count Ferro', 'Jade Lin', 'Big Sal', 'Silent Otto', 'Ruby Fox', 'Ace Marlow', 'Nina Brava', 'Tex Calloway', 'Duchess Ivy', 'Ozzy Quill', 'Mara Sterling'];
 const BOSSES = ['The Velvet Baron', 'The Neon Empress', 'The Gilded Duke', 'Captain Marrow', 'The Crystal Queen', 'The Mirage', 'The Frost Warden', 'The Crimson King'];
@@ -172,7 +184,7 @@ export function recordBest(world: number, stage: number): boolean {
 addStrings(
   {
     'run.title': 'TRICKSTER RUN',
-    'run.tag': 'Roguelite: three stages and a boss in every world',
+    'run.tag': 'Roguelite: three stages and a boss per world',
     'run.boss': 'BOSS',
     'run.world': 'WORLD {n}',
     'run.world1': 'The Velvet Room',
@@ -211,6 +223,16 @@ addStrings(
     'run.moves': 'MOVES {n}',
     'run.noMoves': 'No moves left: stand',
     'run.broke': 'Out of chips',
+    'free.title': 'TRICKSTER BLACKJACK',
+    'free.tag': 'Free Battle: one duel against a rival',
+    'free.label': 'FREE',
+    'free.battle': 'FREE BATTLE',
+    'free.win': 'VICTORY',
+    'free.lose': 'DEFEAT',
+    'free.beat': 'You took all of {name}’s chips',
+    'free.lost': '{name} took all of your chips',
+    'free.again': 'PLAY AGAIN',
+    'free.menu': 'MENU',
     'boss.blind': 'Blind Table',
     'boss.blind.d': 'You and the rival play with every card face down.',
     'boss.shortHands': 'Short Hands',
@@ -228,7 +250,7 @@ addStrings(
   },
   {
     'run.title': 'JORNADA TRICKSTER',
-    'run.tag': 'Roguelite: três fases e um chefe em cada mundo',
+    'run.tag': 'Roguelite: três fases e um chefe por mundo',
     'run.boss': 'CHEFE',
     'run.world': 'MUNDO {n}',
     'run.world1': 'O Salão de Veludo',
@@ -267,6 +289,16 @@ addStrings(
     'run.moves': 'JOGADAS {n}',
     'run.noMoves': 'Sem jogadas: pare',
     'run.broke': 'Sem fichas',
+    'free.title': 'TRICKSTER BLACKJACK',
+    'free.tag': 'Batalha livre: um duelo contra um rival',
+    'free.label': 'LIVRE',
+    'free.battle': 'BATALHA LIVRE',
+    'free.win': 'VITÓRIA',
+    'free.lose': 'DERROTA',
+    'free.beat': 'Você ganhou todas as fichas de {name}',
+    'free.lost': '{name} ganhou todas as suas fichas',
+    'free.again': 'JOGAR DE NOVO',
+    'free.menu': 'MENU',
     'boss.blind': 'Mesa às Cegas',
     'boss.blind.d': 'Você e o rival jogam com todas as cartas viradas para baixo.',
     'boss.shortHands': 'Mão Curta',

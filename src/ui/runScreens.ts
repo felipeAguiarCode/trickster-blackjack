@@ -167,6 +167,27 @@ export function showReward(host: HTMLElement, run: RunState, title: string, choi
   gsap.from(el.querySelectorAll('.rr-choice'), { y: 80, rotationY: 180, opacity: 0, duration: 0.6, stagger: 0.15, delay: 0.3, ease: 'back.out(1.4)' });
 }
 
+/** The end of a Free Battle: victory or defeat, then another duel or the menu. */
+export function showDuelResult(host: HTMLElement, won: boolean, foe: string, sfx: Sfx, on: { again: () => void; title: () => void }) {
+  const el = h('div', `screen runover${won ? ' won' : ''} live`);
+  el.innerHTML =
+    `<div class="ro-title"><b>${t(won ? 'free.win' : 'free.lose')}</b><small>${t(won ? 'free.beat' : 'free.lost', { name: foe })}</small></div>` +
+    `<div class="ro-actions"><button class="vbtn green ro-again"><span class="face"><span class="txt">${t('free.again')}</span></span></button><button class="vbtn blue ro-title-btn"><span class="face"><span class="txt">${t('free.menu')}</span></span></button></div>`;
+  host.appendChild(el);
+  gsap.from(el.querySelector('.ro-title'), { scale: 1.6, opacity: 0, duration: 0.6, ease: 'power3.out' });
+  const close = () => gsap.to(el, { opacity: 0, duration: 0.25, onComplete: () => el.remove() });
+  el.querySelector<HTMLButtonElement>('.ro-again')!.onclick = () => {
+    sfx.click();
+    close();
+    on.again();
+  };
+  el.querySelector<HTMLButtonElement>('.ro-title-btn')!.onclick = () => {
+    sfx.click();
+    close();
+    on.title();
+  };
+}
+
 /** The end of a run: how far it got, and the record. */
 export function showRunOver(host: HTMLElement, run: RunState, newBest: boolean, sfx: Sfx, on: { again: () => void; title: () => void }) {
   const best = loadBest();

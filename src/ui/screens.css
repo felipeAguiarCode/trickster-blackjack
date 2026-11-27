@@ -1106,6 +1106,19 @@
   color: #e9e3d2;
 }
 
+.runover.won {
+  background:
+    radial-gradient(80% 50% at 50% 35%, rgba(200, 150, 40, 0.45), transparent 70%),
+    #05040b;
+}
+
+.runover.won .ro-title b {
+  color: #ffe39a;
+  text-shadow:
+    0 0 calc(3 * var(--u)) rgba(255, 200, 90, 0.85),
+    0 calc(0.6 * var(--u)) 0 #3a2a04;
+}
+
 .ro-best {
   font: 700 calc(4.4 * var(--u)) / 1 'Barlow Condensed';
   letter-spacing: 0.08em;
@@ -1131,8 +1144,13 @@
   gap: calc(3 * var(--u));
 }
 
-/* ---------------------------------------------------------------- at the run's table */
-.run-mode .bank-plus {
+/* ---------------------------------------------------------------- at a duel's table */
+/* the chip pill is the duel's stack: it shows only during a duel, never with a refill */
+#hud:not(.run-mode) .bank {
+  visibility: hidden;
+}
+
+.bank-plus {
   display: none;
 }
 

@@ -10,10 +10,10 @@ Trickster Blackjack is a fork of [Villa Lago Casino](https://github.com/felipeAg
 
 ## Modes
 
-The title screen opens four modes.
+The title screen opens four modes. There is no lasting bankroll: every duel is played for two stacks that only exist during it.
 
 - **Trickster Run** (roguelite): climb world after world, each with three stages and a boss (1-1, 1-2, 1-3, 1-BOSS…). A stage is a duel of chip stacks: both sides start with 3,000–5,000 chips (10,000 against a boss), and it is over when one side has taken all of the other's chips, in one round or many. Win and you pick one of three Trick Cards to take on (your hand travels with you); lose your stack and the run is over, back to World 1, with your best stage kept as your record. Every boss fight has a random condition shown on the map before it: Blind Table (every card face down), Short Hands (three Trick Cards at most), Hidden Rival (the rival's cards stay hidden), Counted Moves (three moves a round), Sealed Deck (no new Trick Cards), Low Line (the target starts at 17) or Rival's Favor (ties go to the rival). The rivals grow bolder world by world.
-- **Trump 21**: the single table, played with your bankroll.
+- **Trickster Blackjack** (Free Battle): one duel against a rival drawn at random, both with a stack of 3,000–5,000 chips; take all of the rival's chips to win.
 - **Museum**: every Trick Card you have played, with the share of the collection you know; tap a card to see it up close. Play every one of them to complete it.
 - **Achievements**: 25 of them, in bronze, silver, gold and platinum. Each one unlocks with an "Achievement unlocked" notice and its own chime (original, synthesized).
 
@@ -38,7 +38,7 @@ The title screen opens four modes.
 - About one hit in five turns up a **bonus Trick Card** instead of the card. It flies out of the deck with its own sound, the turn stays yours and the next hit is a sure card.
 - **Press and hold** a Trick Card to read what it does; a tap plays it.
 
-The table opens with a cardistry show picked at random, never the same one twice in a row. Cards are dealt from a sealed deck box with gold-foil print. Motion is physically modelled: cards fly low, land and slide on the felt with friction, and turn over by rolling on one edge; chips fly on ballistic arcs, bounce and wobble flat like coins. The top bar holds the bankroll on the left and the settings gear and the menu (☰) on the right; there are no levels.
+The table opens with a cardistry show picked at random, never the same one twice in a row. Cards are dealt from a sealed deck box with gold-foil print. Motion is physically modelled: cards fly low, land and slide on the felt with friction, and turn over by rolling on one edge; chips fly on ballistic arcs, bounce and wobble flat like coins. The top bar holds the duel's stack on the left (only during a duel) and the settings gear and the menu (☰) on the right; there are no levels and no lasting bankroll.
 
 **Card backs:** twelve original patterns in the styles of classic casino decks (Lake, Diamond, Fan, Ornate, Checker, Guilloché, Art Deco, Pinstripe, Honeycomb, Quatrefoil, Starlight, Casino Plain), each in any of twelve colours, picked in the settings. None carries a logo, a brand or a name (`src/table/cardBacks.ts`).
 
