@@ -12,7 +12,10 @@ import { cryptoRng, shuffle, type Rng } from '../../core/rng';
  * A Trick Card hand holds five (MAX_TRUMPS); a new one that comes with a full hand is discarded
  * at once, until one is played. Safe Exit (the player's, rare) ends the round at once and half of every
  * stake comes back (`exited`, `payout`). Target cards set the line to 17, 18, 19, 20, 21, 22, 23,
- * 24, 27 or 29.
+ * 24, 25, 27 or 29.
+ *
+ * There are 150 Trick Cards: the first 70, and a third wave of ten per category (player only), each
+ * at a rarity that fits its strength (commons nudge, legendaries turn a round).
  *
  * A run's boss may deal two or three decks: every number then comes two or three times, and a
  * card is its number plus 100 for each deck before its own (`cardValue`), so every card stays one
@@ -108,7 +111,88 @@ export type TrumpId =
   | 'suddenDeath'
   | 'jackpot'
   | 'immunity'
-  | 'slotMachine';
+  | 'slotMachine'
+  // the third wave: ten more in every category, each at a rarity that fits its strength
+  | 'chill'
+  | 'weigh'
+  | 'snipe'
+  | 'trip'
+  | 'anchor'
+  | 'stun'
+  | 'swipe'
+  | 'sap'
+  | 'hex'
+  | 'checkmate'
+  | 'brace'
+  | 'grip'
+  | 'padding'
+  | 'veil'
+  | 'sentinel'
+  | 'thorns'
+  | 'ward'
+  | 'sanctum'
+  | 'aegis'
+  | 'bastion'
+  | 'plusOne'
+  | 'flip'
+  | 'bump'
+  | 'dip'
+  | 'midCard'
+  | 'exchange'
+  | 'bestOfTwo'
+  | 'sculpt'
+  | 'alchemy'
+  | 'rewrite'
+  | 'sweetener'
+  | 'safetyNet'
+  | 'insurance'
+  | 'natural'
+  | 'closeCall'
+  | 'underdog'
+  | 'highRoller'
+  | 'luckySeven'
+  | 'goldRush'
+  | 'motherlode'
+  | 'tell'
+  | 'intent'
+  | 'tally'
+  | 'sniff'
+  | 'xray'
+  | 'forecast'
+  | 'deepScout'
+  | 'insight'
+  | 'clairvoyance'
+  | 'omniscience'
+  | 'cardCap'
+  | 'shortDeck'
+  | 'raiseTwo'
+  | 'dropTwo'
+  | 'aceHigh'
+  | 'softLine'
+  | 'ceasefire'
+  | 'line25'
+  | 'lowWins'
+  | 'tailor'
+  | 'recycle'
+  | 'barter'
+  | 'cache'
+  | 'reroll'
+  | 'salvage'
+  | 'forge'
+  | 'duplicate'
+  | 'treasure'
+  | 'vault'
+  | 'mastermind'
+  | 'shave'
+  | 'shed'
+  | 'thaw'
+  | 'trim'
+  | 'softLanding'
+  | 'cushion'
+  | 'rescue'
+  | 'savingThrow'
+  | 'rollback'
+  | 'lifeline';
 
 export type Rarity = 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary';
 export const RARITIES: Rarity[] = ['common', 'uncommon', 'rare', 'epic', 'legendary'];
@@ -213,6 +297,95 @@ export const TRUMPS: TrumpInfo[] = [
   { id: 'jackpot', rarity: 'legendary', category: 'betting' },
   { id: 'immunity', rarity: 'legendary', category: 'defense' },
   { id: 'slotMachine', rarity: 'epic', category: 'manipulation' },
+  // the third wave (player only), ten per category
+  // attack
+  { id: 'chill', rarity: 'common', category: 'attack' },
+  { id: 'weigh', rarity: 'common', category: 'attack' },
+  { id: 'snipe', rarity: 'common', category: 'attack' },
+  { id: 'trip', rarity: 'uncommon', category: 'attack' },
+  { id: 'anchor', rarity: 'uncommon', category: 'attack' },
+  { id: 'stun', rarity: 'uncommon', category: 'attack' },
+  { id: 'swipe', rarity: 'uncommon', category: 'attack' },
+  { id: 'sap', rarity: 'rare', category: 'attack' },
+  { id: 'hex', rarity: 'epic', category: 'attack' },
+  { id: 'checkmate', rarity: 'legendary', category: 'attack' },
+  // defense
+  { id: 'brace', rarity: 'common', category: 'defense' },
+  { id: 'grip', rarity: 'common', category: 'defense' },
+  { id: 'padding', rarity: 'common', category: 'defense' },
+  { id: 'veil', rarity: 'common', category: 'defense' },
+  { id: 'sentinel', rarity: 'uncommon', category: 'defense' },
+  { id: 'thorns', rarity: 'uncommon', category: 'defense' },
+  { id: 'ward', rarity: 'rare', category: 'defense' },
+  { id: 'sanctum', rarity: 'rare', category: 'defense' },
+  { id: 'aegis', rarity: 'epic', category: 'defense' },
+  { id: 'bastion', rarity: 'legendary', category: 'defense' },
+  // manipulation
+  { id: 'plusOne', rarity: 'common', category: 'manipulation' },
+  { id: 'flip', rarity: 'common', category: 'manipulation' },
+  { id: 'bump', rarity: 'common', category: 'manipulation' },
+  { id: 'dip', rarity: 'common', category: 'manipulation' },
+  { id: 'midCard', rarity: 'common', category: 'manipulation' },
+  { id: 'exchange', rarity: 'uncommon', category: 'manipulation' },
+  { id: 'bestOfTwo', rarity: 'uncommon', category: 'manipulation' },
+  { id: 'sculpt', rarity: 'rare', category: 'manipulation' },
+  { id: 'alchemy', rarity: 'epic', category: 'manipulation' },
+  { id: 'rewrite', rarity: 'legendary', category: 'manipulation' },
+  // betting
+  { id: 'sweetener', rarity: 'common', category: 'betting' },
+  { id: 'safetyNet', rarity: 'common', category: 'betting' },
+  { id: 'insurance', rarity: 'common', category: 'betting' },
+  { id: 'natural', rarity: 'uncommon', category: 'betting' },
+  { id: 'closeCall', rarity: 'uncommon', category: 'betting' },
+  { id: 'underdog', rarity: 'uncommon', category: 'betting' },
+  { id: 'highRoller', rarity: 'rare', category: 'betting' },
+  { id: 'luckySeven', rarity: 'rare', category: 'betting' },
+  { id: 'goldRush', rarity: 'epic', category: 'betting' },
+  { id: 'motherlode', rarity: 'legendary', category: 'betting' },
+  // intelligence
+  { id: 'tell', rarity: 'common', category: 'intelligence' },
+  { id: 'intent', rarity: 'common', category: 'intelligence' },
+  { id: 'tally', rarity: 'common', category: 'intelligence' },
+  { id: 'sniff', rarity: 'uncommon', category: 'intelligence' },
+  { id: 'xray', rarity: 'uncommon', category: 'intelligence' },
+  { id: 'forecast', rarity: 'uncommon', category: 'intelligence' },
+  { id: 'deepScout', rarity: 'rare', category: 'intelligence' },
+  { id: 'insight', rarity: 'rare', category: 'intelligence' },
+  { id: 'clairvoyance', rarity: 'epic', category: 'intelligence' },
+  { id: 'omniscience', rarity: 'legendary', category: 'intelligence' },
+  // ruleBreaker
+  { id: 'cardCap', rarity: 'common', category: 'ruleBreaker' },
+  { id: 'shortDeck', rarity: 'common', category: 'ruleBreaker' },
+  { id: 'raiseTwo', rarity: 'uncommon', category: 'ruleBreaker' },
+  { id: 'dropTwo', rarity: 'uncommon', category: 'ruleBreaker' },
+  { id: 'aceHigh', rarity: 'uncommon', category: 'ruleBreaker' },
+  { id: 'softLine', rarity: 'rare', category: 'ruleBreaker' },
+  { id: 'ceasefire', rarity: 'rare', category: 'ruleBreaker' },
+  { id: 'line25', rarity: 'rare', category: 'ruleBreaker' },
+  { id: 'lowWins', rarity: 'epic', category: 'ruleBreaker' },
+  { id: 'tailor', rarity: 'legendary', category: 'ruleBreaker' },
+  // utility
+  { id: 'recycle', rarity: 'common', category: 'utility' },
+  { id: 'barter', rarity: 'common', category: 'utility' },
+  { id: 'cache', rarity: 'uncommon', category: 'utility' },
+  { id: 'reroll', rarity: 'uncommon', category: 'utility' },
+  { id: 'salvage', rarity: 'uncommon', category: 'utility' },
+  { id: 'forge', rarity: 'uncommon', category: 'utility' },
+  { id: 'duplicate', rarity: 'rare', category: 'utility' },
+  { id: 'treasure', rarity: 'rare', category: 'utility' },
+  { id: 'vault', rarity: 'epic', category: 'utility' },
+  { id: 'mastermind', rarity: 'legendary', category: 'utility' },
+  // recovery
+  { id: 'shave', rarity: 'common', category: 'recovery' },
+  { id: 'shed', rarity: 'common', category: 'recovery' },
+  { id: 'thaw', rarity: 'common', category: 'recovery' },
+  { id: 'trim', rarity: 'uncommon', category: 'recovery' },
+  { id: 'softLanding', rarity: 'uncommon', category: 'recovery' },
+  { id: 'cushion', rarity: 'uncommon', category: 'recovery' },
+  { id: 'rescue', rarity: 'rare', category: 'recovery' },
+  { id: 'savingThrow', rarity: 'rare', category: 'recovery' },
+  { id: 'rollback', rarity: 'epic', category: 'recovery' },
+  { id: 'lifeline', rarity: 'legendary', category: 'recovery' },
 ];
 
 /** Of the cards dealt to the player, the share of each rarity. */
@@ -298,9 +471,23 @@ export const ATTACK_TRUMPS: TrumpId[] = [
   'jinx',
   'purge',
   'slotMachine',
+  'chill',
+  'weigh',
+  'snipe',
+  'trip',
+  'anchor',
+  'stun',
+  'swipe',
+  'sap',
+  'hex',
+  'checkmate',
 ];
 /** Trick Cards that take the opponent's Trick Cards: a Lock stops them. */
-const TRICK_THEFT: TrumpId[] = ['shatter', 'pickpocket', 'trade', 'purge'];
+const TRICK_THEFT: TrumpId[] = ['shatter', 'pickpocket', 'trade', 'purge', 'sap', 'checkmate'];
+/** Grip: the dealer's Trick Cards that send back or take the player's cards. */
+const GRIP_BLOCKS: TrumpId[] = ['burn', 'heist', 'switch', 'rewind', 'swapLow', 'swapHigh', 'swapHands'];
+/** Every Trick Card of the given rarities. */
+const ofRarity = (...rs: Rarity[]) => TRUMPS.filter((t) => rs.includes(t.rarity)).map((t) => t.id);
 export const isAttackTrump = (id: TrumpId) => ATTACK_TRUMPS.includes(id);
 const LINES: Partial<Record<TrumpId, number>> = {
   line17: 17,
@@ -311,6 +498,7 @@ const LINES: Partial<Record<TrumpId, number>> = {
   line22: 22,
   line23: 23,
   line24: 24,
+  line25: 25,
   line27: 27,
   line29: 29,
 };
@@ -329,7 +517,7 @@ export type DuelEvent =
   /** Heist / Gift: a card goes from one hand to the other. */
   | { t: 'move'; from: Side; to: Side; value: number }
   /** `side`'s Barrier stopped the opponent's attack trump `id`. */
-  | { t: 'blocked'; side: Side; id: TrumpId; by?: 'barrier' | 'immunity' | 'lock' }
+  | { t: 'blocked'; side: Side; id: TrumpId; by?: 'barrier' | 'immunity' | 'lock'; with?: TrumpId }
   /** Count: how many of the cards the player can't see would keep the hand at or under the target. */
   | { t: 'count'; safe: number; of: number }
   /** Scout: the next three cards of the deck, top first. */
@@ -356,14 +544,31 @@ export type DuelEvent =
   | { t: 'redeal'; side: Side }
   /** A new trump came with the player's hand full (MAX_TRUMPS): it is discarded at once. */
   | { t: 'overflow'; side: Side; id: TrumpId }
-  | { t: 'lose'; side: Side; id: TrumpId; by: 'shatter' | 'pickpocket' }
+  /** A Trick Card leaves a hand: discarded or stolen by the opponent, or spent by its owner (`self`). */
+  | { t: 'lose'; side: Side; id: TrumpId; by: 'shatter' | 'pickpocket' | 'self' }
   | { t: 'foresee'; value: number }
   | { t: 'shuffle' }
   | { t: 'freeze'; side: Side }
   | { t: 'reveal' }
   /** Safe Exit: the player leaves the round; half of every stake comes back. */
   | { t: 'exit'; side: Side }
-  | { t: 'stand'; side: Side };
+  | { t: 'stand'; side: Side }
+  /** Plus One, Shave, Dead Weight…: what now counts on top of a side's cards (`n`). */
+  | { t: 'mod'; side: Side; n: number }
+  /** Tell: the dealer's face-down card is high (7+) or low. */
+  | { t: 'tell'; high: boolean }
+  /** Read: the dealer is about to hit, or to stand. */
+  | { t: 'intent'; hit: boolean }
+  /** Tally: `n` of the `of` cards left are 6 or more. */
+  | { t: 'tally'; n: number; of: number }
+  /** Sniff, Clairvoyance, Omniscience: the dealer's Trick Cards. */
+  | { t: 'sniff'; ids: TrumpId[] }
+  /** Forecast: the next two cards add up to `sum`. */
+  | { t: 'forecast'; sum: number }
+  /** Thaw: the player's freeze is lifted. */
+  | { t: 'thaw' }
+  /** Short Deck: a card of this number is out of the deck for the round. */
+  | { t: 'cut'; value: number };
 
 export class Duel {
   deck: number[] = [];
@@ -376,8 +581,14 @@ export class Duel {
   /** Extra winnings multiplier (Bounty: a win pays 2:1). */
   winMult = 1;
   glimpsed = false;
-  /** The player knows the top card of the deck (Foresight). */
-  knownTop = false;
+  /** The player knows the top card of the deck (Foresight); always, while `seer` (Insight, Omniscience). */
+  private known = false;
+  get knownTop() {
+    return this.known || this.seer;
+  }
+  set knownTop(v: boolean) {
+    this.known = v;
+  }
   /** Frozen side must stand on its next turn. */
   frozen: Record<Side, boolean> = { player: false, dealer: false };
   /** The dealer can't play trumps this round (Blindfold). */
@@ -410,6 +621,56 @@ export class Duel {
   tiesToDealer = false;
   /** How many decks every round is dealt from (a run's boss may deal two or three). */
   decks = 1;
+
+  // ---- what the third wave of Trick Cards sets, for the round
+  /** Plus One, Shave, Trim (yours), Dead Weight, Anchor (the dealer's): added to a side's total. */
+  mod: Record<Side, number> = { player: 0, dealer: 0 };
+  /** Ace High: the player's 1 counts 11 while that keeps him at or under the target. */
+  aceHigh = false;
+  /** Chill: no Trick Card on the dealer's next turn. Trip Wire: his next hit takes two cards. Stun: he stands on his next turn at 15+. */
+  chill = false;
+  trip = false;
+  stun = false;
+  /** Hex: the dealer's next cards (this many) are the highest left. */
+  hex = 0;
+  /** Brace: no freezing the player. Grip: the player's cards can't be sent back or taken. Padding: the next card forced on him is the lowest. */
+  brace = false;
+  grip = false;
+  padding = false;
+  /** Veil: the dealer plays without reading the player's cards. */
+  veil = false;
+  /** Sentinel: the dealer's next Trick Card does nothing. Bastion: none does. Thorns: his next attack is blocked and he takes a card. */
+  sentinel = false;
+  bastion = false;
+  thorns = false;
+  /** Ward / Aegis: how many more of the dealer's attacks are blocked, and the card that blocks them. */
+  ward = 0;
+  wardBy: TrumpId = 'ward';
+  /** Betting: Sweetener, Safety Net, Insurance, Natural, Photo Finish, Underdog, Lucky Seven, Gold Rush, Mother Lode, High Roller. */
+  sweet = false;
+  safetyNet = false;
+  insured = false;
+  natural = false;
+  closeCall = false;
+  underdog = false;
+  lucky7 = false;
+  gold = false;
+  goldDraws = 0;
+  mother = false;
+  roller = false;
+  /** Insight, Omniscience: the next card of the deck stays known all round. */
+  seer = false;
+  /** Card Cap: the most cards a hand may hold this round (0: no cap). */
+  cardCap = 0;
+  /** Soft Line: one over the target counts as the target. Low Wins: under the target, the lower total wins. Ceasefire: no more Trick Cards. */
+  softLine = false;
+  lowWins = false;
+  ceasefire = false;
+  /** Cushion, Lifeline: a bust of the player's softened. */
+  cushion = false;
+  lifeline = false;
+  /** The Trick Cards each side played this round, in order (Salvage). */
+  played: Record<Side, TrumpId[]> = { player: [], dealer: [] };
   /** The player's last hit drew a bonus trump instead of a card: still the player's turn. */
   lastHitBonus = false;
   private sure = false;
@@ -434,13 +695,42 @@ export class Duel {
     return out;
   }
 
-  total(side: Side) {
+  /** The numbers of a hand's cards, added up. */
+  private raw(side: Side) {
     return this[side].reduce((a, b) => a + cardValue(b), 0);
+  }
+
+  /** What counts on top of the cards: Plus One, Shave, Dead Weight… and Ace High's ten. */
+  bonus(side: Side) {
+    let n = this.mod[side];
+    if (side === 'player' && this.aceHigh && this.player.some((c) => cardValue(c) === 1) && this.raw('player') + n + 10 <= this.target) n += 10;
+    return n;
+  }
+
+  total(side: Side) {
+    return this.raw(side) + this.bonus(side);
+  }
+
+  /** The total that counts when the round is scored (Soft Line, Cushion and Lifeline may soften a bust). */
+  final(side: Side) {
+    let n = this.total(side);
+    const T = this.target;
+    if (this.softLine && n === T + 1) n = T;
+    if (side === 'player' && n > T) {
+      if (this.lifeline) n = T - 1;
+      else if (this.cushion && n <= T + 2) n = T - 2;
+    }
+    return n;
+  }
+
+  /** Whether `side` may draw another card (the deck, and Card Cap). */
+  canHit(side: Side) {
+    return this.deck.length > 0 && !(this.cardCap && this[side].length >= this.cardCap);
   }
 
   /** Total the dealer can see of the player's hand (the first card is hidden from him). */
   visiblePlayerTotal() {
-    return this.player.slice(1).reduce((a, b) => a + cardValue(b), 0);
+    return this.player.slice(1).reduce((a, b) => a + cardValue(b), 0) + this.mod.player;
   }
 
   get over() {
@@ -454,9 +744,10 @@ export class Duel {
 
   /** Deals `card` (or the top card) of the deck to `side`. */
   private give(side: Side, card?: number): number | null {
-    if (card === undefined && side === 'dealer' && this.jinx && this.deck.length) {
-      // Jinx: the dealer's next card is the highest one left
-      this.jinx = false;
+    if (card === undefined && side === 'dealer' && (this.jinx || this.hex > 0) && this.deck.length) {
+      // Jinx, Hex: the dealer's next card is the highest one left
+      if (this.jinx) this.jinx = false;
+      else this.hex--;
       card = highest(this.deck);
     }
     let v: number | undefined;
@@ -471,6 +762,7 @@ export class Duel {
     }
     if (v === undefined) return null;
     this[side].push(v);
+    if (side === 'player' && this.gold) this.goldDraws++;
     this.emit({ t: 'draw', side, value: v });
     return v;
   }
@@ -539,6 +831,21 @@ export class Duel {
     this.immune = false;
     this.jinx = false;
     this.bustBounty = false;
+    this.mod = { player: 0, dealer: 0 };
+    this.aceHigh = this.chill = this.trip = this.stun = false;
+    this.hex = 0;
+    this.brace = this.grip = this.padding = this.veil = false;
+    this.sentinel = this.bastion = this.thorns = false;
+    this.ward = 0;
+    this.sweet = this.safetyNet = this.insured = this.natural = this.closeCall = this.underdog = false;
+    this.lucky7 = this.gold = this.mother = this.roller = false;
+    this.goldDraws = 0;
+    this.seer = false;
+    this.known = false;
+    this.cardCap = 0;
+    this.softLine = this.lowWins = this.ceasefire = false;
+    this.cushion = this.lifeline = false;
+    this.played = { player: [], dealer: [] };
     this.lastHitBonus = false;
     this.sure = false;
     this.stood = { player: false, dealer: false };
@@ -558,7 +865,7 @@ export class Duel {
    */
   hit(side: Side): DuelEvent[] {
     if (side === 'player') this.lastHitBonus = false;
-    if (this.frozen[side]) return this.stand(side);
+    if (this.frozen[side] || !this.canHit(side)) return this.stand(side);
     if (side === 'player' && this.deck.length) {
       if (this.sure) this.sure = false;
       else if (this.grant('player', BONUS_ON_HIT, true)) {
@@ -568,6 +875,11 @@ export class Duel {
       }
     }
     if (this.give(side) !== null) {
+      // Trip Wire: the dealer's hit takes a second card
+      if (side === 'dealer' && this.trip) {
+        this.trip = false;
+        this.give('dealer');
+      }
       this.stood = { player: false, dealer: false };
       if (side === 'dealer') this.grant('dealer', TRUMP_ON_HIT, true);
     } else this.stood[side] = true;
@@ -591,6 +903,8 @@ export class Duel {
     const other: Side = side === 'player' ? 'dealer' : 'player';
     const me = this[side];
     const opp = this[other];
+    // Ceasefire: no more Trick Cards this round, from anyone
+    if (this.ceasefire) return false;
     if (CALLS[id] !== undefined) return this.deck.some((c) => cardValue(c) === CALLS[id]);
     if (LINES[id] !== undefined) return this.target !== LINES[id];
     switch (id) {
@@ -691,6 +1005,162 @@ export class Duel {
         return side === 'player' && this.stakes === 1;
       case 'bounty':
         return side === 'player' && this.winMult === 1;
+      // ---- the third wave: attack
+      case 'chill':
+        return side === 'player' && !this.chill;
+      case 'weigh':
+      case 'anchor':
+        return side === 'player';
+      case 'snipe':
+      case 'swipe':
+        return side === 'player' && opp.length >= 2;
+      case 'trip':
+        return side === 'player' && !this.trip;
+      case 'stun':
+        return side === 'player' && !this.stun && !this.frozen[other];
+      case 'sap':
+        return side === 'player' && this.trumps[other].length > 0;
+      case 'hex':
+        return side === 'player' && this.hex === 0 && !this.jinx && this.deck.length > 0;
+      case 'checkmate':
+        return side === 'player' && (this.trumps[other].length > 0 || !this.frozen[other]);
+      // defense
+      case 'brace':
+        return side === 'player' && !this.brace;
+      case 'grip':
+        return side === 'player' && !this.grip;
+      case 'padding':
+        return side === 'player' && !this.padding;
+      case 'veil':
+        return side === 'player' && !this.veil;
+      case 'sentinel':
+        return side === 'player' && !this.sentinel && !this.bastion;
+      case 'thorns':
+        return side === 'player' && !this.thorns;
+      case 'ward':
+        return side === 'player' && this.ward < 2;
+      case 'aegis':
+        return side === 'player' && this.ward < 3;
+      case 'sanctum':
+        return side === 'player' && !this.locked;
+      case 'bastion':
+        return side === 'player' && !this.bastion;
+      // manipulation
+      case 'plusOne':
+        return side === 'player';
+      case 'flip':
+      case 'bump':
+      case 'dip': {
+        if (side !== 'player' || !me.length) return false;
+        const v = cardValue(me[me.length - 1]);
+        const want = id === 'flip' ? 12 - v : id === 'bump' ? v + 1 : v - 1;
+        return want >= 1 && want <= 11 && want !== v && this.find(want) !== undefined;
+      }
+      case 'midCard':
+        return side === 'player' && this.deck.length > 0;
+      case 'exchange':
+      case 'sculpt':
+        return side === 'player' && me.length > 0 && this.deck.length > 0;
+      case 'bestOfTwo':
+        return side === 'player' && this.deck.length >= 2;
+      case 'alchemy':
+        return side === 'player' && me.length >= 2 && this.deck.length >= 2;
+      case 'rewrite':
+        return side === 'player' && me.length > 0;
+      // betting
+      case 'sweetener':
+        return side === 'player' && !this.sweet;
+      case 'safetyNet':
+        return side === 'player' && !this.safetyNet;
+      case 'insurance':
+        return side === 'player' && !this.insured;
+      case 'natural':
+        return side === 'player' && !this.natural;
+      case 'closeCall':
+        return side === 'player' && !this.closeCall;
+      case 'underdog':
+        return side === 'player' && !this.underdog;
+      case 'luckySeven':
+        return side === 'player' && !this.lucky7;
+      case 'goldRush':
+        return side === 'player' && !this.gold;
+      case 'highRoller':
+        return side === 'player' && this.winMult < 2.5;
+      case 'motherlode':
+        return side === 'player' && this.winMult < 4;
+      // intelligence
+      case 'tell':
+        return side === 'player' && !this.glimpsed && this.dealer.length > 0;
+      case 'intent':
+        return side === 'player' && !this.stood.dealer;
+      case 'tally':
+      case 'deepScout':
+        return side === 'player' && this.deck.length > 0;
+      case 'sniff':
+      case 'clairvoyance':
+        return side === 'player';
+      case 'xray':
+        return side === 'player' && (!this.glimpsed || (!this.knownTop && this.deck.length > 0));
+      case 'forecast':
+        return side === 'player' && this.deck.length >= 2;
+      case 'insight':
+        return side === 'player' && !this.seer && this.deck.length > 0;
+      case 'omniscience':
+        return side === 'player' && !this.seer;
+      // rule breaker
+      case 'cardCap':
+        return side === 'player' && !this.cardCap;
+      case 'shortDeck':
+        return side === 'player' && this.deck.length >= 2;
+      case 'raiseTwo':
+        return side === 'player' && this.target <= 28;
+      case 'dropTwo':
+        return side === 'player' && this.target >= 16;
+      case 'aceHigh':
+        return side === 'player' && !this.aceHigh;
+      case 'softLine':
+        return side === 'player' && !this.softLine;
+      case 'ceasefire':
+        return side === 'player';
+      case 'lowWins':
+        return side === 'player' && !this.lowWins;
+      case 'tailor':
+        return side === 'player' && me.length > 0 && Math.max(15, Math.min(29, this.total(side))) !== this.target;
+      // utility (the card itself is still in the hand here)
+      case 'recycle':
+      case 'barter':
+      case 'reroll':
+      case 'duplicate':
+        return side === 'player' && !this.sealed && this.trumps[side].length >= 2;
+      case 'forge':
+        return side === 'player' && !this.sealed && this.trumps[side].length >= 3;
+      case 'cache':
+      case 'treasure':
+      case 'vault':
+      case 'mastermind':
+        return side === 'player' && !this.sealed;
+      case 'salvage':
+        return side === 'player' && !!this.salvageable(side);
+      // recovery
+      case 'shave':
+      case 'trim':
+        return side === 'player';
+      case 'shed':
+        return side === 'player' && me.length >= 2;
+      case 'thaw':
+        return side === 'player' && this.frozen.player;
+      case 'softLanding':
+        return side === 'player' && me.length > 0 && this.deck.length > 0;
+      case 'cushion':
+        return side === 'player' && !this.cushion;
+      case 'rescue':
+        return side === 'player' && me.length >= 2 && this.deck.length > 0;
+      case 'savingThrow':
+        return side === 'player' && me.length >= 2 && this.total(side) > this.target;
+      case 'rollback':
+        return side === 'player' && me.length >= 3;
+      case 'lifeline':
+        return side === 'player' && !this.lifeline;
       default:
         return false;
     }
@@ -701,9 +1171,35 @@ export class Duel {
     const i = hand.indexOf(id);
     if (i < 0 || !this.canUse(side, id)) return [];
     hand.splice(i, 1);
+    this.played[side].push(id);
     this.emit({ t: 'trump', side, id, ok: true });
     const other: Side = side === 'player' ? 'dealer' : 'player';
     const attack = isAttackTrump(id);
+    if (side === 'dealer') {
+      // the player's defences of the third wave
+      const stop = (by: 'barrier' | 'immunity', card: TrumpId) => {
+        this.emit({ t: 'blocked', side: 'player', id, by, with: card });
+        return this.flush();
+      };
+      if (this.bastion) return stop('immunity', 'bastion');
+      if (this.sentinel) {
+        this.sentinel = false;
+        return stop('barrier', 'sentinel');
+      }
+      if (this.brace && id === 'freeze') return stop('barrier', 'brace');
+      if (this.grip && GRIP_BLOCKS.includes(id)) return stop('barrier', 'grip');
+      if (attack && !this.immune && this.ward > 0) {
+        this.ward--;
+        return stop('barrier', this.wardBy);
+      }
+      if (attack && !this.immune && this.thorns) {
+        // Thorns: blocked, and the dealer pricks himself on a card
+        this.thorns = false;
+        this.emit({ t: 'blocked', side: 'player', id, by: 'barrier', with: 'thorns' });
+        if (this.give('dealer') !== null) this.stood = { player: false, dealer: false };
+        return this.flush();
+      }
+    }
     if (side === 'dealer' && this.immune && attack) {
       // Immunity: the dealer's attacks do nothing this round
       this.emit({ t: 'blocked', side: 'player', id, by: 'immunity' });
@@ -741,6 +1237,98 @@ export class Duel {
   tableTrick(side: Side, id: TrumpId): DuelEvent[] {
     this.effect(side, id);
     return this.flush();
+  }
+
+  /** The deck's card of number `n` (from any deck), if one is left. */
+  private find(n: number) {
+    return this.deck.find((c) => cardValue(c) === n);
+  }
+
+  /** The dealer's cards the player can see (all of them once glimpsed). */
+  private dealerFaceUp() {
+    return this.glimpsed ? [...this.dealer] : this.dealer.slice(1);
+  }
+
+  /** Sends card `card` of `side`'s hand back into the deck (reshuffled). */
+  private sendBack(side: Side, card: number) {
+    const h = this[side];
+    const i = h.indexOf(card);
+    if (i < 0) return;
+    h.splice(i, 1);
+    this.deck.push(card);
+    this.deck = shuffle(this.deck, this.rng);
+    this.knownTop = false;
+    this.emit({ t: 'back', side, value: card });
+  }
+
+  /** `side` draws `card`, then `old` goes back: a card of the hand is replaced (never by itself). */
+  private replace(side: Side, old: number, card: number) {
+    this.give(side, card);
+    this.sendBack(side, old);
+  }
+
+  /** Of `from`, the card that brings `base` closest to the target without going over (else the lowest). */
+  private bestFit(base: number, from: number[] = this.deck) {
+    const fit = from.filter((c) => base + cardValue(c) <= this.target);
+    return fit.length ? highest(fit) : lowest(from);
+  }
+
+  /** Of the deck, the two cards that bring `base` closest to the target without going over (else the least over). */
+  private bestPair(base: number): [number, number] {
+    const d = this.deck;
+    let best: [number, number] = [d[0], d[1]];
+    let score = -Infinity;
+    for (let i = 0; i < d.length; i++)
+      for (let j = i + 1; j < d.length; j++) {
+        const n = base + cardValue(d[i]) + cardValue(d[j]);
+        const sc = n <= this.target ? n : this.target - n - 100;
+        if (sc > score) {
+          score = sc;
+          best = [d[i], d[j]];
+        }
+      }
+    return best;
+  }
+
+  /** `side` spends (discards) the Trick Card at `i` of its hand. */
+  private spend(side: Side, i: number): TrumpId {
+    const [id] = this.trumps[side].splice(i, 1);
+    this.emit({ t: 'lose', side, id, by: 'self' });
+    return id;
+  }
+
+  /** A new Trick Card out of `pool`, at the deal weights (no chance roll); false when none comes. */
+  private grantFrom(side: Side, pool: TrumpId[]): boolean {
+    if (this.sealed || !pool.length) return false;
+    const total = pool.reduce((a, x) => a + dealWeight(x), 0);
+    let r = (this.rng(1_000_000) / 1_000_000) * total;
+    let id = pool[pool.length - 1];
+    for (const x of pool) {
+      r -= dealWeight(x);
+      if (r < 0) {
+        id = x;
+        break;
+      }
+    }
+    if (this.trumps[side].length >= this.maxTricks) {
+      this.emit({ t: 'overflow', side, id });
+      return false;
+    }
+    this.trumps[side].push(id);
+    this.emit({ t: 'gain', side, id });
+    return true;
+  }
+
+  /** Padding: the card forced on the player is the lowest left (once). */
+  private padded(side: Side): number | undefined {
+    if (side !== 'player' || !this.padding || !this.deck.length) return undefined;
+    this.padding = false;
+    return lowest(this.deck);
+  }
+
+  /** Salvage: the last Common or Uncommon Trick Card `side` played this round. */
+  private salvageable(side: Side): TrumpId | undefined {
+    return [...this.played[side]].reverse().find((x) => x !== 'salvage' && (rarityOf(x) === 'common' || rarityOf(x) === 'uncommon'));
   }
 
   /** What a Trick Card does, played by `side`. */
@@ -818,7 +1406,7 @@ export class Duel {
         break;
       }
       case 'force':
-        this.give(other);
+        this.give(other, this.padded(other));
         drew();
         break;
       case 'freeze':
@@ -882,7 +1470,7 @@ export class Duel {
         break;
       }
       case 'overload':
-        this.give(other);
+        this.give(other, this.padded(other));
         this.give(other);
         drew();
         break;
@@ -1063,38 +1651,414 @@ export class Duel {
         drew();
         break;
       }
+      // ---------------- the third wave: attack
+      case 'chill':
+        this.chill = true;
+        break;
+      case 'weigh':
+      case 'anchor':
+        this.mod[other] += id === 'weigh' ? 1 : 2;
+        this.emit({ t: 'mod', side: other, n: this.mod[other] });
+        break;
+      case 'snipe': {
+        const up = side === 'player' ? this.dealerFaceUp() : this.player.slice(1);
+        if (up.length) this.sendBack(other, lowest(up));
+        drew();
+        break;
+      }
+      case 'trip':
+        this.trip = true;
+        break;
+      case 'stun':
+        this.stun = true;
+        break;
+      case 'swipe': {
+        const up = side === 'player' ? this.dealerFaceUp() : this.player.slice(1);
+        if (!up.length) break;
+        const v = lowest(up);
+        this[other].splice(this[other].indexOf(v), 1);
+        this[side].push(v);
+        this.emit({ t: 'move', from: other, to: side, value: v });
+        drew();
+        break;
+      }
+      case 'sap':
+        for (let k = 0; k < 2 && this.trumps[other].length; k++) {
+          const list = this.trumps[other];
+          const [lost] = list.splice(this.rng(list.length), 1);
+          this.emit({ t: 'lose', side: other, id: lost, by: 'shatter' });
+        }
+        break;
+      case 'hex':
+        this.hex = 2;
+        break;
+      case 'checkmate': {
+        const n = this.trumps[other].length;
+        this.trumps[other] = [];
+        this.emit({ t: 'purge', n });
+        this.frozen[other] = true;
+        this.emit({ t: 'freeze', side: other });
+        break;
+      }
+      // defense
+      case 'brace':
+        this.brace = true;
+        break;
+      case 'grip':
+        this.grip = true;
+        break;
+      case 'padding':
+        this.padding = true;
+        break;
+      case 'veil':
+        this.veil = true;
+        break;
+      case 'sentinel':
+        this.sentinel = true;
+        break;
+      case 'thorns':
+        this.thorns = true;
+        break;
+      case 'ward':
+      case 'aegis':
+        this.ward += id === 'ward' ? 2 : 3;
+        this.wardBy = id;
+        break;
+      case 'sanctum':
+        this.locked = true;
+        this.grant(side, 1);
+        break;
+      case 'bastion':
+        this.bastion = true;
+        break;
+      // manipulation
+      case 'plusOne':
+        this.mod[side] += 1;
+        this.emit({ t: 'mod', side, n: this.mod[side] });
+        break;
+      case 'flip':
+      case 'bump':
+      case 'dip': {
+        const old = this[side][this[side].length - 1];
+        const v = cardValue(old);
+        const c = this.find(id === 'flip' ? 12 - v : id === 'bump' ? v + 1 : v - 1);
+        if (c !== undefined) this.replace(side, old, c);
+        drew();
+        break;
+      }
+      case 'midCard': {
+        const sorted = [...this.deck].sort((a, b) => cardValue(a) - cardValue(b));
+        this.give(side, sorted[Math.floor((sorted.length - 1) / 2)]);
+        drew();
+        break;
+      }
+      case 'exchange': {
+        const first = this[side][0];
+        this.give(side);
+        this.sendBack(side, first);
+        drew();
+        break;
+      }
+      case 'bestOfTwo':
+        this.give(side, this.bestFit(this.total(side), this.deck.slice(0, 2)));
+        drew();
+        break;
+      case 'sculpt': {
+        const old = this[side][this[side].length - 1];
+        this.replace(side, old, this.bestFit(this.total(side) - cardValue(old)));
+        drew();
+        break;
+      }
+      case 'alchemy': {
+        const [o1, o2] = this[side].slice(-2);
+        const [a, b] = this.bestPair(this.total(side) - cardValue(o1) - cardValue(o2));
+        this.give(side, a);
+        this.give(side, b);
+        this.sendBack(side, o1);
+        this.sendBack(side, o2);
+        drew();
+        break;
+      }
+      case 'rewrite': {
+        while (this[side].length) this.giveBack(side);
+        const [a, b] = this.bestPair(this.total(side));
+        this.give(side, a);
+        this.give(side, b);
+        drew();
+        break;
+      }
+      // betting
+      case 'sweetener':
+        this.sweet = true;
+        break;
+      case 'safetyNet':
+        this.safetyNet = true;
+        break;
+      case 'insurance':
+        this.insured = true;
+        break;
+      case 'natural':
+        this.natural = true;
+        break;
+      case 'closeCall':
+        this.closeCall = true;
+        break;
+      case 'underdog':
+        this.underdog = true;
+        break;
+      case 'luckySeven':
+        this.lucky7 = true;
+        break;
+      case 'goldRush':
+        this.gold = true;
+        this.goldDraws = 0;
+        break;
+      case 'highRoller':
+        this.winMult = Math.max(this.winMult, 2.5);
+        this.roller = true;
+        break;
+      case 'motherlode':
+        this.winMult = Math.max(this.winMult, 4);
+        this.mother = true;
+        break;
+      // intelligence
+      case 'tell':
+        this.emit({ t: 'tell', high: cardValue(this.dealer[0]) >= 7 });
+        break;
+      case 'intent':
+        this.emit({ t: 'intent', hit: this.dealerWantsHit() });
+        break;
+      case 'tally':
+        this.emit({ t: 'tally', n: this.deck.filter((c) => cardValue(c) >= 6).length, of: this.deck.length });
+        break;
+      case 'sniff':
+        this.emit({ t: 'sniff', ids: [...this.trumps[other]] });
+        break;
+      case 'xray':
+        this.glimpsed = true;
+        this.emit({ t: 'reveal' });
+        if (this.deck.length) {
+          this.knownTop = true;
+          this.emit({ t: 'foresee', value: cardValue(this.deck[0]) });
+        }
+        break;
+      case 'forecast':
+        this.emit({ t: 'forecast', sum: cardValue(this.deck[0]) + cardValue(this.deck[1]) });
+        break;
+      case 'deepScout':
+        this.knownTop = true;
+        this.emit({ t: 'scout', values: this.deck.slice(0, 5).map(cardValue) });
+        break;
+      case 'insight':
+        this.seer = true;
+        if (this.deck.length) this.emit({ t: 'foresee', value: cardValue(this.deck[0]) });
+        break;
+      case 'clairvoyance':
+        this.glimpsed = true;
+        this.emit({ t: 'reveal' });
+        this.emit({ t: 'sniff', ids: [...this.trumps[other]] });
+        if (this.deck.length) {
+          this.knownTop = true;
+          this.emit({ t: 'scout', values: this.deck.slice(0, 3).map(cardValue) });
+        }
+        break;
+      case 'omniscience':
+        this.glimpsed = true;
+        this.emit({ t: 'reveal' });
+        this.emit({ t: 'sniff', ids: [...this.trumps[other]] });
+        this.seer = true;
+        if (this.deck.length) this.emit({ t: 'foresee', value: cardValue(this.deck[0]) });
+        break;
+      // rule breaker
+      case 'cardCap':
+        this.cardCap = 4;
+        break;
+      case 'shortDeck': {
+        const top = highest(this.deck);
+        this.deck.splice(this.deck.indexOf(top), 1);
+        this.knownTop = false;
+        this.emit({ t: 'cut', value: cardValue(top) });
+        break;
+      }
+      case 'raiseTwo':
+      case 'dropTwo':
+        this.target += id === 'raiseTwo' ? 2 : -2;
+        this.emit({ t: 'target', n: this.target });
+        break;
+      case 'aceHigh':
+        this.aceHigh = true;
+        this.emit({ t: 'mod', side, n: this.mod[side] });
+        break;
+      case 'softLine':
+        this.softLine = true;
+        break;
+      case 'ceasefire':
+        this.ceasefire = true;
+        break;
+      case 'lowWins':
+        this.lowWins = true;
+        break;
+      case 'tailor':
+        this.target = Math.max(15, Math.min(29, this.total(side)));
+        this.emit({ t: 'target', n: this.target });
+        break;
+      // utility
+      case 'recycle':
+        this.spend(side, this.rng(this.trumps[side].length));
+        this.grant(side, 1);
+        break;
+      case 'barter': {
+        // the weakest card goes to the dealer (when he has room), and a new one comes
+        const h = this.trumps[side];
+        let w = 0;
+        h.forEach((x, k) => {
+          if (RARITIES.indexOf(rarityOf(x)) < RARITIES.indexOf(rarityOf(h[w]))) w = k;
+        });
+        const given = this.spend(side, w);
+        if (this.trumps[other].length < this.maxTricks) {
+          this.trumps[other].push(given);
+          this.emit({ t: 'gain', side: other, id: given });
+        }
+        this.grant(side, 1);
+        break;
+      }
+      case 'cache':
+        this.grantFrom(side, ofRarity('common'));
+        this.grantFrom(side, ofRarity('common'));
+        break;
+      case 'reroll': {
+        const n = this.trumps[side].length;
+        for (let k = 0; k < n; k++) this.spend(side, 0);
+        for (let k = 0; k < n; k++) this.grant(side, 1);
+        break;
+      }
+      case 'salvage': {
+        const back = this.salvageable(side);
+        if (back) {
+          this.trumps[side].push(back);
+          this.emit({ t: 'gain', side, id: back });
+        }
+        break;
+      }
+      case 'forge': {
+        const a = this.spend(side, this.rng(this.trumps[side].length));
+        const b = this.spend(side, this.rng(this.trumps[side].length));
+        const top = Math.max(RARITIES.indexOf(rarityOf(a)), RARITIES.indexOf(rarityOf(b)));
+        this.grantFrom(side, ofRarity(RARITIES[Math.min(RARITIES.length - 1, top + 1)]));
+        break;
+      }
+      case 'duplicate': {
+        const h = this.trumps[side];
+        const copy = h[this.rng(h.length)];
+        if (h.length < this.maxTricks) {
+          h.push(copy);
+          this.emit({ t: 'gain', side, id: copy });
+        } else this.emit({ t: 'overflow', side, id: copy });
+        break;
+      }
+      case 'treasure':
+        this.grantFrom(side, ofRarity('rare', 'epic', 'legendary'));
+        break;
+      case 'vault':
+        this.grantFrom(side, ofRarity('epic', 'legendary'));
+        break;
+      case 'mastermind':
+        for (let k = 0; k < this.maxTricks && this.trumps[side].length < this.maxTricks; k++) this.grant(side, 1);
+        break;
+      // recovery
+      case 'shave':
+      case 'trim':
+        this.mod[side] -= id === 'shave' ? 1 : 2;
+        this.emit({ t: 'mod', side, n: this.mod[side] });
+        break;
+      case 'shed':
+        this.sendBack(side, lowest(this[side]));
+        drew();
+        break;
+      case 'thaw':
+        this.frozen[side] = false;
+        this.emit({ t: 'thaw' });
+        break;
+      case 'softLanding': {
+        const old = this[side][this[side].length - 1];
+        this.replace(side, old, lowest(this.deck));
+        drew();
+        break;
+      }
+      case 'cushion':
+        this.cushion = true;
+        break;
+      case 'rescue':
+        this.sendBack(side, highest(this[side]));
+        this.sendBack(side, highest(this[side]));
+        this.give(side);
+        drew();
+        break;
+      case 'savingThrow':
+        while (this.total(side) > this.target && this[side].length > 1) this.giveBack(side);
+        drew();
+        break;
+      case 'rollback':
+        while (this[side].length > 2) this.giveBack(side);
+        drew();
+        break;
+      case 'lifeline':
+        this.lifeline = true;
+        break;
     }
   }
 
-  /** 1 player wins, -1 dealer wins. Closest to the target wins; over the target busts; ties go to the player. */
+  /**
+   * 1 player wins, -1 dealer wins. Closest to the target wins; over the target busts; ties go to the
+   * player (to the dealer under Rival's Favor or High Roller). Low Wins: under the target, the lower wins.
+   */
   outcome(): 1 | -1 {
-    const p = this.total('player');
-    const d = this.total('dealer');
+    const p = this.final('player');
+    const d = this.final('dealer');
     const pb = p > this.target;
     const db = d > this.target;
-    const tie = this.tiesToDealer ? -1 : 1;
+    const tie = this.tiesToDealer || this.roller ? -1 : 1;
     if (pb && db) return p < d ? 1 : p > d ? -1 : tie;
     if (pb) return -1;
     if (db) return 1;
+    if (this.lowWins) return p < d ? 1 : p > d ? -1 : tie;
     return p > d ? 1 : p < d ? -1 : tie;
   }
 
-  /** What a win pays (to 1): 1, 2 with Bounty, plus BULLSEYE_EXTRA when Bullseye lands exactly on the target. */
+  /**
+   * What a win pays (to 1): 1 (2 with Bounty, 2.5 High Roller, 4 Mother Lode, 5 Jackpot), plus
+   * Bullseye, Bust Bounty, Sweetener, Natural, Photo Finish, Underdog, Lucky Seven and Gold Rush.
+   */
   get winPays() {
+    const p = this.final('player');
+    const d = this.final('dealer');
     return (
       this.winMult +
       (this.bullseye && this.total('player') === this.target ? BULLSEYE_EXTRA : 0) +
-      (this.bustBounty && this.total('dealer') > this.target ? 1 : 0)
+      (this.bustBounty && this.total('dealer') > this.target ? 1 : 0) +
+      (this.sweet ? 0.5 : 0) +
+      (this.natural && this.player.length === 2 ? 1 : 0) +
+      (this.closeCall && d <= this.target && Math.abs(p - d) === 1 ? 1 : 0) +
+      (this.underdog && this.player.length >= 4 ? 1 : 0) +
+      (this.lucky7 && this.player.some((c) => cardValue(c) === 7) ? 2 : 0) +
+      (this.gold ? Math.min(this.goldDraws, 4) * 0.5 : 0)
     );
   }
 
-  /** Amount returned on a stake (stake already includes the Stakes Up raise). */
+  /**
+   * Amount returned on a stake (stake already includes the Stakes Up raise). A loss gives back the
+   * best of: Fortress (all), Guard or Mother Lode (half), Safety Net (half, on a bust), Insurance (all,
+   * when the dealer ends right on the target).
+   */
   payout(stake: number): number {
     if (this.exited) return stake / 2;
     const o = this.outcome();
     if (o > 0) return stake * (1 + this.winPays);
-    if (this.fortress) return stake;
-    return this.guard ? stake / 2 : 0;
+    let back = this.fortress ? 1 : 0;
+    if (this.guard || this.mother) back = Math.max(back, 0.5);
+    if (this.safetyNet && this.final('player') > this.target) back = Math.max(back, 0.5);
+    if (this.insured && this.final('dealer') === this.target) back = 1;
+    return stake * back;
   }
 
   // ---------------------------------------------------------------- dealer AI
@@ -1109,10 +2073,9 @@ export class Duel {
 
   /** Picks the dealer's trump for this turn (or null). */
   private dealerTrump(): TrumpId | null {
-    if (this.blinded) return null;
+    if (this.blinded || this.ceasefire) return null;
     const d = this.total('dealer');
-    const pv = this.visiblePlayerTotal();
-    const est = pv + 6;
+    const est = this.est();
     const T = this.target;
     const has = (id: TrumpId) => this.trumps.dealer.includes(id) && this.canUse('dealer', id);
     if (d > T) {
@@ -1156,15 +2119,33 @@ export class Duel {
       out.push(...this.stand('dealer'));
       return out;
     }
-    const trump = this.dealerTrump();
+    // Stun: at 15 or more the dealer stands this turn
+    if (this.stun) {
+      this.stun = false;
+      if (this.total('dealer') >= 15) {
+        out.push(...this.stand('dealer'));
+        return out;
+      }
+    }
+    // Chill: no Trick Card this turn
+    const trump = this.chill ? null : this.dealerTrump();
+    this.chill = false;
     if (trump && this.rng(1000) < this.aggression * 1000) out.push(...this.useTrump('dealer', trump));
-    const now = this.total('dealer');
-    const estPlayer = this.visiblePlayerTotal() + 6;
-    const odds = this.safeOdds(now);
-    const behind = now < Math.min(this.target, estPlayer);
-    const hit = this.deck.length > 0 && now < this.target && (now <= this.target - 6 || (behind && odds >= 0.45) || odds >= 0.75);
-    out.push(...(hit ? this.hit('dealer') : this.stand('dealer')));
+    out.push(...(this.dealerWantsHit() ? this.hit('dealer') : this.stand('dealer')));
     return out;
+  }
+
+  /** The dealer's guess of the player's total (Veil: he can't read it, and guesses 15). */
+  private est() {
+    return this.veil ? 15 : this.visiblePlayerTotal() + 6;
+  }
+
+  /** Whether the dealer hits now (his AI; Read shows it to the player). */
+  private dealerWantsHit() {
+    const now = this.total('dealer');
+    const odds = this.safeOdds(now);
+    const behind = now < Math.min(this.target, this.est());
+    return this.canHit('dealer') && now < this.target && (now <= this.target - 6 || (behind && odds >= 0.45) || odds >= 0.75);
   }
 
   /** Hint for the player: hit when the odds of staying safe are good (exact when the next card is known). */

@@ -20,11 +20,20 @@ The main menu (always in English, whatever the language set) is laid out like a 
 ## Trump 21
 
 - One deck of eleven cards, **1 to 11**. Get closer to the target than the dealer without going over; the target starts at 21.
-- **70 Trick Cards** change the target, the draws and the stakes. Each has:
+- **150 Trick Cards** change the target, the draws and the stakes. Each has:
   - a **rarity**, its colour, which sets how often it is dealt: of the cards dealt, 45% are Common (grey), 30% Uncommon (green), 15% Rare (blue), 8% Epic (purple) and 2% Legendary (gold);
   - a **category**, the badge in its corner, which tells what it is for: Attack, Defense, Manipulation, Betting, Intelligence, Rule Breaker, Utility or Recovery. The codex in the rules lists the cards by category.
 - Among them:
-  - target cards for 17, 18, 19, 20, 21, 22, 23, 24, 27 and 29;
+  - target cards for 17, 18, 19, 20, 21, 22, 23, 24, 25, 27 and 29;
+  - **the third wave, ten per category**, each at a rarity that fits its strength (in every category the ten climb from Common to one Legendary):
+    - Attack: Chill, Dead Weight, Snipe, Trip Wire, Anchor, Stun, Swipe, Sap, Hex, Checkmate;
+    - Defense: Brace, Grip, Padding, Veil, Sentinel, Thorns, Ward, Sanctum, Aegis, Bastion;
+    - Manipulation: Plus One, Flip, Step Up, Step Down, Middle Card, Exchange, Best of Two, Sculpt, Alchemy, Rewrite;
+    - Betting: Sweetener, Safety Net, Insurance, Natural, Photo Finish, Underdog, High Roller, Lucky Seven, Gold Rush, Mother Lode;
+    - Intelligence: Tell, Read, Tally, Sniff, X-Ray, Forecast, Deep Scout, Insight, Clairvoyance, Omniscience;
+    - Rule Breaker: Card Cap, Short Deck, Raise Two, Drop Two, Ace High, Soft Line, Ceasefire, Line 25, Low Wins, Tailor-Made;
+    - Utility: Recycle, Barter, Cache, Reroll, Salvage, Forge, Duplicate, Treasure, Vault, Mastermind;
+    - Recovery: Shave, Shed, Thaw, Trim, Soft Landing, Cushion, Rescue, Saving Throw, Rollback, Lifeline;
   - Lighten, Heist, Gift, Overload, Rewind;
   - Barrier (blocks an attack), Bullseye (3:1 right on the target), Reinforce;
   - **Disarm** (Uncommon: discard a random Trick Card of your opponent), **Forced Hit** (Uncommon: your opponent must draw a card), **Pickpocket** (Rare: steal a random Trick Card of your opponent);
@@ -68,6 +77,6 @@ All third-party assets are CC0 or open licensed; see [CREDITS.md](CREDITS.md). T
 
 ### Português
 
-Trickster Blackjack é um jogo de cartas 3D para celular em pé, feito com three.js. Ele é um fork do Villa Lago Casino e mantém só a mesa **Trump 21**: um duelo até 21 contra o dealer com um baralho de 1 a 11 e 70 Trick Cards. Tem a Jornada Trickster (roguelite com mundos de três fases e um chefe), o Museu das Trick Cards e 25 conquistas. Os versos têm 12 padrões e 12 cores. O verso das cartas e o estojo do baralho não têm logo.
+Trickster Blackjack é um jogo de cartas 3D para celular em pé, feito com three.js. Ele é um fork do Villa Lago Casino e mantém só a mesa **Trump 21**: um duelo até 21 contra o dealer com um baralho de 1 a 11 e 150 Trick Cards (dez novas por categoria na terceira leva). Tem a Jornada Trickster (roguelite com mundos de três fases e um chefe), o Museu das Trick Cards e 25 conquistas. Os versos têm 12 padrões e 12 cores. O verso das cartas e o estojo do baralho não têm logo.
 
 O jogo usa somente fichas fictícias, sem dinheiro real. Jogue no navegador em https://felipeaguiarcode.github.io/trickster-blackjack/ ou rode com `npm install` e `npm run dev`.

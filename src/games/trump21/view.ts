@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import gsap from 'gsap';
 import { addStrings, t } from '../../core/i18n';
+import './trickText3';
 import { collectCards, dealCard, flipCard, slideCard, wait } from '../../table/anim';
 import { CARD_H, REST_Y, type Card3D } from '../../table/cardMesh';
 import { FONT, GOLD, INK_SOFT, tablePrint } from '../../table/prints';
@@ -646,7 +647,7 @@ export class Trump21View extends TableGame {
     const down = (side: Side) => d[side].filter((v) => this.c3.has(v));
     const sum = (vs: number[]) => vs.reduce((a, b) => a + cardValue(b), 0);
     const mine = down('player');
-    const p = sum(mine);
+    const p = sum(mine) + d.bonus('player');
     const pb = this.bubbles.player;
     if (pb) {
       if ((this.cover.own || this.coverDraws) && mine.some((v) => !this.shown.has(v))) pb.set(`? / ${d.target}`, 'bubble up');
@@ -662,8 +663,8 @@ export class Trump21View extends TableGame {
         db.show(his.length > 0);
         return;
       }
-      const vis = sum(his.slice(hidden ? 1 : 0));
-      const tot = sum(his);
+      const vis = sum(his.slice(hidden ? 1 : 0)) + d.mod.dealer;
+      const tot = sum(his) + d.bonus('dealer');
       db.set(hidden ? `? + ${vis}` : `${tot} / ${d.target}`, `bubble down${!hidden && tot > d.target ? ' bust' : ''}`);
       db.show(his.length > 0);
     }
@@ -864,7 +865,7 @@ export class Trump21View extends TableGame {
           fx.burst(new THREE.Vector3(0, 0.25, z), 50, '#cfefff');
           const by = e.by === 'immunity' ? 't21.immune' : e.by === 'lock' ? 't21.locked' : 't21.blocked';
           if (e.side === 'player') progress.bump('blocks');
-          hud.toast(t(by, { name: this.trumpName(e.id) }), 1700);
+          hud.toast(e.with ? t('t21.defended', { def: this.trumpName(e.with), name: this.trumpName(e.id) }) : t(by, { name: this.trumpName(e.id) }), 1700);
           this.renderTrumps();
           break;
         }
@@ -939,9 +940,48 @@ export class Trump21View extends TableGame {
           fx.burst(new THREE.Vector3(0, 0.25, z), 60, '#cfefff');
           break;
         }
+        // ---- the third wave's news
+        case 'mod': {
+          sfx.play('chips', { vol: 0.4 });
+          const z = this.g.stage.screenToTable(0.5, e.side === 'player' ? V.player : V.dealer).z;
+          fx.glow(new THREE.Vector3(0, 0, z), 2.2, 1.4, 1.2, e.side === 'player' ? '#8fe0a0' : '#ff9d8a');
+          this.updateBubbles();
+          break;
+        }
+        case 'tell':
+          sfx.play('fan', { vol: 0.5 });
+          hud.toast(t(e.high ? 't21.tellHigh' : 't21.tellLow'), 2400);
+          await wait(0.6);
+          break;
+        case 'intent':
+          hud.toast(t(e.hit ? 't21.intentHit' : 't21.intentStand'), 2200);
+          await wait(0.6);
+          break;
+        case 'tally':
+          sfx.play('fan', { vol: 0.5 });
+          hud.toast(t('t21.tally', { n: e.n, of: e.of }), 2400);
+          await wait(0.6);
+          break;
+        case 'sniff':
+          hud.toast(e.ids.length ? t('t21.sniff', { list: e.ids.map((x) => this.trumpName(x)).join(' · ') }) : t('t21.sniffNone'), 3000);
+          await wait(1.1);
+          break;
+        case 'forecast':
+          hud.toast(t('t21.forecast', { n: e.sum }), 2400);
+          await wait(0.6);
+          break;
+        case 'thaw':
+          sfx.play('chips', { vol: 0.5 });
+          hud.toast(t('t21.thaw'), 1600);
+          break;
+        case 'cut':
+          sfx.play('shove', { vol: 0.5 });
+          hud.toast(t('t21.cut', { n: e.value }), 2000);
+          break;
         case 'lose': {
           this.renderTrumps();
-          if (e.side === 'player') hud.toast(t('t21.lostTrump', { name: this.trumpName(e.id) }), 1800);
+          if (e.by === 'self') hud.toast(t('t21.spent', { name: this.trumpName(e.id) }), 1400);
+          else if (e.side === 'player') hud.toast(t('t21.lostTrump', { name: this.trumpName(e.id) }), 1800);
           else if (e.by === 'shatter') hud.toast(t('t21.shattered', { name: this.trumpName(e.id) }), 1600);
           else hud.toast(t('t21.stole', { name: this.trumpName(e.id) }), 1600);
           sfx.play('shove', { vol: 0.5 });
@@ -966,7 +1006,7 @@ export class Trump21View extends TableGame {
       };
       this.actions([
         { id: 'stand', label: t('btn.stand'), color: 'red', icon: 'stand', onClick: () => done('stand') },
-        { id: 'hit', label: t('btn.hit'), color: 'green', icon: 'hit', enabled: this.duel.deck.length > 0 && !this.duel.frozen.player && this.hasMove(), onClick: () => done('hit') },
+        { id: 'hit', label: t('btn.hit'), color: 'green', icon: 'hit', enabled: this.duel.canHit('player') && !this.duel.frozen.player && this.hasMove(), onClick: () => done('hit') },
       ]);
     }).then((p) => {
       this.myTurn = false;

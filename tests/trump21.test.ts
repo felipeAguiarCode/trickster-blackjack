@@ -81,9 +81,9 @@ describe('Trump 21 — trump variations', () => {
     d.trumps.dealer = [];
     return d;
   };
-  it('has 70 trumps with unique ids', () => {
-    expect(TRUMPS.length).toBe(70);
-    expect(new Set(TRUMPS.map((t) => t.id)).size).toBe(70);
+  it('has 150 trumps with unique ids', () => {
+    expect(TRUMPS.length).toBe(150);
+    expect(new Set(TRUMPS.map((t) => t.id)).size).toBe(150);
   });
   it('draw control: feather, calls, twin, redraw', () => {
     const d = fresh(5, ['feather', 'twin', 'redraw']);
@@ -289,9 +289,9 @@ describe('Trump 21 — the swaps, Redeal, the new lines and the seven-trump hand
   };
   const dealerPlays = (d: Duel) => d.dealerTurn().find((e): e is Extract<DuelEvent, { t: 'trump' }> => e.t === 'trump')?.id ?? null;
 
-  it('target cards for 17, 18, 19, 20, 21, 22, 23, 24, 27 and 29', () => {
+  it('target cards for 17, 18, 19, 20, 21, 22, 23, 24, 25, 27 and 29', () => {
     const lines = TRUMPS.map((t) => t.id).filter(isTargetTrump);
-    expect(lines.map((id) => lineValue(id)).sort((a, b) => a! - b!)).toEqual([17, 18, 19, 20, 21, 22, 23, 24, 27, 29]);
+    expect(lines.map((id) => lineValue(id)).sort((a, b) => a! - b!)).toEqual([17, 18, 19, 20, 21, 22, 23, 24, 25, 27, 29]);
     for (const id of lines) {
       const d = spot([3, 9], [5, 8], { player: [id] });
       d.useTrump('player', id);

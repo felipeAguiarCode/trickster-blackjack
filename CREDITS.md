@@ -17,6 +17,7 @@ Splash "Made with CARD ENGINE": logo e animação originais, feitos para o jogo 
 
 Trump 21 é um modo de blackjack original, inspirado na mecânica de "blackjack com trunfos". O baralho vai de 1 a 11, e as Trick Cards têm nomes, efeitos e arte próprios. Não usa personagens, nomes, arte ou marca de nenhum jogo existente.
 - Os ícones das Trick Cards, como as setas das trocas, o baralho do Redistribuir e a porta da Saída Segura, e os ícones das oito categorias foram desenhados em SVG no código.
+- Os desenhos das 80 Trick Cards da terceira leva (ampulheta, âncora, mira, caveira, rei do xadrez, sol, alfinete, cortina, espinhos, capela, bandeira branca, boia, e as cartas, escudos, fichas e olhos com marca) também foram desenhados em SVG no código.
 - O som da Trick Card bônus é sintetizado com WebAudio.
 
 Criados para o jogo, sem assets externos:

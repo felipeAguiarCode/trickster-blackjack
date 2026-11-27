@@ -96,6 +96,45 @@ const NEW_ART = {
     '<rect x="8.5" y="6.1" width="7" height="10" rx="1.2"/><path d="M7.2 18.4H4.6v2.3L1 17.6l3.6-3.1v2.3h2.6zM16.8 18.4h2.6v2.3l3.6-3.1-3.6-3.1v2.3h-2.6z"/></svg>',
 };
 
+
+/**
+ * The third wave's art: outlined shapes with a short mark (a card, a shield, a chip, an eye) and
+ * small drawings of their own, all 24×24 like the shared icons. The mark takes the icon's colour.
+ */
+const mark = (s: string, y: number) =>
+  `<text x="12" y="${y}" text-anchor="middle" dominant-baseline="central" font-family="Cinzel, 'Barlow Condensed', serif" font-weight="900" font-size="${s.length <= 1 ? 10 : s.length === 2 ? 8 : 6}">${s}</text>`;
+const marked = (shape: string, s: string, y = 12.5) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="${shape}"/>${mark(s, y)}</svg>`;
+const CARD = 'M5 1.5h14v21H5zM6.8 3.3v17.4h10.4V3.3z';
+const SHIELD = 'M12 1.2 3.2 4.6v6.6c0 5.5 3.7 9.9 8.8 11.6 5.1-1.7 8.8-6.1 8.8-11.6V4.6zM12 3.3 5 6v5.2c0 4.5 2.9 8.1 7 9.6 4.1-1.5 7-5.1 7-9.6V6z';
+const CHIP = 'M12 1.5a10.5 10.5 0 1 1 0 21a10.5 10.5 0 1 1 0-21zM12 4.3a7.7 7.7 0 1 0 0 15.4a7.7 7.7 0 1 0 0-15.4z';
+const EYE = 'M12 2.5c-4.6 0-8.2 2.6-10 5.3 1.8 2.7 5.4 5.3 10 5.3s8.2-2.6 10-5.3c-1.8-2.7-5.4-5.3-10-5.3zm0 2.2a3.1 3.1 0 1 1 0 6.2 3.1 3.1 0 0 1 0-6.2z';
+const card = (s: string) => marked(CARD, s);
+const shield = (s: string) => marked(SHIELD, s, 12);
+const chip = (s: string) => marked(CHIP, s, 12.2);
+const eye = (s: string) => marked(EYE, s, 18.6);
+const ART3 = {
+  hourglass: art('M5.5 2h13v2.2h-1.3c0 3.2-2.2 5.4-4.1 7.8 1.9 2.4 4.1 4.6 4.1 7.8h1.3V22h-13v-2.2h1.3c0-3.2 2.2-5.4 4.1-7.8C9 9.6 6.8 7.4 6.8 4.2H5.5z'),
+  weight: art('M8 3.5a4 4 0 0 1 8 0V8h-2.2V3.8a1.8 1.8 0 0 0-3.6 0V8H8zM6.5 9h11l2.5 13H4z'),
+  crosshair: art('M11 1h2v3.1a8 8 0 0 1 6.9 6.9H23v2h-3.1a8 8 0 0 1-6.9 6.9V23h-2v-3.1a8 8 0 0 1-6.9-6.9H1v-2h3.1A8 8 0 0 1 11 4.1zM12 6a6 6 0 1 0 0 12a6 6 0 1 0 0-12zM12 10.5a1.5 1.5 0 1 1 0 3a1.5 1.5 0 1 1 0-3z', true),
+  tripwire: art('M2 20.5h20V23H2zM3.5 7h2.4v13.5H3.5zM18.1 7h2.4v13.5h-2.4zM5.9 12.2h12.2v1.6H5.9zM2.6 4.5l2.1-2.1 2.1 2.1-2.1 2.1zM17.2 4.5l2.1-2.1 2.1 2.1-2.1 2.1z'),
+  anchor: art('M11 1.5h2V4h3v2h-3v12.9c2.7-.4 4.7-2.3 5.2-4.9H16l3.2-3.6 3.3 3.6h-2.2c-.6 4.4-4 7.6-8.3 7.6S4.3 18.4 3.7 14H1.5l3.3-3.6L8 14H5.8c.5 2.6 2.5 4.5 5.2 4.9V6H8V4h3z'),
+  burst: art('M12 1l2.4 6 6.1-2.2-2.8 5.9L23 14l-6.4.9.9 6.4L12 17.8l-5.5 3.5.9-6.4L1 14l5.3-3.3-2.8-5.9 6.1 2.2z'),
+  swipe: art('M14 3h8v12h-8zM2.5 15.5 8 10v3.6h4.5v3.8H8V21z'),
+  drop: art('M12 1.5c3.3 4.8 7.2 8.7 7.2 13.2a7.2 7.2 0 0 1-14.4 0c0-4.5 3.9-8.4 7.2-13.2z'),
+  skull: art('M12 2a8.5 8.5 0 0 0-8.5 8.5c0 3.1 1.7 5.7 4.2 7.1V22h8.6v-4.4c2.5-1.4 4.2-4 4.2-7.1A8.5 8.5 0 0 0 12 2zM8.8 8.6a2.2 2.2 0 1 1 0 4.4a2.2 2.2 0 1 1 0-4.4zM15.2 8.6a2.2 2.2 0 1 1 0 4.4a2.2 2.2 0 1 1 0-4.4zM11 14.5h2l-1 2.2z', true),
+  king: art('M11 1h2v2h2v2h-2v2.1a4.3 4.3 0 0 1 3.4 4.2c0 1.8-.9 3.1-2 4.1l1.1 3.1H8.5l1.1-3.1c-1.1-1-2-2.3-2-4.1A4.3 4.3 0 0 1 11 7.1V5H9V3h2zM5.5 19.8h13V23h-13z'),
+  sun: art('M12 6.5a5.5 5.5 0 1 1 0 11a5.5 5.5 0 1 1 0-11zM11 .5h2v4h-2zM11 19.5h2v4h-2zM.5 11h4v2h-4zM19.5 11h4v2h-4zM3.3 4.7l1.4-1.4 2.8 2.8-1.4 1.4zM16.5 17.9l1.4-1.4 2.8 2.8-1.4 1.4zM3.3 19.3l2.8-2.8 1.4 1.4-2.8 2.8zM16.5 6.1l2.8-2.8 1.4 1.4-2.8 2.8z'),
+  pin: art('M8.5 1.5h7v2.2l-1.2 1.1v5.4l3.2 3.3v2.3h-4.3v6.2L12 23l-1.2-1v-6.2H6.5v-2.3l3.2-3.3V4.8L8.5 3.7z'),
+  pillow: art('M3.5 5.5c3.5-2.2 13.5-2.2 17 0 1.6 2.4 1.6 10.6 0 13-3.5 2.2-13.5 2.2-17 0-1.6-2.4-1.6-10.6 0-13zM6 8.3c2.8-1.3 9.2-1.3 12 0 .9 1.8.9 5.6 0 7.4-2.8 1.3-9.2 1.3-12 0-.9-1.8-.9-5.6 0-7.4z', true),
+  curtain: art('M1.5 1.5h21v2.2h-21zM2.5 3.7h8.3c0 6.4-2.2 12.6-6.4 17.8H2.5zM13.2 3.7h8.3v17.8h-1.9c-4.2-5.2-6.4-11.4-6.4-17.8z'),
+  thorns: art('M11 1.5h2v21h-2zM13 5.2l5.3-2.4-2 5.2zM11 10.4 5.7 8l2 5.2zM13 14.4l5.3-1.2-3.2 4.4z'),
+  chapel: art('M12 1l1.1 1.1V4H15v1.6h-1.9v2.2L20.5 12v10.5H15V17a3 3 0 0 0-6 0v5.5H3.5V12l7.4-4.2V5.6H9V4h1.9V2.1z'),
+  three: art('M1.5 8h6.4v13H1.5zM8.8 3h6.4v13H8.8zM16.1 8h6.4v13h-6.4z'),
+  flag: art('M4.5 1.5h2.2v21H4.5zM6.7 2.5h13.8l-3.6 5 3.6 5H6.7z'),
+  buoy: art('M12 1.5a10.5 10.5 0 1 1 0 21a10.5 10.5 0 1 1 0-21zM12 6.8a5.2 5.2 0 1 0 0 10.4a5.2 5.2 0 1 0 0-10.4zM10.6 1.6h2.8v5.4h-2.8zM10.6 17h2.8v5.4h-2.8zM1.6 10.6h5.4v2.8H1.6zM17 10.6h5.4v2.8H17z', true),
+  shortDeck: art('M3 6h11v16H3zM5 3h11v1.6H5zM15.5 2h6v9h-6z'),
+};
+
 export const TRUMP_ICON: Record<TrumpId, { icon?: IconName; text?: string; svg?: string }> = {
   glimpse: { icon: 'eye' },
   precision: { icon: 'target' },
@@ -167,6 +206,87 @@ export const TRUMP_ICON: Record<TrumpId, { icon?: IconName; text?: string; svg?:
   jackpot: { svg: NEW_ART.jackpot },
   immunity: { svg: NEW_ART.immunity },
   slotMachine: { svg: NEW_ART.slotMachine },
+  // the third wave
+  chill: { svg: ART3.hourglass },
+  weigh: { svg: ART3.weight },
+  snipe: { svg: ART3.crosshair },
+  trip: { svg: ART3.tripwire },
+  anchor: { svg: ART3.anchor },
+  stun: { svg: ART3.burst },
+  swipe: { svg: ART3.swipe },
+  sap: { svg: ART3.drop },
+  hex: { svg: ART3.skull },
+  checkmate: { svg: ART3.king },
+  brace: { svg: ART3.sun },
+  grip: { svg: ART3.pin },
+  padding: { svg: ART3.pillow },
+  veil: { svg: ART3.curtain },
+  sentinel: { svg: shield('1') },
+  thorns: { svg: ART3.thorns },
+  ward: { svg: shield('2') },
+  sanctum: { svg: ART3.chapel },
+  aegis: { svg: shield('3') },
+  bastion: { svg: shield('∞') },
+  plusOne: { svg: card('+1') },
+  flip: { svg: card('⇅') },
+  bump: { svg: card('↑') },
+  dip: { svg: card('↓') },
+  midCard: { svg: ART3.three },
+  exchange: { svg: card('⇄') },
+  bestOfTwo: { svg: card('2:1') },
+  sculpt: { svg: card('≈') },
+  alchemy: { svg: card('Au') },
+  rewrite: { svg: card('★') },
+  sweetener: { svg: chip('1½') },
+  safetyNet: { svg: chip('½') },
+  insurance: { svg: chip('=') },
+  natural: { svg: chip('2') },
+  closeCall: { svg: chip('±1') },
+  underdog: { svg: chip('4+') },
+  highRoller: { svg: chip('2½') },
+  luckySeven: { svg: chip('7') },
+  goldRush: { svg: chip('$') },
+  motherlode: { svg: chip('×4') },
+  tell: { svg: eye('?') },
+  intent: { svg: eye('→') },
+  tally: { svg: eye('6+') },
+  sniff: { svg: eye('✦') },
+  xray: { svg: eye('X') },
+  forecast: { svg: eye('Σ') },
+  deepScout: { svg: eye('5') },
+  insight: { svg: eye('1') },
+  clairvoyance: { svg: eye('3') },
+  omniscience: { svg: eye('∞') },
+  cardCap: { text: '≤4' },
+  shortDeck: { svg: ART3.shortDeck },
+  raiseTwo: { text: '+2' },
+  dropTwo: { text: '−2' },
+  aceHigh: { svg: card('A') },
+  softLine: { text: '~' },
+  ceasefire: { svg: ART3.flag },
+  line25: { text: '25' },
+  lowWins: { text: 'LO' },
+  tailor: { text: '⊙' },
+  recycle: { svg: card('⟳') },
+  barter: { svg: card('⇆') },
+  cache: { svg: card('+2') },
+  reroll: { svg: card('⟲') },
+  salvage: { svg: card('↶') },
+  forge: { svg: card('2›1') },
+  duplicate: { svg: card('×2') },
+  treasure: { svg: card('R+') },
+  vault: { svg: card('E+') },
+  mastermind: { svg: card('5') },
+  shave: { svg: card('−1') },
+  shed: { svg: card('↓1') },
+  thaw: { text: '0°' },
+  trim: { svg: card('−2') },
+  softLanding: { svg: card('↘') },
+  cushion: { text: '±2' },
+  rescue: { text: 'SOS' },
+  savingThrow: { svg: card('↺') },
+  rollback: { svg: card('«') },
+  lifeline: { svg: ART3.buoy },
 };
 
 /** The art in the middle of a Trick Card. */
