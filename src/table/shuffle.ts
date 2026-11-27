@@ -614,8 +614,9 @@ async function dragons(order: Card3D[], { C, sfx, stage, hud }: Ctx) {
   const heads = colors.map((c) => fx.light(c, 0.01));
   heads.forEach((h) => h.position.set(C.x, REST_Y + 0.2, C.z));
   try {
-    // ---- the deck stirs
-    sfx.dragonRoar();
+    // ---- the deck stirs: the boss laughs, the cards riffle
+    sfx.bossLaugh();
+    sfx.play('shuffle', { vol: 0.8 });
     const stir = { t: 0 };
     await all([
       tw(stir, {
@@ -640,6 +641,15 @@ async function dragons(order: Card3D[], { C, sfx, stage, hud }: Ctx) {
     const crossings = [0.5, 1, 1.5];
     let crossed = 0;
     let lastWhoosh = 0;
+    // each card's own sound: a snap as it leaves the deck, a slap as it lands back on it
+    const where = chains.map((c) => c.map(() => 0));
+    let lastTick = 0;
+    const tick = (name: 'slide' | 'place', vol: number) => {
+      const now = performance.now();
+      if (now - lastTick < 36) return;
+      lastTick = now;
+      sfx.play(name, { vol, rate: 1.1 + Math.random() * 0.35 });
+    };
     const st = { h: 0 };
     const place = () => {
       const h = st.h;
@@ -648,7 +658,15 @@ async function dragons(order: Card3D[], { C, sfx, stage, hud }: Ctx) {
         chain.forEach((c, i) => {
           const s = h - (i + k * 0.5) * GAP;
           if (s <= 0) return;
+          if (where[k][i] === 0) {
+            where[k][i] = 1;
+            tick('slide', 0.26);
+          }
           if (s >= END) {
+            if (where[k][i] !== 2) {
+              where[k][i] = 2;
+              tick('place', 0.34);
+            }
             // home: into the new deck, the two dragons' cards interleaved
             c.obj.position.set(C.x, REST_Y + (2 * i + k) * STEP, C.z);
             c.obj.rotation.set(0, 0, Math.PI);
@@ -682,7 +700,7 @@ async function dragons(order: Card3D[], { C, sfx, stage, hud }: Ctx) {
         jolt(crossed % 2 ? 7 : -7);
       } else if (h - lastWhoosh > 0.24 && h < END) {
         lastWhoosh = h;
-        sfx.play('fan', { vol: 0.35, rate: 1.3 });
+        sfx.play('fan', { vol: 0.45, rate: 1.2 + Math.random() * 0.2 });
       }
     };
     await tw(st, { h: H_END, duration: 5.2, ease: 'sine.inOut', onUpdate: place });
@@ -690,6 +708,7 @@ async function dragons(order: Card3D[], { C, sfx, stage, hud }: Ctx) {
 
     // ---- they dive into the deck: a burst of embers out of it
     sfx.whoosh(0.16);
+    sfx.play('shove', { vol: 0.7 });
     jolt(9);
     for (let j = 0; j < 70; j++) {
       const a = Math.random() * Math.PI * 2;

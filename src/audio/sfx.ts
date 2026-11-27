@@ -14,6 +14,9 @@ const GROUPS: Record<string, string[]> = {
 
 export type SfxName = keyof typeof GROUPS;
 
+/** The boss's laugh, overall. */
+const LAUGH_GAIN = 0.75;
+
 export class Sfx {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
@@ -473,37 +476,129 @@ export class Sfx {
   }
 
   // ---------------------------------------------------------------- a boss's entrance (original, synthesized)
-  /** A dragon wakes: a growl rising out of a rumble, then sinking. */
-  dragonRoar() {
+  /**
+   * A boss's laugh as the dragons wake: a deep, gravelly villain's "bwa-ha-ha-ha-ha-haaa", echoing as
+   * in a great hall, over a rumble. Original and synthesized: a buzzing throat (a saw, and a square an
+   * octave below it, roughened) through the formants of an open "a", a breath of noise for each h,
+   * the "bwa" gliding up out of an "u". The pitch climbs on the "bwa" and falls through the "ha"s.
+   */
+  bossLaugh() {
     if (!this.ready()) return;
     const ctx = this.ctx!;
-    const t = ctx.currentTime;
-    this.noise(t, 1.5, 0.12, 'lowpass', 200, 0.8, 650);
-    const o = ctx.createOscillator();
-    o.type = 'sawtooth';
-    o.frequency.setValueAtTime(68, t);
-    o.frequency.linearRampToValueAtTime(112, t + 0.5);
-    o.frequency.exponentialRampToValueAtTime(46, t + 1.45);
-    // a rough flutter in the throat
-    const lfo = ctx.createOscillator();
-    lfo.frequency.value = 23;
-    const depth = ctx.createGain();
-    depth.gain.value = 16;
-    lfo.connect(depth).connect(o.frequency);
-    const f = ctx.createBiquadFilter();
-    f.type = 'lowpass';
-    f.frequency.setValueAtTime(280, t);
-    f.frequency.linearRampToValueAtTime(950, t + 0.5);
-    f.frequency.exponentialRampToValueAtTime(190, t + 1.45);
-    const g = ctx.createGain();
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(0.17, t + 0.35);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + 1.55);
-    o.connect(f).connect(g).connect(this.master!);
-    o.start(t);
-    lfo.start(t);
-    o.stop(t + 1.6);
-    lfo.stop(t + 1.6);
+    const t0 = ctx.currentTime + 0.02;
+    // the hall: a dark echo, and a rumble under it all
+    const out = ctx.createGain();
+    out.gain.value = LAUGH_GAIN;
+    out.connect(this.master!);
+    const send = ctx.createGain();
+    send.gain.value = 0.28;
+    const delay = ctx.createDelay(1);
+    delay.delayTime.value = 0.21;
+    const fb = ctx.createGain();
+    fb.gain.value = 0.34;
+    const dark = ctx.createBiquadFilter();
+    dark.type = 'lowpass';
+    dark.frequency.value = 1600;
+    send.connect(delay).connect(dark).connect(fb).connect(delay);
+    dark.connect(out);
+    this.noise(t0, 2.2, 0.055, 'lowpass', 160, 0.8, 380);
+    // the throat
+    const saw = ctx.createOscillator();
+    saw.type = 'sawtooth';
+    const sub = ctx.createOscillator();
+    sub.type = 'square';
+    const subGain = ctx.createGain();
+    subGain.gain.value = 0.45;
+    const flutter = ctx.createOscillator();
+    flutter.frequency.value = 29;
+    const flutterDepth = ctx.createGain();
+    flutterDepth.gain.value = 6;
+    flutter.connect(flutterDepth).connect(saw.frequency);
+    const voice = ctx.createGain();
+    voice.gain.value = 0;
+    saw.connect(voice);
+    sub.connect(subGain).connect(voice);
+    const grit = ctx.createWaveShaper();
+    const curve = new Float32Array(1024);
+    for (let i = 0; i < curve.length; i++) curve[i] = Math.tanh(((i / (curve.length - 1)) * 2 - 1) * 2.6);
+    grit.curve = curve;
+    // a breath for each h
+    const breath = ctx.createBufferSource();
+    breath.buffer = this.noiseBuffer();
+    breath.loop = true;
+    const breathGain = ctx.createGain();
+    breathGain.gain.value = 0;
+    breath.connect(breathGain);
+    const throat = ctx.createGain();
+    voice.connect(grit).connect(throat);
+    breathGain.connect(throat);
+    // the mouth: an open "a"
+    const bus = ctx.createGain();
+    const formants = (
+      [
+        [700, 6, 1.7],
+        [1150, 8, 1.05],
+        [2600, 10, 0.4],
+      ] as const
+    ).map(([f, q, g]) => {
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.value = f;
+      bp.Q.value = q;
+      const level = ctx.createGain();
+      level.gain.value = g;
+      throat.connect(bp).connect(level).connect(bus);
+      return bp;
+    });
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = 3400;
+    bus.connect(lp);
+    lp.connect(out);
+    lp.connect(send);
+    // bwa, ha, ha, ha, ha, ha, haaa: [start, length, pitch from, pitch to]
+    const syllables: [number, number, number, number][] = [
+      [0, 0.36, 90, 122],
+      [0.44, 0.17, 132, 122],
+      [0.62, 0.17, 126, 116],
+      [0.79, 0.17, 120, 108],
+      [0.96, 0.17, 112, 100],
+      [1.13, 0.17, 104, 94],
+      [1.31, 0.55, 98, 70],
+    ];
+    syllables.forEach(([at, dur, f0, f1], n) => {
+      const t = t0 + at;
+      const e = t + dur;
+      saw.frequency.setValueAtTime(f0, t);
+      saw.frequency.linearRampToValueAtTime(f1, e);
+      sub.frequency.setValueAtTime(f0 / 2, t);
+      sub.frequency.linearRampToValueAtTime(f1 / 2, e);
+      const peak = n === 0 ? 0.9 : 0.8 - n * 0.05;
+      // the voice comes in after the h (straight away on the b)
+      const v = t + (n === 0 ? 0.03 : 0.05);
+      voice.gain.setValueAtTime(0, t);
+      voice.gain.linearRampToValueAtTime(peak, v + 0.04);
+      voice.gain.setValueAtTime(peak, e - 0.06);
+      voice.gain.linearRampToValueAtTime(0, e);
+      if (n === 0) {
+        // the b: the lips burst open and the vowel glides from "u" up to "a"
+        this.tone(70, t, 0.12, 'sine', 0.22);
+        formants[0].frequency.setValueAtTime(320, t);
+        formants[0].frequency.linearRampToValueAtTime(700, t + 0.14);
+        formants[1].frequency.setValueAtTime(800, t);
+        formants[1].frequency.linearRampToValueAtTime(1150, t + 0.14);
+      } else {
+        breathGain.gain.setValueAtTime(0, t);
+        breathGain.gain.linearRampToValueAtTime(0.5, t + 0.015);
+        breathGain.gain.exponentialRampToValueAtTime(0.03, t + 0.07);
+        breathGain.gain.linearRampToValueAtTime(0, t + 0.09);
+      }
+    });
+    for (const o of [saw, sub, flutter, breath]) {
+      o.start(t0);
+      o.stop(t0 + 2.2);
+    }
+    setTimeout(() => out.disconnect(), 3600);
   }
 
   /** Something big rushing past: a sweep of noise over a low thud. */
