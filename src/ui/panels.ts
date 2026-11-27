@@ -1,5 +1,6 @@
-import { getLang, t } from '../core/i18n';
-import { BACK_COLOR_IDS, BACK_PATTERN_IDS, type BackColor, type BackPattern, type Quality, type Settings, type Speed } from '../core/settings';
+import { version } from '../../package.json';
+import { addStrings, getLang, t, type Lang } from '../core/i18n';
+import { BACK_COLOR_IDS, BACK_PATTERN_IDS, type BackColor, type BackPattern, type Settings, type Speed } from '../core/settings';
 import { BACK_COLORS, renderBack } from '../table/cardBacks';
 import type { Hud } from './hud';
 import { ICONS } from './icons';
@@ -24,23 +25,6 @@ function seg<T extends string>(opts: Opt<T>[], value: T, onPick: (v: T) => void)
     s.appendChild(b);
   }
   return s;
-}
-
-/** A row whose control takes the full width under its label. */
-function stackRow(icon: string, label: string, control: HTMLElement): HTMLElement {
-  const r = row(icon, label, control);
-  r.classList.add('stack');
-  return r;
-}
-
-function row(icon: string, label: string, control: HTMLElement): HTMLElement {
-  const r = document.createElement('div');
-  r.className = 'row';
-  const l = document.createElement('span');
-  l.className = 'row-label';
-  l.innerHTML = `${icon}<span>${label}</span>`;
-  r.append(l, control);
-  return r;
 }
 
 const swatch = (c: BackColor) => `<i class="swatch" style="background:linear-gradient(135deg, ${BACK_COLORS[c][0]}, ${BACK_COLORS[c][1]})"></i>`;
@@ -110,86 +94,235 @@ function backPicker(s: Settings, apply: (s: Settings) => void): HTMLElement {
   return box;
 }
 
-export function openSettings(hud: Hud, s: Settings, apply: (s: Settings) => void) {
-  const body = document.createElement('div');
+/** A big switch: green with a tick when on, dark with a cross when off. */
+function toggle(on: boolean, aria: string, onFlip: (on: boolean) => void): HTMLButtonElement {
+  const b = document.createElement('button');
+  b.className = `tog${on ? ' on' : ''}`;
+  b.setAttribute('role', 'switch');
+  b.setAttribute('aria-label', aria);
+  b.setAttribute('aria-checked', String(on));
+  b.innerHTML = `<span class="tog-yes">${ICONS.check}</span><span class="tog-no">${ICONS.close}</span><span class="tog-knob"></span>`;
+  b.onclick = () => {
+    on = !on;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-checked', String(on));
+    onFlip(on);
+  };
+  return b;
+}
+
+const h = (tag: string, cls: string, html = '') => {
+  const e = document.createElement(tag);
+  e.className = cls;
+  if (html) e.innerHTML = html;
+  return e;
+};
+
+/** One line of the panel: an icon, a name and its control on the right. */
+function line(icon: string, label: string, control: HTMLElement) {
+  const r = h('div', 'set-row');
+  r.append(h('span', 'set-ic', icon), h('span', 'set-lbl', label), control);
+  return r;
+}
+
+/** A big bevelled button with an icon, like the table's buttons. */
+function bigButton(icon: string, label: string, extra = '') {
+  return h('button', 'set-big', `<span class="face"><span class="set-big-ic">${icon}</span><span class="set-big-txt">${label}</span>${extra}</span>`) as HTMLButtonElement;
+}
+
+export interface SettingsLinks {
+  rules: () => void;
+  credits: () => void;
+}
+
+const LANGS: Lang[] = ['en', 'pt'];
+const LANG_NAME: Record<Lang, string> = { en: 'English', pt: 'Português' };
+
+/**
+ * The settings panel: a felt band with the title and the close button; the big buttons (how to
+ * play, language, card back) and the switches (sound, volume, animations, HD graphics); then the
+ * credits, the play-chips and privacy notes and the version. Language and card back open a page
+ * of their own inside the panel.
+ */
+export function openSettings(hud: Hud, s: Settings, apply: (s: Settings) => void, links: SettingsLinks) {
+  const click = () => hud.sfx.click();
+  const m = h('div', 'modal live setmodal');
+  const p = h('div', 'setpanel');
+  const head = h('header', 'set-head');
+  const back = h('button', 'set-backbtn', ICONS.chevron) as HTMLButtonElement;
+  back.setAttribute('aria-label', t('set.back'));
+  const title = h('h2', 'gold-text', t('settings.title'));
+  const x = h('button', 'set-x', ICONS.close) as HTMLButtonElement;
+  x.setAttribute('aria-label', t('aria.close'));
+  head.append(back, title, x);
+  const main = h('div', 'set-main');
+  const page = h('div', 'set-page');
+  p.append(head, main, page);
+  m.appendChild(p);
+
+  // ---------------- the top: big buttons and switches
+  const top = h('section', 'set-top');
+  const howto = bigButton(ICONS.book, t('set.howto'));
+  howto.onclick = () => {
+    click();
+    links.rules();
+  };
+  const lang = bigButton(ICONS.globe, t('settings.lang'), `<span class="set-big-val">${LANG_NAME[getLang()]}</span>`);
+  const thumb = () => `<img class="set-big-thumb" alt="" src="${backThumb(s.back, s.backPattern)}">`;
+  const cards = bigButton(ICONS.deal, t('set.cardBack'), thumb());
   const vol = document.createElement('input');
   vol.type = 'range';
+  vol.className = 'set-range';
   vol.min = '0';
   vol.max = '1';
   vol.step = '0.05';
   vol.value = String(s.volume);
   vol.setAttribute('aria-label', t('settings.volume'));
+  const paintVol = () => vol.style.setProperty('--v', `${Math.round(Number(vol.value) * 100)}%`);
+  paintVol();
   vol.oninput = () => {
     s.volume = Number(vol.value);
+    paintVol();
     apply(s);
   };
-  body.append(
-    row(
+  const volRow = line(ICONS.levels, t('settings.volume'), vol);
+  volRow.classList.toggle('dim', s.muted);
+  const speed = seg<Speed>(
+    [
+      ['normal', ICONS.speed1, 'Normal'],
+      ['fast', ICONS.speed2, 'Fast'],
+      ['instant', ICONS.speed3, 'Turbo'],
+    ],
+    s.speed,
+    (v) => {
+      click();
+      s.speed = v;
+      apply(s);
+    },
+  );
+  speed.classList.add('set-seg');
+  top.append(
+    howto,
+    lang,
+    cards,
+    line(
       ICONS.speaker,
       t('settings.sound'),
-      seg<'on' | 'off'>(
-        [
-          ['on', ICONS.speaker, 'On'],
-          ['off', ICONS.mute, 'Off'],
-        ],
-        s.muted ? 'off' : 'on',
-        (v) => {
-          s.muted = v === 'off';
-          apply(s);
-        },
-      ),
+      toggle(!s.muted, t('settings.sound'), (on) => {
+        s.muted = !on;
+        volRow.classList.toggle('dim', s.muted);
+        apply(s);
+        click();
+      }),
     ),
-    row('', t('settings.volume'), vol),
-    row(
-      ICONS.speed2,
-      t('settings.speed'),
-      seg<Speed>(
-        [
-          ['normal', ICONS.speed1, 'Normal'],
-          ['fast', ICONS.speed2, 'Fast'],
-          ['instant', ICONS.speed3, 'Turbo'],
-        ],
-        s.speed,
-        (v) => {
-          s.speed = v;
-          apply(s);
-        },
-      ),
-    ),
-    row(
+    volRow,
+    line(ICONS.speed2, t('settings.speed'), speed),
+    line(
       ICONS.sparkle,
-      t('settings.quality'),
-      seg<Quality>(
-        [
-          ['high', ICONS.sparkle, 'High'],
-          ['low', ICONS.leaf, 'Battery saver'],
-        ],
-        s.quality,
-        (v) => {
-          s.quality = v;
-          apply(s);
-        },
-      ),
-    ),
-    stackRow(ICONS.deal, t('settings.back'), backPicker(s, apply)),
-    row(
-      ICONS.globe,
-      t('settings.lang'),
-      seg<'en' | 'pt'>(
-        [
-          ['en', '<b>EN</b>', 'English'],
-          ['pt', '<b>PT</b>', 'Português'],
-        ],
-        getLang(),
-        (v) => {
-          s.lang = v;
-          apply(s);
-        },
-      ),
+      t('set.hd'),
+      toggle(s.quality === 'high', t('set.hd'), (on) => {
+        click();
+        s.quality = on ? 'high' : 'low';
+        apply(s);
+      }),
     ),
   );
-  hud.modal(t('settings.title'), body);
+
+  // ---------------- the bottom: credits, the notes, the version
+  const bottom = h('section', 'set-bottom');
+  const credits = h('button', 'set-out', t('menu.credits'));
+  credits.onclick = () => {
+    click();
+    links.credits();
+  };
+  const pills = h('div', 'set-pills');
+  const chips = h('button', 'set-pill', t('set.chips'));
+  chips.onclick = () => {
+    click();
+    hud.modal(t('splash.notice.title'), `<p>${t('splash.notice.body')}</p><p class="set-note">${t('splash.notice.small')}</p>`);
+  };
+  const privacy = h('button', 'set-pill', t('set.privacy'));
+  privacy.onclick = () => {
+    click();
+    hud.modal(t('set.privacyTitle'), `<p>${t('set.privacyBody')}</p>`);
+  };
+  pills.append(chips, privacy);
+  bottom.append(credits, pills, h('div', 'set-ver', `Trickster Blackjack · v${version}`));
+  main.append(top, bottom);
+
+  // ---------------- the pages inside the panel: language and card back
+  const open = (name: string, body: HTMLElement) => {
+    click();
+    title.textContent = name.toUpperCase();
+    page.replaceChildren(body);
+    // the panel keeps its size while a page is open
+    page.style.minHeight = `${main.offsetHeight}px`;
+    p.classList.add('paged');
+  };
+  const shut = () => {
+    title.textContent = t('settings.title');
+    p.classList.remove('paged');
+    cards.querySelector('.set-big-thumb')!.outerHTML = thumb();
+  };
+  lang.onclick = () => {
+    const list = h('div', 'set-langs');
+    for (const l of LANGS) {
+      const b = h('button', `set-lang${l === getLang() ? ' on' : ''}`, `<b>${l.toUpperCase()}</b><span>${LANG_NAME[l]}</span>${ICONS.check}`);
+      b.onclick = () => {
+        click();
+        if (l === getLang()) return shut();
+        s.lang = l;
+        // the game reloads in the new language
+        apply(s);
+      };
+      list.appendChild(b);
+    }
+    open(t('settings.lang'), list);
+  };
+  cards.onclick = () => open(t('set.cardBack'), backPicker(s, apply));
+  back.onclick = () => {
+    click();
+    shut();
+  };
+
+  const close = () => {
+    m.remove();
+  };
+  x.onclick = () => {
+    click();
+    close();
+  };
+  m.addEventListener('click', (e) => {
+    if (e.target === m) close();
+  });
+  hud.root.appendChild(m);
+  return close;
 }
+
+addStrings(
+  {
+    'set.howto': 'HOW TO PLAY',
+    'set.cardBack': 'CARD BACK',
+    'set.hd': 'HD Graphics',
+    'set.back': 'Back',
+    'set.chips': 'Play chips',
+    'set.privacy': 'Privacy',
+    'set.privacyTitle': 'PRIVACY',
+    'set.privacyBody':
+      'Trickster Blackjack has no accounts, no ads and no tracking. Your settings, your run, the Museum and your achievements are kept only in this browser, on this device: the game sends them nowhere. Clearing the site’s data erases them.',
+  },
+  {
+    'set.howto': 'COMO JOGAR',
+    'set.cardBack': 'VERSO DAS CARTAS',
+    'set.hd': 'Gráficos HD',
+    'set.back': 'Voltar',
+    'set.chips': 'Fichas fictícias',
+    'set.privacy': 'Privacidade',
+    'set.privacyTitle': 'PRIVACIDADE',
+    'set.privacyBody':
+      'O Trickster Blackjack não tem contas, anúncios nem rastreamento. Seus ajustes, sua jornada, o Museu e suas conquistas ficam só neste navegador, neste aparelho: o jogo não os envia para lugar nenhum. Apagar os dados do site apaga tudo isso.',
+  },
+);
 
 const CREDITS_EN = `
   <p>Trickster Blackjack is played with <b>fictional chips</b> only: no real money, no real-money gambling and no purchases. "Trickster Blackjack" and Trump 21 are original names, not affiliated with any real casino or game.</p>

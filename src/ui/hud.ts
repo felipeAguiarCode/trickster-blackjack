@@ -104,7 +104,7 @@ export class Hud {
   constructor(
     frame: HTMLElement,
     private chips: ChipSet,
-    private sfx: Sfx,
+    readonly sfx: Sfx,
   ) {
     const root = h('div');
     root.id = 'hud';

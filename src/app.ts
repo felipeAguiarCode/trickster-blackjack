@@ -175,7 +175,10 @@ export class App {
   }
 
   private openSettings() {
-    openSettings(this.hud, this.settings, (s) => this.applySettings(s));
+    openSettings(this.hud, this.settings, (s) => this.applySettings(s), {
+      rules: () => this.openRules(),
+      credits: () => this.hud.modal(t('credits.title'), creditsHtml()),
+    });
   }
 
   private openRules() {

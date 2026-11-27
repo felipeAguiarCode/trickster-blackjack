@@ -42,7 +42,7 @@ The table opens with a cardistry show picked at random, never the same one twice
 
 **Card backs:** twelve original patterns in the styles of classic casino decks (Lake, Diamond, Fan, Ornate, Checker, Guilloché, Art Deco, Pinstripe, Honeycomb, Quatrefoil, Starlight, Casino Plain), each in any of twelve colours, picked in the settings. None carries a logo, a brand or a name (`src/table/cardBacks.ts`).
 
-Text is in English by default with Portuguese available in the settings.
+Text is in English by default with Portuguese available in the settings. The settings panel (the gear) has a felt title band and a close button, big buttons for How to Play, Language and Card Back (the last two open a page inside the panel), switches for Sound and HD Graphics, the volume and the animation speed, and below them the credits, the play-chips and privacy notes and the version.
 
 ## Run
 
