@@ -1267,391 +1267,199 @@
   color: #ff9d8a;
 }
 
-/* the three shields */
-.rr-cards {
+/* the cards to choose from: real cards, face and back, on a table of their own */
+.rr-title small:empty {
+  display: none;
+}
+
+.rp-timer {
+  width: calc(40 * var(--u));
+  height: calc(1.2 * var(--u));
+  margin-top: calc(0.6 * var(--u));
+  border-radius: calc(0.6 * var(--u));
+  background: rgba(0, 0, 0, 0.45);
+  overflow: hidden;
+}
+
+.rp-timer i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #fff1c4, #e0b24e);
+  transform-origin: left;
+}
+
+.hidden-faces .rp-timer {
+  visibility: hidden;
+}
+
+.rp-table {
   position: relative;
   width: 100%;
-  display: flex;
-  align-items: flex-start;
-  justify-content: center;
-  gap: calc(2.4 * var(--u));
-  padding: calc(4 * var(--u)) calc(3 * var(--u)) 0;
+  height: calc(68 * var(--u));
+  margin-top: calc(2 * var(--u));
+  perspective: calc(120 * var(--u));
 }
 
-.rb {
-  --rar: #a7afba;
-  --ink: #e9edf3;
-  --bg1: #3b404a;
-  --bg2: #16191f;
-  --hi: #d9dee6;
-  --lo: #5d6572;
-  position: relative;
-  flex: 0 0 calc(29.6 * var(--u));
-  padding: 0;
-  background: none;
-  text-align: center;
-}
-
-/* what lifts when the card is picked (the card itself is moved by the animations) */
-.rb-lift {
-  position: relative;
-  display: block;
-  transition:
-    transform 0.2s cubic-bezier(0.3, 1.4, 0.5, 1),
-    opacity 0.2s,
-    filter 0.2s;
-}
-
-.rb[data-rarity='uncommon'] {
-  --rar: #62c771;
-  --ink: #c8f3cf;
-  --bg1: #22452b;
-  --bg2: #0c1a10;
-  --hi: #a8f0b3;
-  --lo: #23753a;
-}
-
-.rb[data-rarity='rare'] {
-  --rar: #5b95f5;
-  --ink: #d2e2ff;
-  --bg1: #203a68;
-  --bg2: #0a1428;
-  --hi: #a9c8ff;
-  --lo: #1f4eae;
-}
-
-.rb[data-rarity='epic'] {
-  --rar: #ad78f2;
-  --ink: #e8d8ff;
-  --bg1: #44296e;
-  --bg2: #160c28;
-  --hi: #d4b6ff;
-  --lo: #5e28a8;
-}
-
-.rb[data-rarity='legendary'] {
-  --rar: #f2c14e;
-  --ink: #ffe39a;
-  --bg1: #5a4216;
-  --bg2: #1e1406;
-  --hi: #fff1c4;
-  --lo: #a8741c;
-}
-
-/* the light of the rarity, rising behind the card */
-.rb-beam {
+.rp-card {
   position: absolute;
-  left: 14%;
-  right: 14%;
-  bottom: 45%;
-  height: calc(110 * var(--u));
-  background: linear-gradient(0deg, color-mix(in srgb, var(--rar) 75%, transparent), transparent 85%);
-  filter: blur(calc(1.6 * var(--u)));
-  opacity: 0.55;
-  pointer-events: none;
-  animation: rb-beam 2.4s ease-in-out infinite;
-}
-
-@keyframes rb-beam {
-  50% {
-    opacity: 0.85;
-  }
-}
-
-.rb[data-rarity='common'] .rb-beam {
-  opacity: 0.3;
-  animation: none;
-}
-
-/* the frame glows (a drop shadow follows the shield's outline) */
-.rb-frame {
-  position: relative;
-  display: block;
-  filter: drop-shadow(0 0 calc(1.6 * var(--u)) var(--rar)) drop-shadow(0 calc(1.2 * var(--u)) calc(1.6 * var(--u)) rgba(0, 0, 0, 0.6));
-}
-
-.rb-shield,
-.rb-in {
+  left: 50%;
+  top: 0;
+  width: calc(26 * var(--u));
+  margin-left: calc(-13 * var(--u));
   display: flex;
   flex-direction: column;
-  clip-path: polygon(0 0, 100% 0, 100% 90%, 50% 100%, 0 90%);
+  align-items: center;
+  gap: calc(1.4 * var(--u));
 }
 
-.rb-shield {
-  padding: calc(0.9 * var(--u));
-  border-radius: calc(3 * var(--u)) calc(3 * var(--u)) 0 0;
-  background: linear-gradient(180deg, var(--hi), var(--rar) 40%, var(--lo));
-}
-
-.rb-in {
-  border-radius: calc(2.3 * var(--u)) calc(2.3 * var(--u)) 0 0;
-  background: linear-gradient(180deg, #121c36, #0a1226);
-}
-
-.rb-art {
+.rp-inner {
   position: relative;
-  height: calc(21 * var(--u));
-  display: grid;
-  place-items: center;
-  overflow: hidden;
-  background:
-    radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--rar) 45%, transparent), transparent 62%),
-    linear-gradient(165deg, var(--bg1) 0%, var(--bg2) 75%);
-  border-bottom: calc(0.4 * var(--u)) solid color-mix(in srgb, var(--rar) 70%, #000);
+  width: calc(26 * var(--u));
+  height: calc(37 * var(--u));
+  transform-style: preserve-3d;
 }
 
-.rb-art svg {
-  width: calc(12.5 * var(--u));
-  height: calc(12.5 * var(--u));
-  fill: var(--ink);
-  color: var(--ink);
-  filter: drop-shadow(0 0 calc(1.6 * var(--u)) color-mix(in srgb, var(--rar) 80%, transparent));
-}
-
-.rb-art em {
-  font: 900 calc(9 * var(--u)) / 1 'Cinzel';
-  font-style: normal;
-  color: var(--ink);
-  text-shadow: 0 0 calc(1.6 * var(--u)) var(--rar);
-}
-
-/* a shine runs over the art of the rarer cards */
-.rb[data-rarity='epic'] .rb-art::after,
-.rb[data-rarity='legendary'] .rb-art::after {
-  content: '';
+.rp-face {
   position: absolute;
-  top: 0;
-  bottom: 0;
-  left: -60%;
-  width: 40%;
-  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.35), transparent);
-  animation: rb-shine 2.8s ease-in-out infinite;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  border-radius: calc(2 * var(--u));
+  box-shadow: 0 calc(1.4 * var(--u)) calc(3 * var(--u)) rgba(0, 0, 0, 0.6);
 }
 
-@keyframes rb-shine {
-  0%,
-  50% {
-    left: -60%;
-  }
-  100% {
-    left: 130%;
-  }
+.rp-back {
+  transform: rotateY(180deg);
+  overflow: hidden;
+  border: calc(0.4 * var(--u)) solid #f3e7c6;
+  background: #f3e7c6;
 }
 
-.rb-pips {
+.rp-back img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.rp-front .trump.big {
+  width: 100%;
+  height: 100%;
+  padding: calc(3 * var(--u)) calc(1.4 * var(--u)) calc(2 * var(--u));
+}
+
+.rp-front .trump.big .tr-ic {
+  width: calc(15 * var(--u));
+  height: calc(15 * var(--u));
+}
+
+.rp-front .trump.big .tr-ic em {
+  font-size: calc(12 * var(--u));
+}
+
+.rp-front .trump.big .tr-name {
+  font-size: calc(3.6 * var(--u));
+}
+
+.rp-cap {
   display: flex;
-  justify-content: center;
-  gap: calc(1.1 * var(--u));
-  padding: calc(1.4 * var(--u)) 0 calc(0.6 * var(--u));
+  flex-direction: column;
+  align-items: center;
+  gap: calc(0.8 * var(--u));
+  text-align: center;
+  transition: opacity 0.3s;
 }
 
-.rb-pips i {
-  width: calc(1.6 * var(--u));
-  height: calc(1.6 * var(--u));
-  transform: rotate(45deg);
-  border: calc(0.3 * var(--u)) solid color-mix(in srgb, var(--rar) 60%, transparent);
+.rp-cap i {
+  font: italic 800 calc(2.8 * var(--u)) / 1 'Barlow Condensed';
+  font-style: italic;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--rar);
 }
 
-.rb-pips i.on {
-  background: var(--rar);
-  border-color: var(--hi);
-  box-shadow: 0 0 calc(0.8 * var(--u)) var(--rar);
+.rp-cap small {
+  font: 500 calc(2.8 * var(--u)) / 1.18 'Barlow Condensed';
+  color: #e9e3d2;
+  display: -webkit-box;
+  -webkit-line-clamp: 5;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
-.rb-body {
+.hidden-faces .rp-cap {
+  opacity: 0;
+}
+
+/* face down, waiting for your pick */
+.rp-card.pickable {
+  cursor: pointer;
+}
+
+.rp-card.pickable .rp-back {
+  box-shadow:
+    0 calc(1.4 * var(--u)) calc(3 * var(--u)) rgba(0, 0, 0, 0.6),
+    0 0 calc(3 * var(--u)) rgba(255, 215, 120, 0.55);
+  animation: rp-glow 1.2s ease-in-out infinite;
+}
+
+@keyframes rp-glow {
+  50% {
+    box-shadow:
+      0 calc(1.4 * var(--u)) calc(3 * var(--u)) rgba(0, 0, 0, 0.6),
+      0 0 calc(5 * var(--u)) rgba(255, 225, 140, 0.9);
+  }
+}
+
+.rp-card.chosen .rp-front {
+  box-shadow:
+    0 calc(1.4 * var(--u)) calc(3 * var(--u)) rgba(0, 0, 0, 0.6),
+    0 0 calc(5 * var(--u)) var(--rar);
+}
+
+.rp-card.missed {
+  opacity: 0.55;
+  filter: saturate(0.6);
+  transition:
+    opacity 0.4s 0.7s,
+    filter 0.4s 0.7s;
+}
+
+.rp-got {
+  min-height: calc(12 * var(--u));
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: calc(1 * var(--u));
-  min-height: calc(33 * var(--u));
-  padding: calc(0.6 * var(--u)) calc(1.6 * var(--u)) calc(7 * var(--u));
+  padding: 0 calc(6 * var(--u));
+  text-align: center;
 }
 
-.rb-cat {
-  display: inline-flex;
-  align-items: center;
-  gap: calc(0.6 * var(--u));
-  font: 700 calc(2.4 * var(--u)) / 1 'Barlow Condensed';
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--cat);
+.rp-got b {
+  font: 900 calc(5 * var(--u)) / 1.1 'Cinzel';
+  color: #ffe39a;
 }
 
-.rb-cat svg {
-  width: calc(2.8 * var(--u));
-  height: calc(2.8 * var(--u));
-  fill: var(--cat);
+.rp-got small {
+  font: 500 calc(3.4 * var(--u)) / 1.25 'Barlow Condensed';
+  color: #e9e3d2;
 }
 
-.rb-name {
-  font: 800 calc(3.7 * var(--u)) / 1.05 'Cinzel';
-  color: #fff3cf;
-}
-
-.rb-desc {
-  font: 500 calc(2.8 * var(--u)) / 1.18 'Barlow Condensed';
-  color: #c9d0da;
-}
-
-/* the rarity on a ribbon with two little gold wings */
-.rb-ribbon {
-  position: absolute;
-  top: calc(-2.6 * var(--u));
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 2;
-  height: calc(5.2 * var(--u));
-  display: grid;
-  place-items: center;
-  padding: 0 calc(2.4 * var(--u));
-  border-radius: calc(1.2 * var(--u));
-  border: calc(0.4 * var(--u)) solid #fff3cf;
-  background: linear-gradient(180deg, var(--hi), var(--rar) 45%, var(--lo));
-  font: italic 800 calc(2.8 * var(--u)) / 1 'Barlow Condensed';
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: #fff;
-  text-shadow: 0 calc(0.3 * var(--u)) 0 rgba(0, 0, 0, 0.55);
-  white-space: nowrap;
-  box-shadow: 0 calc(0.6 * var(--u)) calc(1.2 * var(--u)) rgba(0, 0, 0, 0.5);
-}
-
-.rb-ribbon::before,
-.rb-ribbon::after {
-  content: '';
-  position: absolute;
-  top: calc(0.9 * var(--u));
-  width: calc(2.6 * var(--u));
-  height: calc(2.6 * var(--u));
-  background: linear-gradient(180deg, #fff1c4, #c8962e);
-}
-
-.rb-ribbon::before {
-  right: calc(100% + calc(0.3 * var(--u)));
-  clip-path: polygon(100% 0, 0 30%, 100% 100%);
-}
-
-.rb-ribbon::after {
-  left: calc(100% + calc(0.3 * var(--u)));
-  clip-path: polygon(0 0, 100% 30%, 0 100%);
-}
-
-/* the card picked: it rises, glows white and gets a tick; the others step back */
-.rb-check {
-  position: absolute;
-  left: 50%;
-  bottom: calc(-2.4 * var(--u));
-  z-index: 2;
-  width: calc(7.4 * var(--u));
-  height: calc(7.4 * var(--u));
-  margin-left: calc(-3.7 * var(--u));
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  background: radial-gradient(circle at 38% 30%, #c6f78a 0%, #55bd22 45%, #23790b 100%);
-  border: calc(0.5 * var(--u)) solid #f0d58f;
-  box-shadow: 0 calc(0.6 * var(--u)) calc(1.2 * var(--u)) rgba(0, 0, 0, 0.5);
-  transform: scale(0);
-  transition: transform 0.2s cubic-bezier(0.3, 1.6, 0.5, 1);
-}
-
-.rb-check svg {
-  width: 64%;
-  height: 64%;
-  fill: #fff;
-}
-
-.rb.sel {
-  z-index: 1;
-}
-
-.rb.sel .rb-lift {
-  transform: translateY(calc(-2.6 * var(--u))) scale(1.05);
-}
-
-.rb.sel .rb-frame {
-  filter: drop-shadow(0 0 calc(0.8 * var(--u)) #fff) drop-shadow(0 0 calc(3 * var(--u)) var(--rar)) drop-shadow(0 calc(1.2 * var(--u)) calc(1.6 * var(--u)) rgba(0, 0, 0, 0.6));
-}
-
-.rb.sel .rb-check {
-  transform: scale(1);
-}
-
-.rr-cards.has-sel .rb:not(.sel) .rb-lift {
-  opacity: 0.6;
-  filter: saturate(0.6);
-}
-
-.rr-cards.full .rb-lift {
-  filter: saturate(0.5) brightness(0.75);
-}
-
-/* the buttons: TAKE IT, then SHUFFLE and SKIP */
 .rr-actions {
   position: relative;
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: calc(3.4 * var(--u));
-  margin-top: calc(2 * var(--u));
-}
-
-.rr-actions .vbtn .face {
-  display: flex;
-  align-items: center;
   justify-content: center;
-  gap: calc(2 * var(--u));
+  margin-top: calc(1 * var(--u));
 }
 
-.rr-actions .vbtn .txt {
+.rp-go {
+  width: calc(60 * var(--u));
+  height: calc(14 * var(--u));
+}
+
+.rp-go .txt {
   font: italic 900 calc(6.4 * var(--u)) / 1 'Barlow Condensed';
   letter-spacing: 0.06em;
-}
-
-.rr-actions .vbtn svg {
-  width: calc(7 * var(--u));
-  height: calc(7 * var(--u));
-}
-
-.rr-take {
-  width: calc(84 * var(--u));
-  height: calc(15 * var(--u));
-}
-
-.rr-row {
-  display: flex;
-  gap: calc(4 * var(--u));
-}
-
-.rr-row .vbtn {
-  width: calc(40 * var(--u));
-  height: calc(13 * var(--u));
-}
-
-.rr-row .vbtn .txt {
-  font-size: calc(5.2 * var(--u));
-}
-
-.rr-row .vbtn svg {
-  width: calc(5.6 * var(--u));
-  height: calc(5.6 * var(--u));
-}
-
-.rr-count {
-  position: absolute;
-  top: calc(-1.8 * var(--u));
-  right: calc(-1.8 * var(--u));
-  z-index: 1;
-  min-width: calc(6 * var(--u));
-  height: calc(6 * var(--u));
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  background: radial-gradient(circle at 38% 30%, #ff9a8a 0%, #e2392c 45%, #8a0d16 100%);
-  border: calc(0.4 * var(--u)) solid #fff3cf;
-  font: 800 calc(3.4 * var(--u)) / 1 'Barlow Condensed';
-  font-style: normal;
-  color: #fff;
 }
 
 /* ---------------------------------------------------------------- the end of a run */

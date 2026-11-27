@@ -290,7 +290,7 @@ export class App {
         if (id && run.tricks.length < MAX_TRUMPS) run.tricks.push(id);
         saveRun(run);
         void this.openRunMap();
-      }, m.rewardShuffle ? () => rewardChoices(boss, m.rewardChoices, cap) : undefined);
+      });
     } else {
       saveRun(null);
       recordBest(run.world, run.stage);

@@ -1,10 +1,11 @@
 import gsap from 'gsap';
 import type { Sfx } from '../audio/sfx';
 import { t } from '../core/i18n';
+import { loadSettings } from '../core/settings';
 import { money } from '../core/wallet';
 import { trumpFace } from '../games/trump21/cardArt';
 import { catInfo } from '../games/trump21/categories';
-import { MAX_TRUMPS, RARITIES, TRUMPS, type TrumpId } from '../games/trump21/rules';
+import { MAX_TRUMPS, TRUMPS, type TrumpId } from '../games/trump21/rules';
 import { STAKES, WORLD_COUNT } from '../games/trump21/progression';
 import {
   baseBet,
@@ -257,118 +258,142 @@ function worldIntro(map: HTMLElement, run: RunState, sfx: Sfx) {
   setTimeout(go, 3600);
 }
 
-/** One Trick Card to choose, as a shield: the rarity's frame, ribbon and light, the art, the name. */
-function rewardBadge(id: TrumpId) {
+/** A Trick Card as a real card: its face (art, name, category, rarity) and, behind it, the deck's back. */
+function rewardCard(id: TrumpId, back: string) {
   const tr = TRUMPS.find((x) => x.id === id)!;
-  const cat = catInfo(tr.category);
-  const level = RARITIES.indexOf(tr.rarity) + 1;
-  const pips = Array.from({ length: 5 }, (_, i) => `<i class="${i < level ? 'on' : ''}"></i>`).join('');
-  const b = h('button', 'rb');
-  b.dataset.rarity = tr.rarity;
-  b.dataset.id = id;
-  b.innerHTML =
-    `<span class="rb-beam"></span>` +
-    `<span class="rb-lift"><span class="rb-frame"><span class="rb-shield"><span class="rb-in">` +
-    `<span class="rb-art">${trumpFace(id)}</span>` +
-    `<span class="rb-pips">${pips}</span>` +
-    `<span class="rb-body"><span class="rb-cat" data-cat="${cat.id}">${cat.icon}${cat.name}</span><b class="rb-name">${t(`tr.${id}`)}</b><small class="rb-desc">${t(`tr.${id}.d`)}</small></span>` +
-    `</span></span></span>` +
-    `<span class="rb-ribbon">${t(`rar.${tr.rarity}`)}</span>` +
-    `<span class="rb-check">${ICONS.check}</span></span>`;
-  return b;
+  const el = h('div', 'rp-card');
+  el.dataset.rarity = tr.rarity;
+  el.dataset.id = id;
+  el.innerHTML =
+    `<div class="rp-inner">` +
+    `<div class="rp-face rp-front"><div class="trump big" data-rarity="${tr.rarity}">${trumpInner({ face: trumpFace(id), name: t(`tr.${id}`), cat: catInfo(tr.category) })}</div></div>` +
+    `<div class="rp-face rp-back"><img alt="" src="${back}"></div>` +
+    `</div>` +
+    `<div class="rp-cap"><i data-rarity="${tr.rarity}">${t(`rar.${tr.rarity}`)}</i><small>${t(`tr.${id}.d`)}</small></div>`;
+  return el;
 }
 
 /**
- * After a stage: three Trick Cards to choose from. Tap one to pick it (tap it again, or TAKE IT, to
- * keep it), shuffle them once for three new ones, or skip. With a full hand they can only be looked at.
+ * After a table: the Trick Cards to choose from are shown face up for a moment, then turned over
+ * and shuffled on the table like a street dealer's cards; you pick one face down and it is yours
+ * (the others turn over to show what they were). With a full hand they are only shown.
  */
-export function showReward(host: HTMLElement, run: RunState, title: string, choices: TrumpId[], sfx: Sfx, done: (id: TrumpId | null) => void, reroll?: () => TrumpId[]) {
+export function showReward(host: HTMLElement, run: RunState, title: string, choices: TrumpId[], sfx: Sfx, done: (id: TrumpId | null) => void) {
   const full = run.tricks.length >= MAX_TRUMPS;
-  let picked: TrumpId | null = null;
-  let shuffles = reroll && !full ? 1 : 0;
-  let over = false;
+  const st = loadSettings();
+  const back = cardDataURL('back', 220, st.back, st.backPattern);
   const el = h('div', 'screen runreward live');
   el.style.setProperty('--wc', worldColor(run.world));
   el.innerHTML =
     `<div class="rm-sky"></div><div class="rm-stars"></div><div class="rr-burst"></div>` +
-    `<div class="rr-title"><span class="rr-ribbon">${title}</span><b class="gold-text">${t('run.pickTitle')}</b><small class="${full ? 'warn' : ''}">${full ? t('run.handFull') : t('run.pickHint')}</small></div>` +
-    `<div class="rr-cards${full ? ' full' : ''}"></div>` +
-    `<div class="rr-actions">` +
-    `<button class="vbtn gold rr-take" disabled><span class="face">${ICONS.deal}<span class="txt">${t('run.take')}</span></span></button>` +
-    `<div class="rr-row">` +
-    `<button class="vbtn gold rr-reroll"${shuffles ? '' : ' disabled'}><span class="face">${ICONS.dice}<span class="txt">${t('run.reroll')}</span></span><em class="rr-count">${shuffles}</em></button>` +
-    `<button class="vbtn blue rr-skip"><span class="face"><span class="txt">${t('run.skip')}</span></span></button>` +
-    `</div></div>`;
-  const row = el.querySelector<HTMLElement>('.rr-cards')!;
-  const take = el.querySelector<HTMLButtonElement>('.rr-take')!;
-  const shuffle = el.querySelector<HTMLButtonElement>('.rr-reroll')!;
+    `<div class="rr-title"><span class="rr-ribbon">${title}</span><b class="gold-text">${t('run.pickTitle')}</b><small class="${full ? 'warn' : ''}">${full ? t('run.handFull') : t('run.memorize')}</small><span class="rp-timer"><i></i></span></div>` +
+    `<div class="rp-table"></div>` +
+    `<div class="rp-got"></div>` +
+    `<div class="rr-actions"><button class="vbtn gold rp-go" disabled><span class="face"><span class="txt">${t('run.continue')}</span></span></button></div>`;
+  const table = el.querySelector<HTMLElement>('.rp-table')!;
+  const hint = el.querySelector<HTMLElement>('.rr-title small')!;
+  const got = el.querySelector<HTMLElement>('.rp-got')!;
+  const go = el.querySelector<HTMLButtonElement>('.rp-go')!;
+  const cards = choices.map((id) => rewardCard(id, back));
+  cards.forEach((c) => table.appendChild(c));
+  host.appendChild(el);
 
-  const finish = (id: TrumpId | null) => {
+  // where each of the slots sits on the table (the cards move between them)
+  const n = cards.length;
+  const w = cards[0].offsetWidth;
+  const slotX = (i: number) => (i - (n - 1) / 2) * w * 1.14;
+  const inner = (c: HTMLElement) => c.querySelector<HTMLElement>('.rp-inner')!;
+  let picked: TrumpId | null = null;
+  let over = false;
+  const finish = () => {
     if (over) return;
     over = true;
-    const chosen = id ? row.querySelector<HTMLElement>(`.rb[data-id="${id}"]`) : null;
-    if (chosen) gsap.to(chosen, { y: -90, scale: 1.15, opacity: 0, duration: 0.5, ease: 'power2.in' });
-    gsap.to(el, { opacity: 0, duration: 0.3, delay: chosen ? 0.45 : 0, onComplete: () => el.remove() });
-    setTimeout(() => done(id), chosen ? 700 : 300);
+    gsap.to(el, { opacity: 0, duration: 0.3, onComplete: () => el.remove() });
+    setTimeout(() => done(picked), 320);
   };
-  const select = (id: TrumpId | null) => {
-    picked = id;
-    row.classList.toggle('has-sel', !!id);
-    row.querySelectorAll<HTMLElement>('.rb').forEach((b) => b.classList.toggle('sel', b.dataset.id === id));
-    take.disabled = !id;
-  };
-  const deal = (ids: TrumpId[]) => {
-    select(null);
-    row.replaceChildren(
-      ...ids.map((id) => {
-        const b = rewardBadge(id);
-        const tr = TRUMPS.find((x) => x.id === id)!;
-        b.onclick = () => {
-          if (over) return;
-          if (full) {
-            gsap.fromTo(b, { x: -5 }, { x: 0, duration: 0.45, ease: 'elastic.out(3, 0.3)', clearProps: 'transform' });
-            return;
-          }
-          if (picked === id) {
-            sfx.trumpDraw(tr.rarity, false);
-            return finish(id);
-          }
-          sfx.click();
-          select(id);
-        };
-        return b;
-      }),
-    );
-    gsap.from(row.children, { y: 80, rotationY: 180, opacity: 0, duration: 0.6, stagger: 0.15, ease: 'back.out(1.4)', clearProps: 'transform,opacity' });
-  };
-
-  take.onclick = () => {
-    if (!picked || over) return;
-    sfx.trumpDraw(TRUMPS.find((x) => x.id === picked)!.rarity, false);
-    finish(picked);
-  };
-  shuffle.onclick = () => {
-    if (!reroll || shuffles <= 0 || over) return;
-    shuffles--;
-    shuffle.disabled = true;
-    shuffle.querySelector('.rr-count')!.textContent = String(shuffles);
-    sfx.play('shuffle', { vol: 0.6 });
-    select(null);
-    // the three cards turn away and three new ones are dealt (never the same three)
-    let next = reroll();
-    for (let i = 0; i < 6 && next.every((id) => choices.includes(id)); i++) next = reroll();
-    choices = next;
-    gsap.to(row.children, { rotationY: -90, opacity: 0, duration: 0.25, stagger: 0.06, ease: 'power2.in', onComplete: () => deal(next) });
-  };
-  el.querySelector<HTMLButtonElement>('.rr-skip')!.onclick = () => {
+  go.onclick = () => {
     sfx.click();
-    finish(null);
+    finish();
   };
 
-  host.appendChild(el);
-  deal(choices);
+  // 1) dealt face up, to be remembered
+  cards.forEach((c, i) => gsap.set(c, { x: slotX(i) }));
   gsap.from(el.querySelector('.rr-title'), { scale: 0.5, opacity: 0, duration: 0.5, ease: 'back.out(1.8)' });
-  gsap.from(el.querySelector('.rr-actions'), { y: 40, opacity: 0, duration: 0.45, delay: 0.6, clearProps: 'transform,opacity' });
+  gsap.from(cards, { y: -260, rotation: () => gsap.utils.random(-25, 25), opacity: 0, duration: 0.55, stagger: 0.14, ease: 'back.out(1.3)', delay: 0.25 });
+  sfx.play('fan', { vol: 0.6 });
+  if (full) {
+    // a full hand: nothing to take, the cards are only shown
+    go.disabled = false;
+    el.querySelector('.rp-timer')!.remove();
+    return;
+  }
+  const memo = 3.2;
+  gsap.fromTo(el.querySelector('.rp-timer i'), { scaleX: 1 }, { scaleX: 0, duration: memo, ease: 'none', delay: 0.9 });
+
+  const wait = (sec: number) => new Promise((r) => setTimeout(r, sec * 1000));
+  void (async () => {
+    await wait(0.9 + memo);
+    if (over) return;
+    // 2) turned over (the memory bar has run out: it goes)
+    el.querySelector('.rp-timer')?.remove();
+    el.classList.add('hidden-faces');
+    sfx.play('fan', { vol: 0.7 });
+    await Promise.all(cards.map((c, i) => new Promise<void>((r) => gsap.to(inner(c), { rotationY: 180, duration: 0.45, delay: i * 0.12, ease: 'power2.inOut', onComplete: () => r() }))));
+    await wait(0.25);
+    // 3) shuffled: pairs of cards change places, faster and faster
+    hint.textContent = t('run.shuffling');
+    sfx.play('shuffle', { vol: 0.6 });
+    const order = cards.map((_, i) => i);
+    const swaps = 6 + Math.floor(Math.random() * 3);
+    for (let k = 0; k < swaps; k++) {
+      const a = Math.floor(Math.random() * n);
+      let b = Math.floor(Math.random() * (n - 1));
+      if (b >= a) b++;
+      const ca = cards[order[a]];
+      const cb = cards[order[b]];
+      [order[a], order[b]] = [order[b], order[a]];
+      const dur = Math.max(0.16, 0.34 - k * 0.025);
+      sfx.play('slide', { vol: 0.5 });
+      await Promise.all([
+        new Promise<void>((r) => gsap.to(ca, { x: slotX(b), duration: dur, ease: 'power2.inOut', onComplete: () => r() })),
+        new Promise<void>((r) => gsap.to(cb, { x: slotX(a), duration: dur, ease: 'power2.inOut', onComplete: () => r() })),
+        gsap.to(ca, { y: -18, duration: dur / 2, yoyo: true, repeat: 1, ease: 'sine.out' }),
+        gsap.to(cb, { y: 18, duration: dur / 2, yoyo: true, repeat: 1, ease: 'sine.out' }),
+      ]);
+    }
+    if (over) return;
+    // 4) your pick
+    hint.textContent = t('run.pickNow');
+    cards.forEach((c) => {
+      c.classList.add('pickable');
+      c.onclick = () => {
+        if (picked || over) return;
+        picked = c.dataset.id as TrumpId;
+        const tr = TRUMPS.find((x) => x.id === picked)!;
+        cards.forEach((x) => {
+          x.classList.remove('pickable');
+          x.onclick = null;
+        });
+        c.classList.add('chosen');
+        sfx.trumpDraw(tr.rarity, false);
+        gsap.to(inner(c), { rotationY: 360, duration: 0.6, ease: 'back.out(1.4)' });
+        gsap.to(c, { y: -14, scale: 1.08, duration: 0.4, ease: 'back.out(2)' });
+        // the others show what they were
+        cards
+          .filter((x) => x !== c)
+          .forEach((x, i) => {
+            x.classList.add('missed');
+            gsap.to(inner(x), { rotationY: 360, duration: 0.5, delay: 0.7 + i * 0.12, ease: 'power2.out' });
+          });
+        el.classList.remove('hidden-faces');
+        hint.textContent = '';
+        got.innerHTML = `<b>${t('run.youGot', { name: t(`tr.${picked}`) })}</b><small>${t(`tr.${picked}.d`)}</small>`;
+        gsap.from(got, { y: 16, opacity: 0, duration: 0.35, delay: 0.3 });
+        go.disabled = false;
+      };
+    });
+    gsap.fromTo(cards, { y: 0 }, { y: -6, duration: 0.5, yoyo: true, repeat: 3, stagger: 0.12, ease: 'sine.inOut' });
+  })();
 }
 
 /** The end of a Free Battle: victory or defeat, then another duel or the menu. */

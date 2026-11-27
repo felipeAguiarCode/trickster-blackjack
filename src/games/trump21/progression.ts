@@ -98,9 +98,8 @@ export interface StakeMods {
   combo: number;
   /** Base bets and rivals' bankrolls times this. */
   betScale: number;
-  /** Trick Cards offered after a table, and whether they can be shuffled. */
+  /** Trick Cards offered after a table (one is picked blind, after they are shuffled). */
   rewardChoices: number;
-  rewardShuffle: boolean;
   /** The rivals' rarest Trick Card, this many tiers higher. */
   rarityUp: number;
   /** Royal Tables: the boss's bankroll times this, Trick Cards he starts every round with, extra cards a turn. */
@@ -118,7 +117,6 @@ export const BASE_STAKE: StakeMods = {
   combo: 0,
   betScale: 1,
   rewardChoices: 3,
-  rewardShuffle: true,
   rarityUp: 0,
   bossBankroll: 1,
   bossTricks: 0,
@@ -143,7 +141,7 @@ export const STAKES: StakeDef[] = [
   { tier: 1, name: 'Bronze Stakes', roman: 'I', color: '#b06a32', text: 'stake.1', mods: {} },
   { tier: 2, name: 'Silver Stakes', roman: 'II', color: '#aab4c2', text: 'stake.2', mods: { aggression: 0.1, peek: 0.25 } },
   { tier: 3, name: 'Gold Stakes', roman: 'III', color: '#e0b24e', text: 'stake.3', mods: { betScale: 1.5 } },
-  { tier: 4, name: 'Platinum Stakes', roman: 'IV', color: '#d9dee6', text: 'stake.4', mods: { rewardChoices: 2, rewardShuffle: false } },
+  { tier: 4, name: 'Platinum Stakes', roman: 'IV', color: '#d9dee6', text: 'stake.4', mods: { rewardChoices: 2 } },
   { tier: 5, name: 'Diamond Stakes', roman: 'V', color: '#7fd8f0', text: 'stake.5', mods: { rarityUp: 1 } },
   { tier: 6, name: 'Obsidian Stakes', roman: 'VI', color: '#5a4a78', text: 'stake.6', mods: { bossBankroll: 1.5, bossTricks: 1, bossCombo: 1 } },
   { tier: 7, name: 'Royal Stakes', roman: 'VII', color: '#c0242f', text: 'stake.7', mods: { startScale: 0.6, playerBonus: 0.1 } },
