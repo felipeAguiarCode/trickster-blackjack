@@ -19,6 +19,7 @@ import {
   stageLabel,
   tableBankroll,
   tableName,
+  TRICKSTER_TABLE,
   worldColor,
   worldDef,
   worldName,
@@ -98,7 +99,8 @@ function stageBanner(run: RunState, i: number) {
   const rule = boss ? run.bosses[run.world] : null;
   const name = tableName(run.world, i);
   const label = boss ? '♛' : name.replace('Table ', '');
-  const sub = rule ? `${name} · ${bossTitle(run)}` : name;
+  // a Royal Table (its ribbon says so) is a Trickster Table: its random effect, by name
+  const sub = rule ? `<i class="rs-tt">${TRICKSTER_TABLE}</i> ${bossTitle(run)}` : name;
   const bet = t('run.baseBet', { n: money(baseBet(run.world, run.stake)) });
   const info = rule ? bossText(run) : state === 'now' ? t('run.stacks', { a: money(run.player), b: money(run.rival) }) : bet;
   const stack = state === 'now' ? money(run.rival) : money(tableBankroll(run.world, i, run.stake));
@@ -225,7 +227,9 @@ function worldIntro(map: HTMLElement, run: RunState, sfx: Sfx) {
   box.innerHTML =
     `<div class="ri-card"><small>${t('run.world', { n: String(run.world).padStart(2, '0') })}</small><b class="gold-text">${wd.hall}</b>` +
     `<span class="ri-tags"><i class="rm-diff">${t(wd.difficulty)}</i><i>${t(`spec.${wd.specialty}`)}</i></span>` +
-    `<em>${t('run.worldBoss', { boss: wd.boss })}</em><span class="ri-tap">${t('run.tapGo')}</span></div>`;
+    `<em>${t('run.worldBoss', { boss: wd.boss })}</em>` +
+    (run.bosses[run.world] ? `<span class="ri-tt"><i>${TRICKSTER_TABLE}</i>${bossTitle(run)}</span>` : '') +
+    `<span class="ri-tap">${t('run.tapGo')}</span></div>`;
   map.appendChild(box);
   sfx.bossIntro();
   gsap.from(box.querySelector('.ri-card'), { scale: 0.6, opacity: 0, duration: 0.5, ease: 'back.out(1.6)' });

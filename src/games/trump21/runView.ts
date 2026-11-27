@@ -24,6 +24,7 @@ import {
   MIN_BET,
   recordBest,
   bossTitle,
+  TRICKSTER_TABLE,
   purePool,
   rivalOf,
   saveRun,
@@ -92,7 +93,7 @@ export class RunView extends Trump21View {
     const rule = bossRule(run);
     if (rule) {
       sfx.bossIntro();
-      void hud.banner(t('run.bossFight'), `${this.foe} · ${bossTitle(run)}`, 'lose', 2200);
+      void hud.banner(t('run.bossFight'), `${this.foe} · ${TRICKSTER_TABLE}: ${bossTitle(run)}`, 'lose', 2600);
     } else void hud.banner(this.mode === 'free' ? t('free.battle') : this.label(), this.foe, 'small', 1500);
     await super.enter();
   }
@@ -228,7 +229,7 @@ export class RunView extends Trump21View {
       `<span class="ri-stage">${this.label()}</span>` +
       `<span class="ri-rival"><small>${t('run.rival')}</small><b>${this.foe}</b></span>` +
       `<span class="ri-stack">${money(Math.max(0, run.rival))}</span>` +
-      (rule ? `<span class="ri-rule">${bossTitle(run)}</span>` : '');
+      (rule ? `<span class="ri-rule"><small>${TRICKSTER_TABLE}</small>${bossTitle(run)}</span>` : '');
   }
 
   /** A win is paid out of the rival's stack, never more than it holds. */

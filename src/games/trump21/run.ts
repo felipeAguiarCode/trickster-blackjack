@@ -11,7 +11,8 @@ import { dealWeight, RARITIES, rarityOf, RIVAL_CARDS, TRUMPS, type Category, typ
  * from table to table and world to world; a rival brings 5, 7 or 10 times his world's base bet. A
  * table is won when you take all of the rival's chips; lose all of yours and the run is over, back
  * to World 01. The Trick Cards in your hand go with you, and every table won lets you pick one more.
- * Every Royal Table has a random condition, shown on the map before it. Beat The Joker on the tenth
+ * Every Royal Table is a Trickster Table: a random table effect or condition (BOSS_RULES), drawn
+ * anew for every boss fight and shown on the map before it. Beat The Joker on the tenth
  * world's Royal Table and the run is won, which opens the next Stake (a harder way to play again).
  */
 
@@ -326,14 +327,20 @@ export function rivalOf(s: RunState, world: number, stage: number) {
   return stage === BOSS ? rivalName(world, stage) : (s.rivals?.[world]?.[stage] ?? rivalName(world, stage));
 }
 
-/** A boss's condition, by name (Pure Deck says which cards). */
+/**
+ * Every Royal Table is a Trickster Table: the table itself plays a trick, an effect or condition
+ * drawn at random for each boss fight (BOSS_RULES). The name, the same in every language.
+ */
+export const TRICKSTER_TABLE = 'Trickster Table';
+
+/** A Royal Table's Trickster Table effect, by name (Pure Deck says which cards). */
 export function bossTitle(s: RunState, world = s.world) {
   const rule = s.bosses[world];
   const f = s.pure?.[world];
   return rule === 'pureDeck' && f ? t('boss.pureDeck', { what: t(isRarity(f) ? `rar.${f}` : `cat.${f}`) }) : t(`boss.${rule}`);
 }
 
-/** What a boss's condition does. */
+/** What a Royal Table's Trickster Table effect does. */
 export function bossText(s: RunState, world = s.world) {
   const rule = s.bosses[world];
   const f = s.pure?.[world];
@@ -538,7 +545,7 @@ addStrings(
     'run.lostNone': 'You start again with an empty hand.',
     'run.again': 'NEW RUN',
     'run.toTitle': 'TITLE',
-    'run.bossFight': 'BOSS FIGHT',
+    'run.bossFight': 'ROYAL TABLE',
     'run.moves': 'MOVES {n}',
     'run.noMoves': 'No moves left: stand',
     'run.broke': 'Out of chips',
@@ -661,7 +668,7 @@ addStrings(
     'run.lostNone': 'Você recomeça com a mão vazia.',
     'run.again': 'NOVA JORNADA',
     'run.toTitle': 'INÍCIO',
-    'run.bossFight': 'LUTA CONTRA O CHEFE',
+    'run.bossFight': 'ROYAL TABLE',
     'run.moves': 'JOGADAS {n}',
     'run.noMoves': 'Sem jogadas: pare',
     'run.broke': 'Sem fichas',
