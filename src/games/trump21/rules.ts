@@ -650,6 +650,8 @@ export class Duel {
   // ---- a run's rival (progression.ts): what he is dealt and how sharply he plays
   /** The only Trick Cards the dealer is dealt (null: his usual ones). */
   dealerPool: TrumpId[] | null = null;
+  /** The only Trick Cards the player is dealt (a run's table: up to its rarest; null: any). */
+  playerPool: TrumpId[] | null = null;
   /** The cards his specialty leans to, dealt `focusWeight` times as often. */
   dealerFocus: TrumpId[] = [];
   focusWeight = 1;
@@ -826,7 +828,7 @@ export class Duel {
 
   /** A Trick Card for `side`, at the deal weights; Pure Deck keeps to its pool (null when none fits). */
   private pickTrump(side: Side): TrumpId | null {
-    const dp = side === 'dealer' ? this.dealerPool : null;
+    const dp = side === 'dealer' ? this.dealerPool : this.playerPool;
     const pool = TRUMPS.filter(
       (t) =>
         (dp ? dp.includes(t.id) : side === 'player' || t.dealer || (this.openHand && OPEN_TRUMPS.includes(t.id))) && (!this.pool || this.pool.includes(t.id)),
@@ -1367,7 +1369,9 @@ export class Duel {
 
   /** A new Trick Card out of `pool`, at the deal weights (no chance roll); false when none comes. */
   private grantFrom(side: Side, from: TrumpId[]): boolean {
-    const pool = this.pool ? from.filter((x) => this.pool!.includes(x)) : from;
+    // the table's limits hold here too: Pure Deck, and each side's rarest
+    const own = side === 'dealer' ? this.dealerPool : this.playerPool;
+    const pool = from.filter((x) => (!this.pool || this.pool.includes(x)) && (!own || own.includes(x)));
     if (this.sealed || !pool.length) return false;
     const total = pool.reduce((a, x) => a + dealWeight(x), 0);
     let r = (this.rng(1_000_000) / 1_000_000) * total;

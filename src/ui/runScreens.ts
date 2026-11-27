@@ -18,6 +18,7 @@ import {
   stageIndex,
   stageLabel,
   tableBankroll,
+  tableMaxRarity,
   tableName,
   TRICKSTER_TABLE,
   worldColor,
@@ -154,7 +155,7 @@ export function showRunMap(host: HTMLElement, run: RunState, sfx: Sfx, on: MapHa
     `<div class="rm-head"><button class="sc-back rm-back">${ICONS.chevron}</button>` +
     `<div class="rm-title"><small>${t('run.title')}${(run.stake ?? 1) > 1 ? ` · <i style="color:${stake.color}">${stake.name}</i>` : ''}</small>` +
     `<b class="gold-text">${t('run.world', { n: String(run.world).padStart(2, '0') })}</b><em>${worldName(run.world)}</em>` +
-    `<span class="rm-tags"><i class="rm-diff">${t(wd.difficulty)}</i><i>${t(`spec.${wd.specialty}`)}</i></span><span class="rm-worlds">${worlds}</span></div>` +
+    `<span class="rm-tags"><i class="rm-diff">${t(wd.difficulty)}</i><i>${t(`spec.${wd.specialty}`)}</i>${rarityTag(run.world)}</span><span class="rm-worlds">${worlds}</span></div>` +
     `<div class="rm-prog"><span>${t('run.progress', { i: battle, n: RUN_LENGTH })}</span><i style="--p:${((battle - 1) / RUN_LENGTH) * 100}%"></i>` +
     `<em>${best ? t('run.best', { s: stageLabel(best.world, best.stage) }) : t('run.noBest')}</em></div></div>` +
     `<div class="rm-list">${stages}</div>` +
@@ -225,6 +226,12 @@ export function showRunMap(host: HTMLElement, run: RunState, sfx: Sfx, on: MapHa
   return close;
 }
 
+/** A table condition, as a tag: the rarest Trick Card dealt at this world's tables (to both sides). */
+const rarityTag = (world: number) => {
+  const r = tableMaxRarity(world);
+  return `<i class="rm-rar" data-rarity="${r}">${t('run.maxRarity', { r: t(`rar.${r}`) })}</i>`;
+};
+
 /** World Start: the hall's opening card over the map (tap, or it goes by itself). */
 function worldIntro(map: HTMLElement, run: RunState, sfx: Sfx) {
   const wd = worldDef(run.world);
@@ -232,7 +239,7 @@ function worldIntro(map: HTMLElement, run: RunState, sfx: Sfx) {
   box.style.setProperty('--wc', wd.color);
   box.innerHTML =
     `<div class="ri-card"><small>${t('run.world', { n: String(run.world).padStart(2, '0') })}</small><b class="gold-text">${wd.hall}</b>` +
-    `<span class="ri-tags"><i class="rm-diff">${t(wd.difficulty)}</i><i>${t(`spec.${wd.specialty}`)}</i></span>` +
+    `<span class="ri-tags"><i class="rm-diff">${t(wd.difficulty)}</i><i>${t(`spec.${wd.specialty}`)}</i>${rarityTag(run.world)}</span>` +
     `<em>${t('run.worldBoss', { boss: wd.boss })}</em>` +
     (run.bosses[run.world] ? `<span class="ri-tt"><i>${TRICKSTER_TABLE}</i>${bossTitle(run)}</span>` : '') +
     `<span class="ri-tap">${t('run.tapGo')}</span></div>`;

@@ -23,8 +23,10 @@ import {
   rivalAI,
   rivalMaxRarity,
   rivalOf,
+  playerPool,
   rivalPool,
   RUN_LENGTH,
+  tableMaxRarity,
   stageIndex,
   STAGES_PER_WORLD,
   tableBankroll,
@@ -198,6 +200,30 @@ describe('one Trick Card each to start', () => {
     // the next round deals him one again
     p.start();
     expect(p.trumps.player).toHaveLength(2);
+  });
+});
+
+describe('the table\'s rarest Trick Card holds for both sides', () => {
+  it('you are dealt nothing rarer than the rival may be, and rewards keep to the next table', () => {
+    const order = ['common', 'uncommon', 'rare', 'epic', 'legendary'];
+    for (const w of WORLDS) {
+      expect(tableMaxRarity(w.n)).toBe(w.maxRarity);
+      for (let seed = 1; seed <= 8; seed++) {
+        const d = new Duel(seededRng(seed + w.n * 10));
+        d.playerPool = playerPool(w.n);
+        d.dealerPool = rivalPool(w.n);
+        d.openHand = true;
+        const ev: DuelEvent[] = [...d.start()];
+        for (let k = 0; k < 5; k++) ev.push(...d.hit('player'), ...d.dealerTurn(), ...d.start());
+        for (const e of ev)
+          if (e.t === 'gain' || e.t === 'overflow') expect(order.indexOf(TRUMPS.find((x) => x.id === e.id)!.rarity)).toBeLessThanOrEqual(order.indexOf(w.maxRarity));
+      }
+    }
+    // after World 01's Royal Table the next table allows Uncommon at most: the boss's reward is the best it can be
+    for (let i = 0; i < 30; i++) {
+      for (const id of rewardChoices(true, 3, 'uncommon')) expect(TRUMPS.find((x) => x.id === id)!.rarity).toBe('uncommon');
+      for (const id of rewardChoices(false, 3, 'common')) expect(TRUMPS.find((x) => x.id === id)!.rarity).toBe('common');
+    }
   });
 });
 

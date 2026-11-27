@@ -5,7 +5,7 @@ import { Wallet } from './core/wallet';
 import { setFavicon } from './ui/favicon';
 import { RunView } from './games/trump21/runView';
 import { progress as tracker } from './games/trump21/progress';
-import { advance, decided, isBoss, loadRun, loadStakes, newRun, recordBest, rewardChoices, runMods, saveRun, stageIndex, winStake, type RunState } from './games/trump21/run';
+import { advance, decided, isBoss, loadRun, loadStakes, newRun, recordBest, rewardChoices, runMods, saveRun, stageIndex, tableMaxRarity, winStake, type RunState } from './games/trump21/run';
 import { WORLD_COUNT } from './games/trump21/progression';
 import { AchievementToast, openAchievements, openMuseum } from './ui/collection';
 import { showDuelResult, showReward, showRunMap, showRunOver, showRunWon, showStakePicker } from './ui/runScreens';
@@ -282,12 +282,14 @@ export class App {
       recordBest(run.world, run.stage);
       saveRun(run);
       const m = runMods(run);
-      showReward(this.hud.root, run, title, rewardChoices(boss, m.rewardChoices), this.sfx, (id) => {
+      // the card picked starts the next table, so it keeps to that table's rarest
+      const cap = tableMaxRarity(run.world);
+      showReward(this.hud.root, run, title, rewardChoices(boss, m.rewardChoices, cap), this.sfx, (id) => {
         // the card picked is the one the next table starts with (none: one is dealt there)
         run.tricks = id ? [id] : [];
         saveRun(run);
         void this.openRunMap();
-      }, m.rewardShuffle ? () => rewardChoices(boss, m.rewardChoices) : undefined);
+      }, m.rewardShuffle ? () => rewardChoices(boss, m.rewardChoices, cap) : undefined);
     } else {
       saveRun(null);
       recordBest(run.world, run.stage);

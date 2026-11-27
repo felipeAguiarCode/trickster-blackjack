@@ -11,6 +11,7 @@ import {
   bossRule,
   focusCards,
   rivalAI,
+  playerPool,
   rivalPool,
   runMods,
   tableName,
@@ -117,6 +118,8 @@ export class RunView extends Trump21View {
       d.combo = ai.combo;
       d.judgement = ai.judgement;
       d.dealerPool = rivalPool(run.world, run.stake);
+      // a table condition for both sides: no Trick Card rarer than the world's rarest
+      d.playerPool = playerPool(run.world);
       d.dealerFocus = focusCards(worldDef(run.world).specialty);
       d.focusWeight = ai.focus;
       d.bonusChance = m.playerBonus;
@@ -127,6 +130,7 @@ export class RunView extends Trump21View {
       d.combo = 1;
       d.judgement = 0.6;
       d.dealerPool = null;
+      d.playerPool = null;
       d.dealerFocus = [];
       d.focusWeight = 1;
       d.startTricks = 0;

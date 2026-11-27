@@ -150,6 +150,16 @@ export function tableBankroll(world: number, stage: number, stake = 1) {
 export const tableNo = (world: number, stage: number) => (stage === BOSS ? 0 : (world - 1) * (STAGES_PER_WORLD - 1) + stage + 1);
 /** A table's name, the same in every language: Table 01 … Table 20, or Royal Table. */
 export const tableName = (world: number, stage: number) => (stage === BOSS ? 'Royal Table' : `Table ${String(tableNo(world, stage)).padStart(2, '0')}`);
+/**
+ * A table condition: the rarest Trick Card dealt at a world's tables, to you and to the rival alike
+ * (Diamond Stakes and up lift the rival's alone). The cards picked after a table keep to the next one's.
+ */
+export const tableMaxRarity = (world: number): Rarity => worldDef(world).maxRarity;
+/** The Trick Cards you may be dealt at a world's tables. */
+export const playerPool = (world: number): TrumpId[] => {
+  const top = RARITIES.indexOf(tableMaxRarity(world));
+  return TRUMPS.filter((x) => RARITIES.indexOf(x.rarity) <= top).map((x) => x.id);
+};
 /** The rarest Trick Card a world's rivals may be dealt, at a Stake. */
 export function rivalMaxRarity(world: number, stake = 1): Rarity {
   const i = RARITIES.indexOf(worldDef(world).maxRarity) + stakeMods(stake).rarityUp;
@@ -213,7 +223,7 @@ export function enterStage(s: RunState) {
     saveHist(hist);
     // Pure Deck: which rarity or category, drawn too (no rarity above what the world's rivals may get)
     if (rule === 'pureDeck') {
-      const top = RARITIES.indexOf(rivalMaxRarity(s.world, s.stake));
+      const top = RARITIES.indexOf(tableMaxRarity(s.world));
       const fits = PURE_FILTERS.filter((f) => !isRarity(f) || RARITIES.indexOf(f) <= top);
       s.pure = { ...s.pure, [s.world]: fits[rand(fits.length)] };
     }
@@ -263,9 +273,14 @@ export const bossRule = (s: RunState): BossRule | null => (isBoss(s) ? s.bosses[
 export const stageLabel = (world: number, stage: number) =>
   world > WORLD_COUNT ? t('run.won') : stage === BOSS ? t('run.royalOf', { w: String(world).padStart(2, '0') }) : tableName(world, stage);
 
-/** Three different Trick Cards to choose from after a stage, dealt by rarity (a boss: Rare or better). */
-export function rewardChoices(boss: boolean, n = 3): TrumpId[] {
-  const pool = TRUMPS.filter((tr) => !boss || RARITIES.indexOf(tr.rarity) >= RARITIES.indexOf('rare'));
+/**
+ * Three different Trick Cards to choose from after a table, dealt by rarity, none rarer than `cap`
+ * (the next table's rarest). After a Royal Table: Rare or better, or the rarest the cap allows.
+ */
+export function rewardChoices(boss: boolean, n = 3, cap: Rarity = 'legendary'): TrumpId[] {
+  const top = RARITIES.indexOf(cap);
+  const floor = boss ? Math.min(RARITIES.indexOf('rare'), top) : 0;
+  const pool = TRUMPS.filter((tr) => RARITIES.indexOf(tr.rarity) >= floor && RARITIES.indexOf(tr.rarity) <= top);
   const out: TrumpId[] = [];
   while (out.length < n && out.length < pool.length) {
     const left = pool.filter((tr) => !out.includes(tr.id));
@@ -471,6 +486,7 @@ addStrings(
     'run.royalOf': 'World {w} Royal Table',
     'run.won': 'The Joker beaten',
     'run.progress': 'Battle {i} of {n}',
+    'run.maxRarity': 'Up to {r}',
     'run.baseBet': 'Base bet {n}',
     'run.minBet': 'The least you can bet at this table is {n}',
     'run.wonTitle': 'RUN COMPLETE',
@@ -596,6 +612,7 @@ addStrings(
     'run.royalOf': 'Royal Table do Mundo {w}',
     'run.won': 'O Joker vencido',
     'run.progress': 'Batalha {i} de {n}',
+    'run.maxRarity': 'Até {r}',
     'run.baseBet': 'Aposta-base {n}',
     'run.minBet': 'A aposta mínima nesta mesa é {n}',
     'run.wonTitle': 'JORNADA CONCLUÍDA',
