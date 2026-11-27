@@ -632,8 +632,10 @@ export class Duel {
   jinx = false;
   /** Bust Bounty: a win while the dealer is over the target pays one more. */
   bustBounty = false;
-  /** The most Trick Cards a hand holds (a run's boss may lower it). */
+  /** The most Trick Cards the player's hand holds (a run's deck or boss may change it). */
   maxTricks = MAX_TRUMPS;
+  /** The most Trick Cards the dealer's hand holds (a run's deck may double it). */
+  rivalMaxTricks = MAX_TRUMPS;
   /** No new Trick Cards are dealt (a run's boss condition). */
   sealed = false;
   /** The target every round starts at (a run's boss may lower it). */
@@ -731,6 +733,11 @@ export class Duel {
     trumps?: Record<Side, TrumpId[]>,
   ) {
     this.trumps = trumps ?? { player: [], dealer: [] };
+  }
+
+  /** The most Trick Cards `side` holds. */
+  cap(side: Side) {
+    return side === 'dealer' ? this.rivalMaxTricks : this.maxTricks;
   }
 
   private emit(e: DuelEvent) {
@@ -849,7 +856,7 @@ export class Duel {
    */
   private grant(side: Side, chance: number, bonus = false): boolean {
     if (this.sealed) return false;
-    const full = this.trumps[side].length >= this.maxTricks;
+    const full = this.trumps[side].length >= this.cap(side);
     if (full && (side === 'dealer' || bonus)) return false;
     if (this.rng(1000) >= chance * 1000) return false;
     const id = this.pickTrump(side);
@@ -1380,7 +1387,7 @@ export class Duel {
         break;
       }
     }
-    if (this.trumps[side].length >= this.maxTricks) {
+    if (this.trumps[side].length >= this.cap(side)) {
       this.emit({ t: 'overflow', side, id });
       return false;
     }
@@ -1493,7 +1500,7 @@ export class Duel {
         const list = this.trumps[other];
         const [got] = list.splice(this.rng(list.length), 1);
         this.emit({ t: 'lose', side: other, id: got, by: 'pickpocket' });
-        if (this.trumps[side].length < this.maxTricks) {
+        if (this.trumps[side].length < this.cap(side)) {
           this.trumps[side].push(got);
           this.emit({ t: 'gain', side, id: got });
         } else this.emit({ t: 'overflow', side, id: got });
@@ -1662,7 +1669,7 @@ export class Duel {
       case 'copycat': {
         const list = this.trumps[other];
         const copy = list[this.rng(list.length)];
-        if (this.trumps[side].length < this.maxTricks) {
+        if (this.trumps[side].length < this.cap(side)) {
           this.trumps[side].push(copy);
           this.emit({ t: 'gain', side, id: copy });
         } else this.emit({ t: 'overflow', side, id: copy });
@@ -1988,7 +1995,7 @@ export class Duel {
           if (RARITIES.indexOf(rarityOf(x)) < RARITIES.indexOf(rarityOf(h[w]))) w = k;
         });
         const given = this.spend(side, w);
-        if (this.trumps[other].length < this.maxTricks) {
+        if (this.trumps[other].length < this.cap(other)) {
           this.trumps[other].push(given);
           this.emit({ t: 'gain', side: other, id: given });
         }
@@ -2023,7 +2030,7 @@ export class Duel {
       case 'duplicate': {
         const h = this.trumps[side];
         const copy = h[this.rng(h.length)];
-        if (h.length < this.maxTricks) {
+        if (h.length < this.cap(side)) {
           h.push(copy);
           this.emit({ t: 'gain', side, id: copy });
         } else this.emit({ t: 'overflow', side, id: copy });
@@ -2036,7 +2043,7 @@ export class Duel {
         this.grantFrom(side, ofRarity('epic', 'legendary'));
         break;
       case 'mastermind':
-        for (let k = 0; k < this.maxTricks && this.trumps[side].length < this.maxTricks; k++) this.grant(side, 1);
+        for (let k = 0; k < this.cap(side) && this.trumps[side].length < this.cap(side); k++) this.grant(side, 1);
         break;
       // recovery
       case 'shave':

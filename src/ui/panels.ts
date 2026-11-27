@@ -1,7 +1,6 @@
 import { version } from '../../package.json';
 import { addStrings, getLang, t, type Lang } from '../core/i18n';
-import { BACK_COLOR_IDS, BACK_PATTERN_IDS, type BackColor, type BackPattern, type Settings, type Speed } from '../core/settings';
-import { BACK_COLORS, renderBack } from '../table/cardBacks';
+import type { Settings, Speed } from '../core/settings';
 import type { Hud } from './hud';
 import { ICONS } from './icons';
 
@@ -25,73 +24,6 @@ function seg<T extends string>(opts: Opt<T>[], value: T, onPick: (v: T) => void)
     s.appendChild(b);
   }
   return s;
-}
-
-const swatch = (c: BackColor) => `<i class="swatch" style="background:linear-gradient(135deg, ${BACK_COLORS[c][0]}, ${BACK_COLORS[c][1]})"></i>`;
-
-/** A small picture of a card back. */
-function backThumb(color: BackColor, pattern: BackPattern): string {
-  const src = renderBack(color, pattern);
-  const cv = document.createElement('canvas');
-  cv.width = 96;
-  cv.height = Math.round((96 * src.height) / src.width);
-  const g = cv.getContext('2d')!;
-  g.imageSmoothingQuality = 'high';
-  g.drawImage(src, 0, 0, cv.width, cv.height);
-  return cv.toDataURL('image/png');
-}
-
-/**
- * Card back picker: a grid of the patterns, drawn in the chosen colour, and a grid of colours.
- * Picking either redraws the cards on the table at once.
- */
-function backPicker(s: Settings, apply: (s: Settings) => void): HTMLElement {
-  const box = document.createElement('div');
-  box.className = 'backpick';
-  const pats = document.createElement('div');
-  pats.className = 'bp-patterns';
-  const name = document.createElement('div');
-  name.className = 'bp-name';
-  const cols = document.createElement('div');
-  cols.className = 'bp-colors';
-  const drawPatterns = () => {
-    pats.replaceChildren(
-      ...BACK_PATTERN_IDS.map((p) => {
-        const b = document.createElement('button');
-        b.className = p === s.backPattern ? 'on' : '';
-        b.setAttribute('aria-label', t(`back.${p}`));
-        b.title = t(`back.${p}`);
-        b.innerHTML = `<img alt="" src="${backThumb(s.back, p)}">`;
-        b.onclick = () => {
-          s.backPattern = p;
-          apply(s);
-          pats.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
-          name.textContent = `${t(`back.${p}`)} · ${t(`backc.${s.back}`)}`;
-        };
-        return b;
-      }),
-    );
-    name.textContent = `${t(`back.${s.backPattern}`)} · ${t(`backc.${s.back}`)}`;
-  };
-  cols.replaceChildren(
-    ...BACK_COLOR_IDS.map((c) => {
-      const b = document.createElement('button');
-      b.className = c === s.back ? 'on' : '';
-      b.setAttribute('aria-label', t(`backc.${c}`));
-      b.title = t(`backc.${c}`);
-      b.innerHTML = swatch(c);
-      b.onclick = () => {
-        s.back = c;
-        apply(s);
-        cols.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
-        drawPatterns();
-      };
-      return b;
-    }),
-  );
-  drawPatterns();
-  box.append(pats, name, cols);
-  return box;
 }
 
 /** A big switch: green with a tick when on, dark with a cross when off. */
@@ -168,8 +100,6 @@ export function openSettings(hud: Hud, s: Settings, apply: (s: Settings) => void
     links.rules();
   };
   const lang = bigButton(ICONS.globe, t('settings.lang'), `<span class="set-big-val">${LANG_NAME[getLang()]}</span>`);
-  const thumb = () => `<img class="set-big-thumb" alt="" src="${backThumb(s.back, s.backPattern)}">`;
-  const cards = bigButton(ICONS.deal, t('set.cardBack'), thumb());
   const vol = document.createElement('input');
   vol.type = 'range';
   vol.className = 'set-range';
@@ -204,7 +134,6 @@ export function openSettings(hud: Hud, s: Settings, apply: (s: Settings) => void
   top.append(
     howto,
     lang,
-    cards,
     line(
       ICONS.speaker,
       t('settings.sound'),
@@ -262,7 +191,6 @@ export function openSettings(hud: Hud, s: Settings, apply: (s: Settings) => void
   const shut = () => {
     title.textContent = t('settings.title');
     p.classList.remove('paged');
-    cards.querySelector('.set-big-thumb')!.outerHTML = thumb();
   };
   lang.onclick = () => {
     const list = h('div', 'set-langs');
@@ -279,7 +207,6 @@ export function openSettings(hud: Hud, s: Settings, apply: (s: Settings) => void
     }
     open(t('settings.lang'), list);
   };
-  cards.onclick = () => open(t('set.cardBack'), backPicker(s, apply));
   back.onclick = () => {
     click();
     shut();

@@ -1,3 +1,4 @@
+import type { BackColor, BackPattern } from '../../core/settings';
 import type { Rarity, TrumpId } from './rules';
 
 /**
@@ -88,6 +89,37 @@ export const SPECIALTY_CARDS: Record<Exclude<Specialty, 'all' | 'combos'>, Trump
   rules: ['line17', 'line18', 'line19', 'line20', 'reset21', 'line22', 'line23', 'line24', 'line25', 'line27', 'line29', 'raise', 'lower', 'wildTarget', 'raiseTwo', 'dropTwo', 'softLine', 'cardCap', 'shortDeck', 'lowWins', 'tailor', 'ceasefire'],
   impact: ['overload', 'swapHands', 'redeal', 'slotMachine', 'suddenDeath', 'purge', 'checkmate', 'rewrite', 'alchemy', 'windfall', 'mastermind', 'vault', 'tailor', 'lowWins', 'bounty'],
 };
+
+// ---------------------------------------------------------------- decks (chosen before every run)
+/**
+ * A run is played with a deck, chosen before it starts (like a roguelite's starting deck): each
+ * changes the run in its own way, and its back is the one the cards wear at the run's tables.
+ * Without the Vault Deck every table starts you with as many chips as the rival.
+ */
+export type DeckId = 'vault' | 'tight' | 'rival' | 'roulette';
+
+export interface DeckDef {
+  id: DeckId;
+  /** The deck's card back. */
+  back: BackColor;
+  pattern: BackPattern;
+  /** Your bankroll carries over from table to table (else each table starts you level with the rival). */
+  carryBankroll: boolean;
+  /** The most Trick Cards you and a rival hold. */
+  playerMax: number;
+  rivalMax: number;
+  /** The Lucky Roulette spins at every table, every round. */
+  roulette: boolean;
+}
+
+export const DECKS: DeckDef[] = [
+  { id: 'vault', back: 'dourado', pattern: 'ornate', carryBankroll: true, playerMax: 5, rivalMax: 5, roulette: false },
+  { id: 'tight', back: 'azul', pattern: 'pinstripe', carryBankroll: false, playerMax: 3, rivalMax: 5, roulette: false },
+  { id: 'rival', back: 'vermelho', pattern: 'diamond', carryBankroll: false, playerMax: 5, rivalMax: 10, roulette: false },
+  { id: 'roulette', back: 'roxo', pattern: 'deco', carryBankroll: false, playerMax: 5, rivalMax: 5, roulette: true },
+];
+/** The back the cards wear outside a run (the Free Battle). */
+export const DEFAULT_BACK: { back: BackColor; pattern: BackPattern } = { back: 'bordo', pattern: 'lake' };
 
 // ---------------------------------------------------------------- Stakes (after a first run is won)
 /** What a Stake changes. A Stake keeps every change of the Stakes below it. */

@@ -1,5 +1,5 @@
 import { addStrings, t } from '../../core/i18n';
-import { BOSS_EDGE, ECONOMY, FOCUS, SPECIALTY_CARDS, STAKES, stakeMods, WORLD_COUNT, WORLDS, type Specialty, type StakeMods, type WorldDef } from './progression';
+import { BOSS_EDGE, DECKS, ECONOMY, FOCUS, SPECIALTY_CARDS, STAKES, stakeMods, WORLD_COUNT, WORLDS, type DeckDef, type DeckId, type Specialty, type StakeMods, type WorldDef } from './progression';
 import { dealWeight, RARITIES, rarityOf, RIVAL_CARDS, TRUMPS, type Category, type Rarity, type TrumpId } from './rules';
 
 /**
@@ -109,6 +109,8 @@ export interface RunState {
   layout?: number;
   /** The Stake the run is played at (1 Bronze … 8 Joker's). */
   stake?: number;
+  /** The deck the run is played with (chosen before it starts). */
+  deck?: DeckId;
   /** The Joker is beaten: the run is won. */
   done?: boolean;
   /** The last world whose opening the map has shown. */
@@ -137,6 +139,11 @@ export const stageIndex = (world: number, stage: number) => (world - 1) * STAGES
 
 /** A world's settings (worlds past the last count as the last). */
 export const worldDef = (w: number): WorldDef => WORLDS[Math.min(Math.max(1, w), WORLD_COUNT) - 1];
+/** A run's deck (older saves: the Vault Deck, whose bankroll carries over as theirs did). */
+export const deckDef = (s: RunState): DeckDef => DECKS.find((d) => d.id === s.deck) ?? DECKS[0];
+/** The most Trick Cards you hold in this run. */
+export const handCap = (s: RunState) => deckDef(s).playerMax;
+
 /** A run's Stake changes. */
 export const runMods = (s: RunState): StakeMods => stakeMods(s.stake ?? 1);
 /** A world's base bet at a Stake. */
@@ -192,7 +199,7 @@ export function rivalPool(world: number, stake = 1): TrumpId[] {
 /** The cards a specialty leans to (Combinations and Every Specialty lean to none: everything goes). */
 export const focusCards = (sp: Specialty): TrumpId[] => (sp === 'all' || sp === 'combos' ? [] : SPECIALTY_CARDS[sp]);
 
-export function newRun(stake = 1): RunState {
+export function newRun(stake = 1, deck: DeckId = 'vault'): RunState {
   const b = loadBest();
   const s: RunState = {
     world: 1,
@@ -208,6 +215,7 @@ export function newRun(stake = 1): RunState {
     prevBest: b ? stageIndex(b.world, b.stage) : -1,
     layout: LAYOUT,
     stake,
+    deck,
   };
   enterStage(s);
   return s;
@@ -237,6 +245,8 @@ export function enterStage(s: RunState) {
   }
   s.start = tableBankroll(s.world, s.stage, s.stake);
   s.rival = s.start;
+  // every table starts you level with the rival, unless the deck carries your bankroll over
+  if (!deckDef(s).carryBankroll) s.player = Math.round(s.start * stakeMods(s.stake ?? 1).startScale);
   s.rounds = 0;
   s.rivalTricks = [];
 }
@@ -420,6 +430,7 @@ export function loadRun(): RunState | null {
       // saved before the ten halls: the run goes on at Bronze, your chips kept (at least the
       // starting bankroll), and the table it was on starts again with its rival's new bankroll
       s.stake = 1;
+      s.deck = 'vault';
       s.layout = LAYOUT;
       s.world = Math.min(s.world, WORLD_COUNT);
       s.stage = Math.min(s.stage, BOSS);
@@ -495,6 +506,17 @@ addStrings(
     'run.newStake': 'New: {name} unlocked',
     'run.chipsLeft': 'Chips left: {n}',
     'run.chooseStake': 'CHOOSE YOUR STAKES',
+    'run.chooseDeck': 'CHOOSE YOUR DECK',
+    'run.deckSub': 'Every deck plays the run its own way. Its back is the one the cards wear at your tables.',
+    'run.stakes': 'Stakes',
+    'deck.vault': 'Vault Deck',
+    'deck.vault.d': 'Your bankroll carries over from table to table, starting at 5,000. (With the other decks every table starts you with as many chips as the rival.)',
+    'deck.tight': 'Tight Deck',
+    'deck.tight.d': 'You hold three Trick Cards at most, not five.',
+    'deck.rival': "Rival's Deck",
+    'deck.rival.d': 'The rivals hold up to ten Trick Cards: double the usual.',
+    'deck.roulette': 'Roulette Deck',
+    'deck.roulette.d': 'The Lucky Roulette spins at every table, every round.',
     'run.chooseSub': 'Win a run to open the next Stake. Each keeps everything of the Stakes below it.',
     'run.start': 'START RUN',
     'run.worldBoss': 'Royal Table: {boss}',
@@ -624,6 +646,17 @@ addStrings(
     'run.newStake': 'Novo: {name} desbloqueado',
     'run.chipsLeft': 'Fichas restantes: {n}',
     'run.chooseStake': 'ESCOLHA SEUS STAKES',
+    'run.chooseDeck': 'ESCOLHA SEU BARALHO',
+    'run.deckSub': 'Cada baralho muda a jornada do seu jeito. O verso dele é o das cartas nas suas mesas.',
+    'run.stakes': 'Stakes',
+    'deck.vault': 'Baralho do Cofre',
+    'deck.vault.d': 'Seu banco passa de mesa em mesa, começando com 5.000. (Com os outros baralhos, cada mesa começa com você tendo as mesmas fichas do rival.)',
+    'deck.tight': 'Baralho Apertado',
+    'deck.tight.d': 'Você segura no máximo três Trick Cards, não cinco.',
+    'deck.rival': 'Baralho do Rival',
+    'deck.rival.d': 'Os rivais seguram até dez Trick Cards: o dobro do normal.',
+    'deck.roulette': 'Baralho da Roleta',
+    'deck.roulette.d': 'A Lucky Roulette gira em toda mesa, a cada rodada.',
     'run.chooseSub': 'Vença uma jornada para abrir o próximo Stake. Cada um mantém tudo dos Stakes abaixo dele.',
     'run.start': 'COMEÇAR',
     'run.worldBoss': 'Royal Table: {boss}',

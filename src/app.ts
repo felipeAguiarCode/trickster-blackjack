@@ -5,11 +5,10 @@ import { Wallet } from './core/wallet';
 import { setFavicon } from './ui/favicon';
 import { RunView } from './games/trump21/runView';
 import { progress as tracker } from './games/trump21/progress';
-import { advance, decided, isBoss, loadRun, loadStakes, newRun, recordBest, rewardChoices, runMods, saveRun, stageIndex, tableMaxRarity, winStake, type RunState } from './games/trump21/run';
-import { WORLD_COUNT } from './games/trump21/progression';
-import { MAX_TRUMPS } from './games/trump21/rules';
+import { advance, decided, deckDef, handCap, isBoss, loadRun, loadStakes, newRun, recordBest, rewardChoices, runMods, saveRun, stageIndex, tableMaxRarity, winStake, type RunState } from './games/trump21/run';
+import { DEFAULT_BACK, WORLD_COUNT, type DeckId } from './games/trump21/progression';
 import { AchievementToast, openAchievements, openMuseum } from './ui/collection';
-import { showDuelResult, showReward, showRunMap, showRunOver, showRunWon, showStakePicker } from './ui/runScreens';
+import { showDuelResult, showReward, showRunMap, showRunOver, showRunSetup, showRunWon } from './ui/runScreens';
 import { GAMES } from './games/registry';
 import type { GameCtx, GameView } from './games/types';
 import { loadCourtArt } from './table/cardFaces';
@@ -49,7 +48,7 @@ export class App {
   current: GameView | null = null;
   private switching = false;
   private opening = false;
-  private backKey = `${this.settings.back}/${this.settings.backPattern}`;
+  private backKey = `${DEFAULT_BACK.back}/${DEFAULT_BACK.pattern}`;
   private lang = '';
 
   async boot(progress: (f: number, msg: string) => void) {
@@ -73,7 +72,7 @@ export class App {
 
     progress(0.4, t('load.chips'));
     this.stage = new Stage(this.frame);
-    this.cards = new CardFactory(this.stage.table, this.stage.renderer, this.settings.back, this.settings.backPattern);
+    this.cards = new CardFactory(this.stage.table, this.stage.renderer, DEFAULT_BACK.back, DEFAULT_BACK.pattern);
     this.table = new Table(this.stage, feltImg, () => this.cards.backTexture);
     this.chips = new ChipSet();
     this.fx = new Fx(this.stage.table);
@@ -164,12 +163,15 @@ export class App {
     this.sfx.setVolume(s.volume, s.muted);
     if (gsap.globalTimeline.timeScale() !== SPEED_SCALE[s.speed]) gsap.globalTimeline.timeScale(SPEED_SCALE[s.speed]);
     this.stage.setQuality(s.quality);
-    const backKey = `${s.back}/${s.backPattern}`;
-    if (backKey !== this.backKey) {
-      this.backKey = backKey;
-      this.cards.setBack(s.back, s.backPattern);
-      this.table.refreshBack(this.cards.backTexture);
-    }
+  }
+
+  /** The cards' back: a run's deck's, or the default one outside a run. */
+  private useBack(back = DEFAULT_BACK.back, pattern = DEFAULT_BACK.pattern) {
+    const key = `${back}/${pattern}`;
+    if (key === this.backKey) return;
+    this.backKey = key;
+    this.cards.setBack(back, pattern);
+    this.table.refreshBack(this.cards.backTexture);
   }
 
   private openSettings() {
@@ -202,10 +204,10 @@ export class App {
 
   // ---------------------------------------------------------------- Trickster Run
   /**
-   * Leaves whatever is open and shows the run's world map. With no run on, a new one starts: at
-   * Bronze, or at the Stake picked (the Stakes picker comes first once a Stake above Bronze is open).
+   * Leaves whatever is open and shows the run's world map. With no run on, a new one starts with
+   * the deck (and Stake) picked first.
    */
-  async openRunMap(stake?: number) {
+  async openRunMap(setup?: { deck: DeckId; stake: number }) {
     if (this.switching) return;
     this.switching = true;
     if (this.current) {
@@ -224,12 +226,11 @@ export class App {
     const done = run && decided(run);
     if (run && done) return this.afterStage(run, done === 'won');
     if (!run) {
-      const st = loadStakes();
-      if (stake === undefined && st.unlocked > 1) {
-        showStakePicker(this.hud.root, st, this.sfx, { pick: (tier) => void this.openRunMap(tier), back: () => void this.showLobby() });
+      if (!setup) {
+        showRunSetup(this.hud.root, loadStakes(), this.sfx, { start: (deck, stake) => void this.openRunMap({ deck, stake }), back: () => void this.showLobby() });
         return;
       }
-      run = newRun(stake ?? 1);
+      run = newRun(setup.stake, setup.deck);
       saveRun(run);
       recordBest(run.world, run.stage);
       tracker.runStarted();
@@ -287,7 +288,7 @@ export class App {
       const cap = tableMaxRarity(run.world);
       showReward(this.hud.root, run, title, rewardChoices(boss, m.rewardChoices, cap), this.sfx, (id) => {
         // the card picked joins the Trick Cards you carry (five at most)
-        if (id && run.tricks.length < MAX_TRUMPS) run.tricks.push(id);
+        if (id && run.tricks.length < handCap(run)) run.tricks.push(id);
         saveRun(run);
         void this.openRunMap();
       });
@@ -312,6 +313,10 @@ export class App {
     this.frame.classList.remove('in-lobby');
     this.current = g;
     g.preset?.(id);
+    // a run's tables wear its deck's back
+    const run = id === 'run' ? loadRun() : null;
+    if (run) this.useBack(deckDef(run).back, deckDef(run).pattern);
+    else this.useBack();
     await g.enter();
     this.switching = false;
   }

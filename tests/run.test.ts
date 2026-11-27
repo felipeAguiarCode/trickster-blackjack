@@ -23,6 +23,7 @@ import {
   rivalAI,
   rivalMaxRarity,
   rivalOf,
+  handCap,
   playerPool,
   rivalPool,
   RUN_LENGTH,
@@ -33,7 +34,7 @@ import {
   tableName,
   winStake,
 } from '../src/games/trump21/run';
-import { STAKES, stakeMods, WORLDS } from '../src/games/trump21/progression';
+import { DECKS, STAKES, stakeMods, WORLDS } from '../src/games/trump21/progression';
 
 const spot = (player: number[], dealer: number[], trumps: { player?: TrumpId[]; dealer?: TrumpId[] } = {}, seed = 1) => {
   const d = new Duel(seededRng(seed));
@@ -183,6 +184,36 @@ describe('the new boss conditions', () => {
     // over many runs every condition turns up
     const seen = new Set(Array.from({ length: 400 }, () => pickBossRule([], 'blind')));
     expect(seen.size).toBe(BOSS_RULES.length - 1);
+  });
+});
+
+describe('the decks', () => {
+  it('four decks: only the Vault carries the bankroll; the others start every table level with the rival', () => {
+    expect(DECKS.map((d) => d.id)).toEqual(['vault', 'tight', 'rival', 'roulette']);
+    const v = newRun(1, 'vault');
+    expect([v.player, v.rival]).toEqual([5000, 250]);
+    v.player = 5600;
+    advance(v);
+    expect([v.player, v.rival]).toEqual([5600, 350]);
+    for (const id of ['tight', 'rival', 'roulette'] as const) {
+      const r = newRun(1, id);
+      expect([r.player, r.rival]).toEqual([250, 250]);
+      r.player = 900;
+      advance(r);
+      expect([r.player, r.rival]).toEqual([350, 350]);
+    }
+    expect(handCap(newRun(1, 'tight'))).toBe(3);
+    expect(DECKS.find((d) => d.id === 'rival')!.rivalMax).toBe(10);
+    expect(DECKS.find((d) => d.id === 'roulette')!.roulette).toBe(true);
+  });
+
+  it('each side keeps to its own hand limit', () => {
+    const d = new Duel(seededRng(3));
+    d.maxTricks = 3;
+    d.rivalMaxTricks = 10;
+    for (let k = 0; k < 12; k++) d.start();
+    expect(d.trumps.player).toHaveLength(3);
+    expect(d.trumps.dealer).toHaveLength(10);
   });
 });
 

@@ -3590,12 +3590,12 @@
   padding: calc(2 * var(--u)) 0 max(calc(5 * var(--u)), env(safe-area-inset-bottom));
 }
 
-.sp-go {
+.rs-start {
   width: calc(56 * var(--u));
   height: calc(14 * var(--u));
 }
 
-.sp-go .txt {
+.rs-start .txt {
   font: italic 800 calc(7 * var(--u)) / 1 'Barlow Condensed';
   letter-spacing: 0.08em;
 }
@@ -3651,7 +3651,7 @@
   white-space: nowrap;
 }
 
-.sp-foot .vbtn.sp-go {
+.sp-foot .vbtn.rs-start {
   width: calc(56 * var(--u));
   height: calc(14 * var(--u));
 }
@@ -3714,4 +3714,120 @@
   transform: rotate(45deg);
   background: var(--rar);
   vertical-align: middle;
+}
+
+/* ---------------- the deck picker before a run */
+.dk-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: calc(2.6 * var(--u));
+  perspective: calc(120 * var(--u));
+}
+
+.dk-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(1 * var(--u));
+  padding: calc(2.2 * var(--u)) calc(1.6 * var(--u));
+  border-radius: calc(3 * var(--u));
+  background: linear-gradient(160deg, rgba(30, 26, 46, 0.92), rgba(12, 10, 20, 0.92));
+  border: calc(0.4 * var(--u)) solid rgba(214, 180, 106, 0.3);
+  text-align: center;
+  transition:
+    transform 0.15s,
+    border-color 0.2s,
+    box-shadow 0.2s;
+}
+
+.dk-card img {
+  width: calc(16 * var(--u));
+  border-radius: calc(1.4 * var(--u));
+  border: calc(0.35 * var(--u)) solid #f3e7c6;
+  box-shadow: 0 calc(1 * var(--u)) calc(2 * var(--u)) rgba(0, 0, 0, 0.55);
+  transform: rotate(-4deg);
+}
+
+.dk-card b {
+  margin-top: calc(0.6 * var(--u));
+  font: 800 calc(3.6 * var(--u)) / 1.05 'Cinzel';
+  color: #fff3cf;
+}
+
+.dk-card small {
+  font: 500 calc(2.7 * var(--u)) / 1.2 'Barlow Condensed';
+  color: #c9d0da;
+}
+
+.dk-card.on {
+  border-color: #ffe9a6;
+  box-shadow: 0 0 calc(3 * var(--u)) rgba(255, 215, 120, 0.55);
+  transform: translateY(calc(-0.8 * var(--u)));
+}
+
+.dk-card.on img {
+  transform: rotate(0deg) scale(1.05);
+}
+
+.dk-stakes {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(1.2 * var(--u));
+  margin-top: calc(3 * var(--u));
+  text-align: center;
+}
+
+.dk-stakes small {
+  font: 700 calc(3 * var(--u)) / 1 'Barlow Condensed';
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #e6c27a;
+}
+
+.dk-chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: calc(1.2 * var(--u));
+}
+
+.dk-chip {
+  width: calc(8 * var(--u));
+  height: calc(8 * var(--u));
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff, var(--sc) 55%, color-mix(in srgb, var(--sc) 60%, #000));
+  border: calc(0.4 * var(--u)) solid rgba(255, 243, 207, 0.6);
+  font: 900 calc(2.6 * var(--u)) / 1 'Cinzel';
+  color: #140b02;
+}
+
+.dk-chip.on {
+  border-color: #fff;
+  box-shadow: 0 0 calc(2.4 * var(--u)) var(--sc);
+  transform: scale(1.12);
+}
+
+.dk-chip.locked {
+  background: #1a1d26;
+  border-color: rgba(255, 255, 255, 0.15);
+}
+
+.dk-chip.locked svg {
+  width: 50%;
+  height: 50%;
+  fill: #6b7488;
+}
+
+.dk-stake-name {
+  font: 800 calc(4.2 * var(--u)) / 1 'Cinzel';
+}
+
+.dk-stake-text {
+  font: 500 calc(3 * var(--u)) / 1.2 'Barlow Condensed';
+  font-style: normal;
+  color: #c9d0da;
+  max-width: calc(80 * var(--u));
 }

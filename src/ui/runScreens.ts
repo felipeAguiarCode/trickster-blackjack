@@ -1,17 +1,18 @@
 import gsap from 'gsap';
 import type { Sfx } from '../audio/sfx';
 import { t } from '../core/i18n';
-import { loadSettings } from '../core/settings';
 import { money } from '../core/wallet';
 import { trumpFace } from '../games/trump21/cardArt';
 import { catInfo } from '../games/trump21/categories';
-import { MAX_TRUMPS, TRUMPS, type TrumpId } from '../games/trump21/rules';
-import { STAKES, WORLD_COUNT } from '../games/trump21/progression';
+import { TRUMPS, type TrumpId } from '../games/trump21/rules';
+import { DECKS, STAKES, WORLD_COUNT, type DeckId } from '../games/trump21/progression';
 import {
   baseBet,
   BOSS,
   bossText,
   bossTitle,
+  deckDef,
+  handCap,
   loadBest,
   rivalOf,
   RUN_LENGTH,
@@ -154,14 +155,14 @@ export function showRunMap(host: HTMLElement, run: RunState, sfx: Sfx, on: MapHa
   el.innerHTML =
     `<div class="rm-sky"></div><div class="rm-stars"></div><div class="rm-stars two"></div>` +
     `<div class="rm-head"><button class="sc-back rm-back">${ICONS.chevron}</button>` +
-    `<div class="rm-title"><small>${t('run.title')}${(run.stake ?? 1) > 1 ? ` · <i style="color:${stake.color}">${stake.name}</i>` : ''}</small>` +
+    `<div class="rm-title"><small>${t(`deck.${deckDef(run).id}`)}${(run.stake ?? 1) > 1 ? ` · <i style="color:${stake.color}">${stake.name}</i>` : ''}</small>` +
     `<b class="gold-text">${t('run.world', { n: String(run.world).padStart(2, '0') })}</b><em>${worldName(run.world)}</em>` +
     `<span class="rm-tags"><i class="rm-diff">${t(wd.difficulty)}</i><i>${t(`spec.${wd.specialty}`)}</i>${rarityTag(run.world)}</span><span class="rm-worlds">${worlds}</span></div>` +
     `<div class="rm-prog"><span>${t('run.progress', { i: battle, n: RUN_LENGTH })}</span><i style="--p:${((battle - 1) / RUN_LENGTH) * 100}%"></i>` +
     `<em>${best ? t('run.best', { s: stageLabel(best.world, best.stage) }) : t('run.noBest')}</em></div></div>` +
     `<div class="rm-list">${stages}</div>` +
     // the Trick Cards you carry to the next table (five at most)
-    `<div class="rm-foot"><div class="rm-tricks"><small>${t('run.yourTricks')} <b>${run.tricks.length}/${MAX_TRUMPS}</b></small><div class="rm-hand"></div></div>` +
+    `<div class="rm-foot"><div class="rm-tricks"><small>${t('run.yourTricks')} <b>${run.tricks.length}/${handCap(run)}</b></small><div class="rm-hand"></div></div>` +
     `<button class="vbtn ${boss ? 'red' : 'green'} rm-play"><span class="face"><span class="txt">${t(boss ? 'run.fight' : 'run.play')}</span></span></button><button class="rm-abandon">${t('run.abandon')}</button></div>`;
   const hand = el.querySelector('.rm-hand')!;
   if (run.tricks.length) for (const id of run.tricks) hand.appendChild(card(id));
@@ -279,9 +280,9 @@ function rewardCard(id: TrumpId, back: string) {
  * (the others turn over to show what they were). With a full hand they are only shown.
  */
 export function showReward(host: HTMLElement, run: RunState, title: string, choices: TrumpId[], sfx: Sfx, done: (id: TrumpId | null) => void) {
-  const full = run.tricks.length >= MAX_TRUMPS;
-  const st = loadSettings();
-  const back = cardDataURL('back', 220, st.back, st.backPattern);
+  const full = run.tricks.length >= handCap(run);
+  const dk = deckDef(run);
+  const back = cardDataURL('back', 220, dk.back, dk.pattern);
   const el = h('div', 'screen runreward live');
   el.style.setProperty('--wc', worldColor(run.world));
   el.innerHTML =
@@ -446,40 +447,60 @@ export function showRunWon(host: HTMLElement, run: RunState, opened: boolean, sf
   };
 }
 
-/** The Stakes, before a new run once one above Bronze is open: each locked until the one below it is won. */
-export function showStakePicker(host: HTMLElement, st: StakesState, sfx: Sfx, on: { pick: (tier: number) => void; back: () => void }) {
-  const el = h('div', 'screen stakepick live');
-  let chosen = st.unlocked;
+/**
+ * Before a new run: the deck to play it with (each changes the run its own way, and its back is the
+ * one the cards wear) and, once one above Bronze is open, the Stake.
+ */
+export function showRunSetup(host: HTMLElement, st: StakesState, sfx: Sfx, on: { start: (deck: DeckId, stake: number) => void; back: () => void }) {
+  const el = h('div', 'screen stakepick runsetup live');
+  let deck: DeckId = DECKS[0].id;
+  let stake = st.unlocked;
   el.innerHTML =
-    `<div class="sc-head"><button class="sc-back sp-back">${ICONS.chevron}</button><h2 class="gold-text">${t('run.chooseStake')}</h2></div>` +
-    `<div class="sp-body"><p class="sp-sub">${t('run.chooseSub')}</p><div class="sp-list"></div></div>` +
-    `<div class="sp-foot"><button class="vbtn green sp-go"><span class="face"><span class="txt">${t('run.start')}</span></span></button></div>`;
-  const list = el.querySelector('.sp-list')!;
-  for (const s of STAKES) {
-    const open = s.tier <= st.unlocked;
-    const b = h('button', `sp-row${open ? '' : ' locked'}${s.tier === chosen ? ' on' : ''}`);
-    b.style.setProperty('--sc', s.color);
-    b.innerHTML =
-      `<span class="sp-chip"><i>${s.roman}</i></span><span class="sp-txt"><b>${s.name}</b><small>${t(s.text)}</small></span>` +
-      (st.won.includes(s.tier) ? `<span class="sp-won">${ICONS.check}</span>` : open ? '' : `<span class="sp-lock">${ICONS.lock}</span>`);
+    `<div class="sc-head"><button class="sc-back sp-back">${ICONS.chevron}</button><h2 class="gold-text">${t('run.chooseDeck')}</h2></div>` +
+    `<div class="sp-body"><p class="sp-sub">${t('run.deckSub')}</p><div class="dk-grid"></div>` +
+    (st.unlocked > 1 ? `<div class="dk-stakes"><small>${t('run.stakes')}</small><div class="dk-chips"></div><b class="dk-stake-name"></b><em class="dk-stake-text"></em></div>` : '') +
+    `</div><div class="sp-foot"><button class="vbtn green rs-start"><span class="face"><span class="txt">${t('run.start')}</span></span></button></div>`;
+  const grid = el.querySelector('.dk-grid')!;
+  for (const d of DECKS) {
+    const b = h('button', `dk-card${d.id === deck ? ' on' : ''}`);
+    b.innerHTML = `<img alt="" src="${cardDataURL('back', 160, d.back, d.pattern)}"><b>${t(`deck.${d.id}`)}</b><small>${t(`deck.${d.id}.d`)}</small>`;
     b.onclick = () => {
-      if (!open) {
-        gsap.fromTo(b, { x: -5 }, { x: 0, duration: 0.45, ease: 'elastic.out(3, 0.3)', clearProps: 'transform' });
-        return;
-      }
       sfx.click();
-      chosen = s.tier;
-      list.querySelectorAll('.sp-row').forEach((x) => x.classList.toggle('on', x === b));
+      deck = d.id;
+      grid.querySelectorAll('.dk-card').forEach((x) => x.classList.toggle('on', x === b));
     };
-    list.appendChild(b);
+    grid.appendChild(b);
+  }
+  const chips = el.querySelector('.dk-chips');
+  if (chips) {
+    const show = () => {
+      const s = STAKES[stake - 1];
+      el.querySelector('.dk-stake-name')!.textContent = s.name;
+      el.querySelector<HTMLElement>('.dk-stake-name')!.style.color = s.color;
+      el.querySelector('.dk-stake-text')!.textContent = t(s.text);
+    };
+    for (const s of STAKES) {
+      const open = s.tier <= st.unlocked;
+      const c = h('button', `dk-chip${open ? '' : ' locked'}${s.tier === stake ? ' on' : ''}`, open ? s.roman : ICONS.lock);
+      c.style.setProperty('--sc', s.color);
+      c.onclick = () => {
+        if (!open) return;
+        sfx.click();
+        stake = s.tier;
+        chips.querySelectorAll('.dk-chip').forEach((x) => x.classList.toggle('on', x === c));
+        show();
+      };
+      chips.appendChild(c);
+    }
+    show();
   }
   host.appendChild(el);
-  gsap.from(el.querySelectorAll('.sp-row'), { x: 60, opacity: 0, duration: 0.4, stagger: 0.05, ease: 'power2.out', clearProps: 'transform,opacity' });
+  gsap.from(el.querySelectorAll('.dk-card'), { y: 40, rotationY: 90, opacity: 0, duration: 0.45, stagger: 0.08, ease: 'back.out(1.4)', clearProps: 'transform,opacity' });
   const close = () => gsap.to(el, { opacity: 0, duration: 0.25, onComplete: () => el.remove() });
-  el.querySelector<HTMLButtonElement>('.sp-go')!.onclick = () => {
+  el.querySelector<HTMLButtonElement>('.rs-start')!.onclick = () => {
     sfx.click();
     close();
-    on.pick(chosen);
+    on.start(deck, stake);
   };
   el.querySelector<HTMLButtonElement>('.sp-back')!.onclick = () => {
     sfx.click();

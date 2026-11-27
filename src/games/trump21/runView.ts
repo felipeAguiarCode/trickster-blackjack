@@ -8,6 +8,8 @@ import { BONUS_ON_HIT, MAX_TRUMPS, ROULETTE_TRICKS, type DuelEvent, type Side } 
 import {
   baseBet,
   BOSS,
+  deckDef,
+  handCap,
   bossRule,
   focusCards,
   rivalAI,
@@ -139,7 +141,10 @@ export class RunView extends Trump21View {
     }
     // the felt matches the table's banner on the map: the First Table green, the Second Table blue, the Royal Table red
     this.felt = this.mode === 'run' && run.stage === BOSS ? 'boss' : this.mode === 'run' && run.stage === 1 ? 'second' : 'trump21';
-    d.maxTricks = rule === 'shortHands' ? SHORT_HANDS : MAX_TRUMPS;
+    // each side's hand limit: the deck's (Tight: three for you; Rival's: ten for him), Short Hands' three
+    const deck = this.mode === 'run' ? deckDef(run) : null;
+    d.maxTricks = Math.min(deck?.playerMax ?? MAX_TRUMPS, rule === 'shortHands' ? SHORT_HANDS : 99);
+    d.rivalMaxTricks = Math.min(deck?.rivalMax ?? MAX_TRUMPS, rule === 'shortHands' ? SHORT_HANDS : 99);
     d.sealed = rule === 'sealed';
     d.baseTarget = rule === 'lowLine' ? 17 : 21;
     d.tiesToDealer = rule === 'tiesToRival';
@@ -150,10 +155,10 @@ export class RunView extends Trump21View {
     this.coverDraws = rule === 'darkDraw';
     this.cover = { own: rule === 'blind', rival: rule === 'blind' || rule === 'hiddenRival' };
     this.moveLimit = rule === 'fewMoves' ? FEW_MOVES : 0;
-    if (rule === 'shortHands' && run.tricks.length > SHORT_HANDS) {
-      // the extra cards wait outside the fight and come back after it
-      run.stash = run.tricks.slice(SHORT_HANDS);
-      run.tricks = run.tricks.slice(0, SHORT_HANDS);
+    if (run.tricks.length > d.maxTricks) {
+      // the cards over the limit (Short Hands) wait outside the fight and come back after it
+      run.stash = [...run.tricks.slice(d.maxTricks), ...run.stash];
+      run.tricks = run.tricks.slice(0, d.maxTricks);
     }
     d.trumps.player = [...run.tricks];
     d.trumps.dealer = [...run.rivalTricks];
@@ -164,7 +169,8 @@ export class RunView extends Trump21View {
    * decides whose it is; the table then plays it for that side.
    */
   protected async afterDeal() {
-    if (!this.run || bossRule(this.run) !== 'luckyRoulette') return;
+    // a Royal Table's Lucky Roulette, or the Roulette Deck's at every table
+    if (!this.run || (bossRule(this.run) !== 'luckyRoulette' && !(this.mode === 'run' && deckDef(this.run).roulette))) return;
     const d = this.duel;
     const pool = ROULETTE_TRICKS.filter((id) => d.rouletteCan(id));
     if (!pool.length) return;
@@ -318,7 +324,7 @@ export class RunView extends Trump21View {
       await this.g.hud.banner(t('free.win'), this.foe, 'win', 1800);
     } else if (won) {
       // your Trick Cards not played go on to the next table (five at most); a Short Hands boss's set-aside ones come back
-      run.tricks = [...run.tricks, ...run.stash].slice(0, MAX_TRUMPS);
+      run.tricks = [...run.tricks, ...run.stash].slice(0, handCap(run));
       run.stash = [];
       saveRun(run);
       progress.stageCleared(isBoss(run), run.rounds, run.stage === BOSS ? run.world + 1 : run.world);
