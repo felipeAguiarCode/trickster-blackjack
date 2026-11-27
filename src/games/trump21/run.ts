@@ -2,7 +2,8 @@ import { addStrings, t } from '../../core/i18n';
 import { dealWeight, RARITIES, TRUMPS, type Category, type Rarity, type TrumpId } from './rules';
 
 /**
- * Trickster Run: a roguelite climb. Every world has three stages and a boss (stage index 0–2, 3).
+ * Trickster Run: a roguelite climb. Every world is three battles: two stages and a boss on the
+ * third (stage index 0, 1; 2 the boss): 1-1, 1-2, 1-BOSS, 2-1, 2-2, 2-BOSS…
  * A stage is a duel of chip stacks: both sides start with 3,000–5,000 chips (a boss, 10,000) and
  * the stage is over when one side can't bet any more (under 5 chips): take the rival's stack and
  * you go on, lose yours and the run is over, back to World 1. The Trick Cards in your hand go with
@@ -13,8 +14,14 @@ import { dealWeight, RARITIES, TRUMPS, type Category, type Rarity, type TrumpId 
 const KEY = 'tbj.run.v1';
 const BEST_KEY = 'tbj.runbest.v1';
 
-export const STAGES_PER_WORLD = 4;
-export const BOSS = 3;
+export const STAGES_PER_WORLD = 3;
+export const BOSS = 2;
+/**
+ * The world's layout in saves: 3 battles (two stages and a boss). Saves from before it (three
+ * stages and a boss) are moved over when loaded: the stages cleared stay cleared, so a run two
+ * stages in goes on to the boss.
+ */
+const LAYOUT = 3;
 /** Under this a stack can't bet any more. */
 export const MIN_BET = 5;
 
@@ -69,7 +76,7 @@ export const SHORT_HANDS = 3;
 
 export interface RunState {
   world: number;
-  /** 0, 1, 2: the stages; 3: the boss. */
+  /** 0, 1: the stages; 2: the boss. */
   stage: number;
   /** The stacks of the stage being played. */
   player: number;
@@ -91,8 +98,10 @@ export interface RunState {
   foe?: string;
   /** Pure Deck bosses: the rarity or category each world's boss keeps the Trick Cards to. */
   pure?: Record<number, PureFilter>;
-  /** The three stage rivals of each world, drawn when the world is entered. */
+  /** The stage rivals of each world, drawn when the world is entered. */
   rivals?: Record<number, string[]>;
+  /** The world layout the run was saved with (see LAYOUT). */
+  layout?: number;
 }
 
 /** What a Pure Deck keeps to: a rarity, or a category the rival can play too. */
@@ -105,6 +114,7 @@ const isRarity = (f: PureFilter): f is Rarity => (RARITIES as string[]).includes
 export interface Best {
   world: number;
   stage: number;
+  layout?: number;
 }
 
 const rand = (n: number) => Math.floor(Math.random() * n);
@@ -119,7 +129,7 @@ export const aggression = (world: number, stage: number) => Math.min(0.95, 0.5 +
 
 export function newRun(): RunState {
   const b = loadBest();
-  const s: RunState = { world: 1, stage: 0, player: 0, rival: 0, start: 0, rounds: 0, tricks: [], stash: [], rivalTricks: [], bosses: {}, prevBest: b ? stageIndex(b.world, b.stage) : -1 };
+  const s: RunState = { world: 1, stage: 0, player: 0, rival: 0, start: 0, rounds: 0, tricks: [], stash: [], rivalTricks: [], bosses: {}, prevBest: b ? stageIndex(b.world, b.stage) : -1, layout: LAYOUT };
   enterStage(s);
   return s;
 }
@@ -135,7 +145,7 @@ export function enterStage(s: RunState) {
     // Pure Deck: which rarity or category, drawn too
     if (rule === 'pureDeck') s.pure = { ...s.pure, [s.world]: PURE_FILTERS[rand(PURE_FILTERS.length)] };
   }
-  // the world's three stage rivals, different every run
+  // the world's stage rivals, different every run
   if (!s.rivals?.[s.world]) {
     const pool = [...RIVALS];
     const three: string[] = [];
@@ -246,7 +256,19 @@ export const worldName = (w: number) => (w <= 8 ? t(`run.world${w}`) : t('run.wo
 export function loadRun(): RunState | null {
   try {
     const raw = localStorage.getItem(KEY);
-    return raw ? (JSON.parse(raw) as RunState) : null;
+    if (!raw) return null;
+    const s = JSON.parse(raw) as RunState;
+    if (s.layout !== LAYOUT) {
+      // saved with three stages and a boss: two stages cleared (or the boss reached) means the boss now
+      const was = s.stage;
+      s.stage = Math.min(s.stage, BOSS);
+      s.layout = LAYOUT;
+      if (s.stage === BOSS && was !== 3) enterStage(s);
+      const b = loadBest();
+      s.prevBest = b ? stageIndex(b.world, b.stage) : -1;
+      saveRun(s);
+    }
+    return s;
   } catch {
     return null;
   }
@@ -264,7 +286,11 @@ export function saveRun(s: RunState | null) {
 export function loadBest(): Best | null {
   try {
     const raw = localStorage.getItem(BEST_KEY);
-    return raw ? (JSON.parse(raw) as Best) : null;
+    if (!raw) return null;
+    const b = JSON.parse(raw) as Best;
+    // a record from the three-stages-and-a-boss days: the third battle or further is the boss now
+    if (b.layout !== LAYOUT) b.stage = Math.min(b.stage, BOSS);
+    return b;
   } catch {
     return null;
   }
@@ -275,7 +301,7 @@ export function recordBest(world: number, stage: number): boolean {
   const b = loadBest();
   if (b && stageIndex(b.world, b.stage) >= stageIndex(world, stage)) return false;
   try {
-    localStorage.setItem(BEST_KEY, JSON.stringify({ world, stage }));
+    localStorage.setItem(BEST_KEY, JSON.stringify({ world, stage, layout: LAYOUT }));
   } catch {
     /* ignore */
   }
@@ -285,7 +311,7 @@ export function recordBest(world: number, stage: number): boolean {
 addStrings(
   {
     'run.title': 'TRICKSTER RUN',
-    'run.tag': 'Roguelite: three stages and a boss per world',
+    'run.tag': 'Roguelite: two battles and a boss in every world',
     'run.boss': 'BOSS',
     'run.world': 'WORLD {n}',
     'run.world1': 'The Velvet Room',
@@ -372,7 +398,7 @@ addStrings(
   },
   {
     'run.title': 'JORNADA TRICKSTER',
-    'run.tag': 'Roguelite: três fases e um chefe por mundo',
+    'run.tag': 'Roguelite: duas batalhas e um chefe em cada mundo',
     'run.boss': 'CHEFE',
     'run.world': 'MUNDO {n}',
     'run.world1': 'O Salão de Veludo',

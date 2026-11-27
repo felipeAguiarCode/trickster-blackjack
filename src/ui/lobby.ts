@@ -150,7 +150,7 @@ export class Lobby {
 
 addStrings(
   {
-    'lb.runSub': 'Three stages and a boss per world',
+    'lb.runSub': 'Two battles and a boss in every world',
     'lb.runAt': 'World {w} · Stage {s}',
     'lb.noRun': 'A new run, from World 1',
     'lb.continue': 'CONTINUE',
@@ -166,7 +166,7 @@ addStrings(
     'nav.ach': 'Trophies',
   },
   {
-    'lb.runSub': 'Três fases e um chefe por mundo',
+    'lb.runSub': 'Duas batalhas e um chefe em cada mundo',
     'lb.runAt': 'Mundo {w} · Fase {s}',
     'lb.noRun': 'Nova jornada, do Mundo 1',
     'lb.continue': 'CONTINUAR',

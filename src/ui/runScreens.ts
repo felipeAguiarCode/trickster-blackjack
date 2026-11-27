@@ -12,7 +12,7 @@ import { ICONS } from './icons';
 import { artCard } from './lobby';
 
 /**
- * The run's pages: the world map (the world's four stages as banners, the next one to play lit up), the reward after a
+ * The run's pages: the world map (the world's three battles as banners, the boss third, the next one lit up), the reward after a
  * stage (one Trick Card out of three) and the end of a run (the stage reached, the record).
  */
 
@@ -45,7 +45,7 @@ function avatar(nameStr: string, boss: boolean) {
   return `<span class="rm-avatar${boss ? ' boss' : ''}" style="--hue:${hue}">${boss ? ICONS.crown : `<b>${ini}</b>`}</span>`;
 }
 
-/** The Trump 21 cards fanned behind each stage's rival, and the felt the stage's banner is cut from. */
+/** The Trump 21 cards fanned behind each stage's rival, and the felt the stage's banner is cut from (the last: the boss's). */
 const STAGE_ART = [
   ['n4', 'n7'],
   ['n9', 'n2'],
@@ -87,11 +87,13 @@ function stageBanner(run: RunState, i: number) {
     pills = `<span class="rs-pill chips">${ICONS.chip}${stack}</span>`;
     pills += state === 'now' ? `<span class="rs-pill go">${t(boss ? 'run.fight' : 'run.play')}${ICONS.play}</span>` : `<span class="rs-pill lock">${ICONS.lock}</span>`;
   }
-  const [f1, f2] = STAGE_FELT[i];
+  // the boss always wears the last look: red felt, the 10 and the 11
+  const look = boss ? STAGE_ART.length - 1 : i;
+  const [f1, f2] = STAGE_FELT[look];
   return (
     `<button class="rm-stage ${state}${boss ? ' boss' : ''}" data-i="${i}" style="--s1:${f1};--s2:${f2}">` +
     `<span class="rs-bg"><span class="rs-mark">${label}</span></span>` +
-    `<span class="rs-art">${boss ? '<span class="rs-flame"></span>' : ''}${STAGE_ART[i].map((c) => `<img alt="" src="${artUrl(c)}">`).join('')}${avatar(rival, boss)}</span>` +
+    `<span class="rs-art">${boss ? '<span class="rs-flame"></span>' : ''}${STAGE_ART[look].map((c) => `<img alt="" src="${artUrl(c)}">`).join('')}${avatar(rival, boss)}</span>` +
     (state === 'done' ? `<span class="rs-stamp">${t('run.cleared')}</span>` : '') +
     `<span class="rs-text"><b class="rs-title">${rival}</b><small class="rs-sub">${sub}</small><em class="rs-info">${info}</em></span>` +
     `<span class="rs-pills">${pills}</span></button>`
