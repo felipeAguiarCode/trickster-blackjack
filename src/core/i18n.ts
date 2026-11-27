@@ -8,12 +8,12 @@ const EN = {
   'load.chips': 'POLISHING THE CHIPS',
   'load.sound': 'TUNING THE SOUND',
   'load.ready': 'GOOD LUCK',
-  'load.error': 'Could not open the casino. Please reload the page.',
+  'load.error': 'Could not open the game. Please reload the page.',
 
   'splash.made': 'MADE WITH',
   'splash.notice.title': 'PLAY CHIPS ONLY',
   'splash.notice.body':
-    'Villa Lago Casino is a free social game played with <b>fictional chips</b>. There is no real money, no real-money gambling and nothing to buy. Chips have no cash value.',
+    'Trickster Blackjack is a free social game played with <b>fictional chips</b>. There is no real money, no real-money gambling and nothing to buy. Chips have no cash value.',
   'splash.notice.small': 'For entertainment only · 18+ · Play responsibly',
 
   'lobby.foot': 'Play chips only · no real money<br>Play responsibly',
@@ -91,70 +91,8 @@ const EN = {
     '<p>Pick a table in the lobby. Tap the chips to bet and use the big buttons to play. The gear opens the settings and <b>+</b> gives free chips when your balance runs low.</p><p>All chips are fictional.</p>',
   'credits.title': 'CREDITS',
 
-  // blackjack
-  'bj.print1': 'BLACKJACK PAYS 3 TO 2',
-  'bj.print2': 'Dealer must stand on all 17s',
-  'bj.print3': 'INSURANCE PAYS 2 TO 1',
-  'bj.tagline': 'Pays 3 to 2',
-  'bj.insurance': 'INSURANCE?',
-  'bj.insuranceText': 'The dealer shows an Ace. Take insurance for {n}? It pays 2 to 1 if the dealer has blackjack.',
-  'bj.evenMoney': 'EVEN MONEY?',
-  'bj.evenMoneyText': 'The dealer shows an Ace. Take a guaranteed 1 to 1 payout for your blackjack?',
-  'bj.noBJ': 'Dealer does not have blackjack',
-  'bj.strategy': 'Basic strategy: {move}',
-  'bj.insPaid': 'INSURANCE PAID',
-  'bj.insPaidSub': 'Bet protected',
-  'bj.rules': `
-    <p>Get closer to 21 than the dealer without going over. Face cards count 10 and Aces count 1 or 11.</p>
-    <h4>Table</h4>
-    <p>6 decks · Blackjack pays <b>3 to 2</b> · Dealer stands on all 17s (including soft 17) · Dealer peeks for blackjack with an Ace or ten up.</p>
-    <h4>Moves</h4>
-    <p><b>Hit</b>: take a card. <b>Stand</b>: keep your hand. <b>Double</b>: double the bet and take exactly one more card (any first two cards, also after splitting). <b>Split</b>: split a pair into two hands (up to 4 hands; split Aces get one card each).</p>
-    <h4>Insurance</h4>
-    <p>When the dealer shows an Ace you may insure for half your bet; it pays 2 to 1 if the dealer has blackjack. With a blackjack it becomes <b>even money</b> (a guaranteed 1 to 1).</p>
-    <h4>Hint</h4>
-    <p>The light bulb shows the basic-strategy play for these rules.</p>`,
-
-  'game.threecard.tag': '6 modes · Pair Plus · Lucky 6',
-  'game.videopoker.tag': 'Jacks or Better 9/6',
-  'game.baccarat.tag': 'Punto Banco',
-  'game.caribbean.tag': 'Stud · Jackpot',
-  'game.uth.tag': "Hold'em · up to 4×",
-  'game.letitride.tag': 'Pull back · 1000:1',
-  'game.war.tag': 'High card wins',
-  'game.reddog.tag': 'In between · 11:1',
-  'game.paigow.tag': 'Split 7 cards · 5 + 2',
   'game.trump21.tag': 'Duel to 21 with trump cards',
-  'game.fourcard.tag': 'Best 4 cards · Aces Up',
-  'game.holdem3.tag': "Hold'em with 3-card hands",
-  'game.doubledraw.tag': 'Two draws · Jokers wild',
-  'game.showdown.tag': 'Build five cards, one turn at a time',
-  'game.abyss.tag': "Heads-up Hold'em · bluffs and skills",
-  'game.dragontiger.tag': 'One card each · higher card wins',
-  'game.manilhadraw.tag': 'Truco duels · Vira and manilhas',
-  'game.manilhaholdem.tag': 'Best three with the manilhas',
-  'game.pifeexpress.tag': 'Two groups of three beat the dealer',
-  'game.videopife.tag': 'Nine cards · up to three groups',
-  'game.canastradraw.tag': 'Longest run wins · 2s are wild',
-  'game.russian.tag': 'Buy a 6th card · Exchange',
-  'game.videobj.tag': 'Up to 5 hands around the dealer',
-  'game.tcpfaceup.tag': 'One dealer card face up',
-  'game.slot3.tag': 'Poker reels · Mini Royal',
-  'game.crazy4.tag': 'Best 4 of 5 · Four Aces 200:1',
-  'game.thb.tag': 'Bet flop, turn and river',
-  'game.hcf.tag': 'Longest flush wins',
 
-  'hand.high': 'High card',
-  'hand.pair': 'Pair',
-  'hand.twoPair': 'Two pair',
-  'hand.trips': 'Three of a kind',
-  'hand.straight': 'Straight',
-  'hand.flush': 'Flush',
-  'hand.fullHouse': 'Full house',
-  'hand.quads': 'Four of a kind',
-  'hand.straightFlush': 'Straight flush',
-  'hand.royal': 'Royal flush',
-  'hand.jacks': 'Jacks or better',
 };
 
 type Key = keyof typeof EN;
@@ -165,11 +103,11 @@ const PT: Partial<Record<Key, string>> = {
   'load.chips': 'POLINDO AS FICHAS',
   'load.sound': 'AFINANDO O SOM',
   'load.ready': 'BOA SORTE',
-  'load.error': 'Não foi possível abrir o cassino. Recarregue a página.',
+  'load.error': 'Não foi possível abrir o jogo. Recarregue a página.',
   'splash.made': 'FEITO COM',
   'splash.notice.title': 'SÓ FICHAS FICTÍCIAS',
   'splash.notice.body':
-    'Villa Lago Casino é um jogo social gratuito jogado com <b>fichas fictícias</b>. Não há dinheiro real, apostas reais nem nada para comprar. As fichas não têm valor em dinheiro.',
+    'Trickster Blackjack é um jogo social gratuito jogado com <b>fichas fictícias</b>. Não há dinheiro real, apostas reais nem nada para comprar. As fichas não têm valor em dinheiro.',
   'splash.notice.small': 'Apenas entretenimento · 18+ · Jogue com moderação',
   'lobby.foot': 'Somente fichas fictícias · sem dinheiro real<br>Jogue com moderação',
   'lobby.soon': 'EM BREVE',
@@ -238,64 +176,7 @@ const PT: Partial<Record<Key, string>> = {
   'rules.general':
     '<p>Escolha uma mesa no lobby. Toque nas fichas para apostar e use os botões grandes para jogar. A engrenagem abre os ajustes e o <b>+</b> recarrega fichas grátis quando o saldo fica baixo.</p><p>Todas as fichas são fictícias.</p>',
   'credits.title': 'CRÉDITOS',
-  'bj.print1': 'BLACKJACK PAGA 3 PARA 2',
-  'bj.print2': 'Dealer para em todos os 17',
-  'bj.print3': 'SEGURO PAGA 2 PARA 1',
-  'bj.tagline': 'Paga 3 para 2',
-  'bj.insurance': 'SEGURO?',
-  'bj.insuranceText': 'O dealer mostra um Ás. Fazer seguro por {n}? Paga 2 para 1 se ele tiver blackjack.',
-  'bj.evenMoney': 'EVEN MONEY?',
-  'bj.evenMoneyText': 'O dealer mostra um Ás. Quer receber 1 para 1 garantido pelo seu blackjack?',
-  'bj.noBJ': 'O dealer não tem blackjack',
-  'bj.strategy': 'Estratégia básica: {move}',
-  'bj.insPaid': 'SEGURO PAGO',
-  'bj.insPaidSub': 'Aposta protegida',
-  'bj.rules': `
-    <p>Chegue mais perto de 21 que o dealer sem passar. Figuras valem 10 e o Ás vale 1 ou 11.</p>
-    <h4>Mesa</h4>
-    <p>6 baralhos · Blackjack paga <b>3 para 2</b> · Dealer para em todos os 17 (inclusive soft 17) · Dealer espia o blackjack com Ás ou 10 aberto.</p>
-    <h4>Jogadas</h4>
-    <p><b>Pedir</b>: mais uma carta. <b>Parar</b>: fica com a mão. <b>Dobrar</b>: dobra a aposta e recebe só mais uma carta (em quaisquer 2 cartas, inclusive depois de dividir). <b>Dividir</b>: separa um par em duas mãos (até 4 mãos; Ases divididos recebem uma carta cada).</p>
-    <h4>Seguro</h4>
-    <p>Quando o dealer mostra um Ás você pode fazer seguro por metade da aposta. Paga 2 para 1 se o dealer tiver blackjack. Com blackjack na mão, vira <b>even money</b> (1 para 1 garantido).</p>
-    <h4>Dica</h4>
-    <p>A lâmpada mostra a jogada da estratégia básica para estas regras.</p>`,
-  'game.uth.tag': "Hold'em · até 4×",
-  'game.letitride.tag': 'Recolha · 1000:1',
-  'game.war.tag': 'A maior carta vence',
-  'game.reddog.tag': 'No meio · 11:1',
-  'game.paigow.tag': 'Divida 7 cartas · 5 + 2',
   'game.trump21.tag': 'Duelo até 21 com trunfos',
-  'game.fourcard.tag': 'Melhores 4 cartas · Aces Up',
-  'game.holdem3.tag': "Hold'em com mãos de 3 cartas",
-  'game.doubledraw.tag': 'Duas trocas · Coringas',
-  'game.showdown.tag': 'Monte cinco cartas, uma por turno',
-  'game.abyss.tag': "Hold'em mano a mano · blefes e habilidades",
-  'game.dragontiger.tag': 'Uma carta cada · a mais alta vence',
-  'game.manilhadraw.tag': 'Duelos de Truco · Vira e manilhas',
-  'game.manilhaholdem.tag': 'Melhor trio com as manilhas',
-  'game.pifeexpress.tag': 'Dois jogos de três contra o dealer',
-  'game.videopife.tag': 'Nove cartas · até três jogos',
-  'game.canastradraw.tag': 'Maior sequência vence · 2 é curinga',
-  'game.russian.tag': 'Compre a 6ª carta · Troque',
-  'game.videobj.tag': 'Até 5 mãos em volta do dealer',
-  'game.tcpfaceup.tag': 'Uma carta do dealer aberta',
-  'game.slot3.tag': 'Rolos de pôquer · Mini Royal',
-  'game.crazy4.tag': 'Melhores 4 de 5 · Quatro Ases 200:1',
-  'game.thb.tag': 'Aposte no flop, turn e river',
-  'game.hcf.tag': 'Vence o maior flush',
-  'game.threecard.tag': '6 modos · Pair Plus · Lucky 6',
-  'hand.high': 'Carta alta',
-  'hand.pair': 'Par',
-  'hand.twoPair': 'Dois pares',
-  'hand.trips': 'Trinca',
-  'hand.straight': 'Sequência',
-  'hand.flush': 'Flush',
-  'hand.fullHouse': 'Full house',
-  'hand.quads': 'Quadra',
-  'hand.straightFlush': 'Straight flush',
-  'hand.royal': 'Royal flush',
-  'hand.jacks': 'Valete ou maior',
 };
 
 let lang: Lang = 'en';

@@ -1,36 +1,10 @@
 import * as THREE from 'three';
 import gsap from 'gsap';
 import { Sfx } from './audio/sfx';
-import { parseCard } from './core/cards';
 import { loadSettings, saveSettings, SPEED_SCALE, type Settings } from './core/settings';
 import { money, REFILL_BELOW, Wallet } from './core/wallet';
-import { BlackjackView } from './games/blackjack/view';
-import { ThreeCardView } from './games/threecard/view';
-import { CaribbeanView } from './games/caribbean/view';
-import { UthView } from './games/uth/view';
-import { BaccaratView } from './games/baccarat/view';
-import { VideoPokerView } from './games/videopoker/view';
-import { WarView } from './games/war/view';
-import { LetItRideView } from './games/letitride/view';
-import { RedDogView } from './games/reddog/view';
-import { PaiGowView } from './games/paigow/view';
-import { FourCardView } from './games/fourcard/view';
-import { Holdem3View } from './games/holdem3/view';
-import { RussianView } from './games/russian/view';
-import { DoubleDrawView } from './games/doubledraw/view';
-import { AbyssView } from './games/abyss/view';
-import { DragonTigerView } from './games/dragontiger/view';
-import { ManilhaDrawView } from './games/brazil/view/manilhaDraw';
-import { ManilhaHoldemView } from './games/brazil/view/manilhaHoldem';
-import { CanastraDrawView, PifeExpressView, VideoPifeView } from './games/brazil/view/drawGames';
-import { setFavicon } from './ui/emblem';
-import { ShowdownView } from './games/showdown/view';
+import { setFavicon } from './ui/favicon';
 import { Trump21View } from './games/trump21/view';
-import { ThbView } from './games/thb/view';
-import { Crazy4View } from './games/crazy4/view';
-import { HcfView } from './games/hcf/view';
-import { Slot3View } from './games/slot3/view';
-import { VideoBlackjackView } from './games/videobj/view';
 import { GAMES } from './games/registry';
 import type { GameCtx, GameView } from './games/types';
 import { collectCards, dealCard, wait } from './table/anim';
@@ -121,35 +95,6 @@ export class App {
       wallet: this.wallet,
       settings: this.settings,
     };
-    this.games.set('blackjack', new BlackjackView(this.ctx));
-    const tcp = new ThreeCardView(this.ctx);
-    this.games.set('threecard', tcp);
-    this.games.set('tcpfaceup', tcp);
-    this.games.set('slot3', new Slot3View(this.ctx));
-    this.games.set('thb', new ThbView(this.ctx));
-    this.games.set('crazy4', new Crazy4View(this.ctx));
-    this.games.set('hcf', new HcfView(this.ctx));
-    this.games.set('videobj', new VideoBlackjackView(this.ctx));
-    this.games.set('videopoker', new VideoPokerView(this.ctx));
-    this.games.set('baccarat', new BaccaratView(this.ctx));
-    this.games.set('caribbean', new CaribbeanView(this.ctx));
-    this.games.set('uth', new UthView(this.ctx));
-    this.games.set('letitride', new LetItRideView(this.ctx));
-    this.games.set('war', new WarView(this.ctx));
-    this.games.set('reddog', new RedDogView(this.ctx));
-    this.games.set('paigow', new PaiGowView(this.ctx));
-    this.games.set('fourcard', new FourCardView(this.ctx));
-    this.games.set('holdem3', new Holdem3View(this.ctx));
-    this.games.set('russian', new RussianView(this.ctx));
-    this.games.set('doubledraw', new DoubleDrawView(this.ctx));
-    this.games.set('showdown', new ShowdownView(this.ctx));
-    this.games.set('abyss', new AbyssView(this.ctx));
-    this.games.set('dragontiger', new DragonTigerView(this.ctx));
-    this.games.set('manilhadraw', new ManilhaDrawView(this.ctx));
-    this.games.set('manilhaholdem', new ManilhaHoldemView(this.ctx));
-    this.games.set('pifeexpress', new PifeExpressView(this.ctx));
-    this.games.set('videopife', new VideoPifeView(this.ctx));
-    this.games.set('canastradraw', new CanastraDrawView(this.ctx));
     this.games.set('trump21', new Trump21View(this.ctx));
 
     this.lobby = new Lobby(
@@ -184,7 +129,7 @@ export class App {
     };
     this.applySettings(this.settings);
     progress(1, t('load.ready'));
-    this.cards.warm([0, 12, 25, 38, 9, 10, 11].map((c) => c));
+    this.cards.warm([103, 107, 111]);
   }
 
   /** Shows the lobby once the splash is gone. */
@@ -207,7 +152,7 @@ export class App {
     if (this.lang && s.lang !== this.lang) {
       // rebuilding every printed felt and panel is simplest with a reload (the splash is skipped)
       try {
-        sessionStorage.setItem('vlc.skipSplash', '1');
+        sessionStorage.setItem('tbj.skipSplash', '1');
       } catch {
         /* ignore */
       }
@@ -234,18 +179,18 @@ export class App {
 
   private openRules() {
     if (this.current) this.hud.modal(t('rules.title', { game: this.current.title.toUpperCase() }), this.current.rules());
-    else this.hud.modal('VILLA LAGO', t('rules.general'));
+    else this.hud.modal('TRICKSTER BLACKJACK', t('rules.general'));
   }
 
-  /** Royal flush fanned on the lobby felt. */
+  /** Three Trump 21 cards that make 21 (3 + 7 + 11), fanned on the title screen felt. */
   private async placeShowcase(animate: boolean) {
     const { stage, table } = this;
     const center = stage.screenToTable(0.5, 0.64);
     const pivot = new THREE.Vector3(0, 0, center.z + 2.2);
-    const codes = ['Th', 'Jh', 'Qh', 'Kh', 'Ah'];
+    const codes = [103, 107, 111];
     for (let i = 0; i < codes.length; i++) {
-      const c = this.cards.create(parseCard(codes[i]));
-      const a = (i - 2) * 0.13;
+      const c = this.cards.create(codes[i]);
+      const a = (i - (codes.length - 1) / 2) * 0.16;
       const pos = new THREE.Vector3(pivot.x + Math.sin(a) * 2.2, REST_Y + i * 0.004, pivot.z - Math.cos(a) * 2.2);
       this.showcase.push(c);
       if (animate) {

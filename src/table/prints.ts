@@ -84,18 +84,6 @@ export function betRing(label = '', sub = ''): HTMLCanvasElement {
   return cv;
 }
 
-/** Blackjack layout: house name, payout line, dealer rule and the insurance band. */
-export function blackjackPrint(line1: string, line2: string, band: string): HTMLCanvasElement {
-  const { cv, g } = makeCanvas(1024, 470);
-  smileText(g, 'VILLA LAGO', 512, 70, 1500, '700 50px "Cinzel", serif', GOLD, 10);
-  smileText(g, line1, 512, 176, 820, '700 64px "Cinzel", serif', INK, 2);
-  smileText(g, line2, 512, 246, 820, 'italic 500 48px "Barlow Condensed", sans-serif', INK_SOFT, 1);
-  smileArc(g, 512, 322, 900, 0.44, GOLD, 4);
-  smileArc(g, 512, 384, 900, 0.44, GOLD, 4);
-  smileText(g, band, 512, 367, 900, '700 36px "Cinzel", serif', GOLD, 6);
-  return cv;
-}
-
 export interface PrintLine {
   text: string;
   y: number;

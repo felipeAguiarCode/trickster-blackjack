@@ -164,7 +164,7 @@ export class Hud {
     tab.setAttribute('aria-label', t('aria.menu'));
     this.scrim = h('div', 'scrim');
     this.drawer = h('nav', 'drawer live');
-    this.drawer.appendChild(h('h3', 'gold-text', 'VILLA LAGO'));
+    this.drawer.appendChild(h('h3', 'gold-text', 'TRICKSTER'));
     const items: [IconName, string, 'lobby' | 'rules' | 'settings' | 'credits'][] = [
       ['home', t('menu.lobby'), 'lobby'],
       ['info', t('menu.rules'), 'rules'],

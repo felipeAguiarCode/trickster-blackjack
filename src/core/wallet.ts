@@ -3,7 +3,7 @@ import { levelBonus, xpForHand, xpForLevel } from './progression';
 
 /** Fictional chips only: no real money, no purchases. Persisted per browser. */
 
-const KEY = 'vlc.wallet.v1';
+const KEY = 'tbj.wallet.v1';
 export const START_BALANCE = 5000;
 export const REFILL_BELOW = 1000;
 

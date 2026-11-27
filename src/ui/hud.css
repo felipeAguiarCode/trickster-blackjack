@@ -1028,7 +1028,7 @@ input[type='range'] {
   align-items: center;
   padding-top: calc(max(calc(3 * var(--u)), env(safe-area-inset-top)) + calc(19 * var(--u)));
   background:
-    linear-gradient(180deg, rgba(3, 7, 15, 0.94) 0%, rgba(3, 7, 15, 0.5) 34%, rgba(3, 7, 15, 0.62) 70%, rgba(3, 7, 15, 0.96) 100%);
+    linear-gradient(180deg, rgba(3, 7, 15, 0.94) 0%, rgba(3, 7, 15, 0.55) 22%, rgba(3, 7, 15, 0.1) 42%, rgba(3, 7, 15, 0.1) 80%, rgba(3, 7, 15, 0.92) 100%);
   transition: opacity 0.45s;
 }
 
@@ -2922,20 +2922,6 @@ input[type='range'] {
       0 0 calc(7 * var(--u)) rgba(255, 210, 100, 0.85),
       inset 0 0 calc(4 * var(--u)) rgba(0, 0, 0, 0.6);
   }
-}
-
-/* ---------------------------------------------------------------- lobby emblem */
-.brandrow {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: calc(2.4 * var(--u));
-}
-
-.brandrow .emblem {
-  width: calc(11 * var(--u));
-  height: calc(11 * var(--u));
-  filter: drop-shadow(0 0 calc(2.4 * var(--u)) rgba(255, 210, 110, 0.35));
 }
 
 /* ---------------------------------------------------------------- Abyss Poker skills */

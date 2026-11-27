@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { drawEmblem } from '../ui/emblem';
 
 /**
  * A sealed playing-card box lying on the felt. Box art is drawn in canvas from the current card
@@ -115,16 +114,16 @@ function frontPaint(back: HTMLCanvasElement | null): Paint {
       fleuron(g, mask, x, y, 22);
     // title bands
     for (const [y, text, size] of [
-      [235, 'VILLA LAGO', 92],
-      [h - 200, 'PLAYING CARDS', 54],
+      [235, 'PLAYING CARDS', 64],
+      [h - 200, 'ONE TO ELEVEN', 54],
     ] as const) {
       g.fillStyle = mask ? INK : 'rgba(10,6,4,.78)';
       g.fillRect(70, y - 62, w - 140, 124);
       rule(g, mask, 70, y - 62, w - 140, 124, 4);
       rule(g, mask, 82, y - 50, w - 164, 100, 1.5);
-      goldText(g, mask, text, w / 2, y + 4, `700 ${size}px "Cinzel", serif`, size > 60 ? 6 : 8);
+      goldText(g, mask, text, w / 2, y + 4, `700 ${size}px "Cinzel", serif`, size > 60 ? 5 : 8);
     }
-    goldText(g, mask, 'FINE QUALITY · 52 CARDS', w / 2, h - 128, '600 22px "Cinzel", serif', 5);
+    goldText(g, mask, 'FINE QUALITY · 11 CARDS', w / 2, h - 104, '600 22px "Cinzel", serif', 5);
     // the seal strip across the flap (the box is closed)
     const sy = 0;
     const sh = 118;
@@ -135,12 +134,19 @@ function frontPaint(back: HTMLCanvasElement | null): Paint {
       for (let y = sy + 6; y < sh; y += 7) g.fillRect(w / 2 - 88, y, 176, 1.2);
     }
     rule(g, mask, w / 2 - 92, sy - 10, 184, sh + 10, 5);
-    if (mask) {
-      g.fillStyle = FOIL;
-      g.beginPath();
-      g.arc(w / 2, sh - 4, 48, 0, Math.PI * 2);
-      g.fill();
-    } else drawEmblem(g, w / 2, sh - 4, 48);
+    // a plain gold foil disc closes the seal (no emblem on it)
+    if (mask) g.fillStyle = FOIL;
+    else {
+      const disc = g.createRadialGradient(w / 2 - 14, sh - 18, 4, w / 2, sh - 4, 48);
+      disc.addColorStop(0, '#fff3c8');
+      disc.addColorStop(0.5, '#e2b85a');
+      disc.addColorStop(1, '#8a5f1c');
+      g.fillStyle = disc;
+    }
+    g.beginPath();
+    g.arc(w / 2, sh - 4, 48, 0, Math.PI * 2);
+    g.fill();
+    rule(g, mask, w / 2 - 36, sh - 40, 72, 72, 2.5, 36);
   };
 }
 
@@ -202,7 +208,7 @@ export class DeckBox {
     this.front = new THREE.Mesh(plane(BOX_W, BOX_D).rotateX(-Math.PI / 2), art(BOX_W * PX, BOX_D * PX, frontPaint(back)));
     this.front.position.y = BOX_T + 0.0015;
     // the art planes are cropped by the inset, so their UVs match the drawn layout closely enough
-    const sideMat = art(BOX_D * PX, BOX_T * PX, sidePaint(BOX_D, 'VILLA LAGO'));
+    const sideMat = art(BOX_D * PX, BOX_T * PX, sidePaint(BOX_D, 'PLAYING CARDS'));
     const sideMat2 = art(BOX_D * PX, BOX_T * PX, sidePaint(BOX_D, 'PLAYING CARDS'));
     const right = new THREE.Mesh(plane(BOX_D, BOX_T).rotateY(Math.PI / 2), sideMat);
     right.position.set(BOX_W / 2 + 0.0015, BOX_T / 2, 0);
@@ -210,7 +216,7 @@ export class DeckBox {
     left.position.set(-BOX_W / 2 - 0.0015, BOX_T / 2, 0);
     const flap = new THREE.Mesh(plane(BOX_W, BOX_T).rotateY(Math.PI), art(BOX_W * PX, BOX_T * PX, flapPaint()));
     flap.position.set(0, BOX_T / 2, -BOX_D / 2 - 0.0015);
-    const bottomEnd = new THREE.Mesh(plane(BOX_W, BOX_T), art(BOX_W * PX, BOX_T * PX, sidePaint(BOX_W, '52')));
+    const bottomEnd = new THREE.Mesh(plane(BOX_W, BOX_T), art(BOX_W * PX, BOX_T * PX, sidePaint(BOX_W, '11')));
     bottomEnd.position.set(0, BOX_T / 2, BOX_D / 2 + 0.0015);
     this.group.add(this.front, right, left, flap, bottomEnd);
     // soft contact shadow

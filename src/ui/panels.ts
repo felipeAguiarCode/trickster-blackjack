@@ -171,7 +171,7 @@ export function openSettings(hud: Hud, s: Settings, apply: (s: Settings) => void
 }
 
 const CREDITS_EN = `
-  <p>Villa Lago Casino is played with <b>fictional chips</b> only: no real money, no real-money gambling and no purchases. "Villa Lago" is an original name, not affiliated with any real casino.</p>
+  <p>Trickster Blackjack is played with <b>fictional chips</b> only: no real money, no real-money gambling and no purchases. "Trickster Blackjack" and Trump 21 are original names, not affiliated with any real casino or game.</p>
   <h4>Engine</h4>
   <p>"Card Engine" splash: original, made for this game.</p>
   <h4>Sound</h4>
@@ -179,14 +179,14 @@ const CREDITS_EN = `
   <h4>Textures</h4>
   <p>Felt: "Felt Backgrounds" — jbp4444, OpenGameArt.org, CC0.</p>
   <h4>Cards</h4>
-  <p>Court cards (Jack, Queen, King): "English pattern playing cards" — Dmitry Fomin, Wikimedia Commons, CC0. Indices, suits, aces, card back and chips were drawn for this game.</p>
+  <p>Court cards (Jack, Queen, King): "English pattern playing cards" — Dmitry Fomin, Wikimedia Commons, CC0. Indices, suits, aces, the 1–11 cards, the card back (no logo), the deck box, the trump cards and the chips were drawn for this game.</p>
   <h4>Fonts</h4>
   <p>Cinzel — Natanael Gama · Barlow Condensed — Jeremy Tribby. SIL Open Font License 1.1.</p>
   <h4>Code</h4>
   <p>three.js (MIT) · GSAP ("Standard No Charge" license).</p>`;
 
 const CREDITS_PT = `
-  <p>Villa Lago Casino é jogado só com <b>fichas fictícias</b>: sem dinheiro real, apostas reais ou compras. "Villa Lago" é um nome original, sem vínculo com cassinos reais.</p>
+  <p>Trickster Blackjack é jogado só com <b>fichas fictícias</b>: sem dinheiro real, apostas reais ou compras. "Trickster Blackjack" e Trump 21 são nomes originais, sem vínculo com cassinos ou jogos reais.</p>
   <h4>Engine</h4>
   <p>Splash "Card Engine": original, feita para este jogo.</p>
   <h4>Sons</h4>
@@ -194,7 +194,7 @@ const CREDITS_PT = `
   <h4>Texturas</h4>
   <p>Feltro: "Felt Backgrounds" — jbp4444, OpenGameArt.org, CC0.</p>
   <h4>Cartas</h4>
-  <p>Figuras (Valete, Dama, Rei): "English pattern playing cards" — Dmitry Fomin, Wikimedia Commons, CC0. Índices, naipes, ases, verso e fichas desenhados para o jogo.</p>
+  <p>Figuras (Valete, Dama, Rei): "English pattern playing cards" — Dmitry Fomin, Wikimedia Commons, CC0. Índices, naipes, ases, as cartas de 1 a 11, o verso (sem logo), o estojo do baralho, as cartas de trunfo e as fichas foram desenhados para o jogo.</p>
   <h4>Fontes</h4>
   <p>Cinzel — Natanael Gama · Barlow Condensed — Jeremy Tribby. SIL Open Font License 1.1.</p>
   <h4>Código</h4>

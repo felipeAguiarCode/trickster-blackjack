@@ -1,6 +1,5 @@
 import { isRed, rankLabel, rankOf, suitOf, SUIT_NAME, type Card } from '../core/cards';
 import type { BackColor } from '../core/settings';
-import { drawEmblem } from '../ui/emblem';
 import { drawSuit } from './suits';
 
 export const FACE_W = 512;
@@ -98,7 +97,7 @@ function pips(g: CanvasRenderingContext2D, rank: number, suit: number) {
 
 function ace(g: CanvasRenderingContext2D, suit: number, color: string) {
   if (suit === 0) {
-    // ace of spades: ornate, with the house monogram
+    // ace of spades: ornate, inside a double oval
     g.save();
     g.strokeStyle = 'rgba(160,120,40,.55)';
     g.lineWidth = 4;
@@ -111,11 +110,7 @@ function ace(g: CanvasRenderingContext2D, suit: number, color: string) {
     g.stroke();
     g.restore();
     g.fillStyle = color;
-    drawSuit(g, 0, 256, 340, 210);
-    g.fillStyle = '#a88332';
-    g.font = '700 30px "Cinzel", serif';
-    g.textAlign = 'center';
-    g.fillText('VILLA LAGO', 256, 492);
+    drawSuit(g, 0, 256, 352, 210);
   } else {
     g.fillStyle = color;
     drawSuit(g, suit, 256, 358, 170);
@@ -212,7 +207,7 @@ export const BACK_COLORS: Record<BackColor, [string, string]> = {
   esmeralda: ['#0f5a3c', '#073322'],
 };
 
-/** Original card back: lattice of lake waves and the VL medallion. */
+/** Original card back: a lattice of little waves inside a gold border, with no logo. */
 export function renderBack(color: BackColor): HTMLCanvasElement {
   const cv = document.createElement('canvas');
   cv.width = FACE_W;
@@ -259,8 +254,6 @@ export function renderBack(color: BackColor): HTMLCanvasElement {
   g.lineWidth = 4;
   roundRect(g, m + 12, m + 12, FACE_W - 2 * m - 24, FACE_H - 2 * m - 24, RAD - 20);
   g.stroke();
-  // the casino symbol: VL on a golden chip
-  drawEmblem(g, 256, 358, 118);
   return cv;
 }
 

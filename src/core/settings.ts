@@ -1,6 +1,6 @@
 import type { Lang } from './i18n';
 
-const KEY = 'vlc.settings.v1';
+const KEY = 'tbj.settings.v1';
 
 export type Speed = 'normal' | 'fast' | 'instant';
 export type Quality = 'high' | 'low';

@@ -76,8 +76,8 @@ export function chipFaceCanvas(d: Denom, size = 256): HTMLCanvasElement {
   g.font = `700 ${size * (d.label.length >= 3 ? 0.27 : 0.33)}px "Barlow Condensed", sans-serif`;
   g.fillText(d.label, 0, size * 0.02);
   g.font = `700 ${size * 0.07}px "Cinzel", serif`;
-  arcText(g, 'VILLA LAGO', R * 0.45, -Math.PI / 2, 0.21);
-  arcText(g, 'CASINO', R * 0.45, Math.PI / 2, -0.23);
+  arcText(g, 'TRICKSTER', R * 0.45, -Math.PI / 2, 0.21);
+  arcText(g, 'BLACKJACK', R * 0.45, Math.PI / 2, -0.21);
   return cv;
 }
 

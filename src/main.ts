@@ -18,8 +18,8 @@ setLang(loadSettings().lang);
 
 let skipEngine = false;
 try {
-  skipEngine = sessionStorage.getItem('vlc.skipSplash') === '1';
-  sessionStorage.removeItem('vlc.skipSplash');
+  skipEngine = sessionStorage.getItem('tbj.skipSplash') === '1';
+  sessionStorage.removeItem('tbj.skipSplash');
 } catch {
   /* ignore */
 }
