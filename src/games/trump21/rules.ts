@@ -663,6 +663,8 @@ export class Duel {
   startTricks = 0;
   /** The chance a player's hit turns up a bonus Trick Card. */
   bonusChance = BONUS_ON_HIT;
+  /** This round's deal skips the player's Trick Card: he starts the table with the one he picked (once). */
+  skipPlayerGrant = false;
   /** A rival's bets this round: Guard, Stakes (the round's multiplier), Bounty. */
   rivalGuard = false;
   roundStakes = 1;
@@ -910,9 +912,11 @@ export class Duel {
     this.give('dealer');
     this.give('player');
     this.give('dealer');
-    this.grant('player', 1);
+    // one Trick Card each a round (the first round of a run's table: the player's may be the one he picked)
+    if (this.skipPlayerGrant) this.skipPlayerGrant = false;
+    else this.grant('player', 1);
     this.grant('dealer', 1);
-    // a mighty boss starts the round with more
+    // a mighty boss gets more (from his table's second round)
     for (let k = 0; k < this.startTricks; k++) this.grant('dealer', 1);
     return this.flush();
   }

@@ -5,7 +5,6 @@ import { Wallet } from './core/wallet';
 import { setFavicon } from './ui/favicon';
 import { RunView } from './games/trump21/runView';
 import { progress as tracker } from './games/trump21/progress';
-import { MAX_TRUMPS } from './games/trump21/rules';
 import { advance, decided, isBoss, loadRun, loadStakes, newRun, recordBest, rewardChoices, runMods, saveRun, stageIndex, winStake, type RunState } from './games/trump21/run';
 import { WORLD_COUNT } from './games/trump21/progression';
 import { AchievementToast, openAchievements, openMuseum } from './ui/collection';
@@ -284,10 +283,9 @@ export class App {
       saveRun(run);
       const m = runMods(run);
       showReward(this.hud.root, run, title, rewardChoices(boss, m.rewardChoices), this.sfx, (id) => {
-        if (id && run.tricks.length < MAX_TRUMPS) {
-          run.tricks.push(id);
-          saveRun(run);
-        }
+        // the card picked is the one the next table starts with (none: one is dealt there)
+        run.tricks = id ? [id] : [];
+        saveRun(run);
         void this.openRunMap();
       }, m.rewardShuffle ? () => rewardChoices(boss, m.rewardChoices) : undefined);
     } else {

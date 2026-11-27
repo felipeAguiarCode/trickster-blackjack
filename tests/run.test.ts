@@ -184,6 +184,23 @@ describe('the new boss conditions', () => {
   });
 });
 
+describe('one Trick Card each to start', () => {
+  it('a round deals one Trick Card each; a table begun with a picked card deals the player none that round', () => {
+    const d = new Duel(seededRng(4));
+    d.start();
+    expect([d.trumps.player.length, d.trumps.dealer.length]).toEqual([1, 1]);
+    const p = new Duel(seededRng(4));
+    p.trumps.player = ['jackpot'];
+    p.skipPlayerGrant = true;
+    p.start();
+    expect(p.trumps.player).toEqual(['jackpot']);
+    expect(p.trumps.dealer).toHaveLength(1);
+    // the next round deals him one again
+    p.start();
+    expect(p.trumps.player).toHaveLength(2);
+  });
+});
+
 describe('Trickster Run', () => {
   it('ten halls of three tables: Table 01–20 and a Royal Table each, 30 confrontations, then the run is won', () => {
     expect([STAGES_PER_WORLD, BOSS, WORLDS.length, RUN_LENGTH]).toEqual([3, 2, 10, 30]);

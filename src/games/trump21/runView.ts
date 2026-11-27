@@ -119,7 +119,6 @@ export class RunView extends Trump21View {
       d.dealerPool = rivalPool(run.world, run.stake);
       d.dealerFocus = focusCards(worldDef(run.world).specialty);
       d.focusWeight = ai.focus;
-      d.startTricks = run.stage === BOSS ? m.bossTricks : 0;
       d.bonusChance = m.playerBonus;
       d.openHand = true;
     } else {
@@ -152,6 +151,8 @@ export class RunView extends Trump21View {
       run.stash = run.tricks.slice(SHORT_HANDS);
       run.tricks = run.tricks.slice(0, SHORT_HANDS);
     }
+    // a table not yet begun starts with one Trick Card at most (older saves carried a whole hand)
+    if (this.mode === 'run' && run.rounds === 0 && run.tricks.length > 1) run.tricks = run.tricks.slice(0, 1);
     d.trumps.player = [...run.tricks];
     d.trumps.dealer = [...run.rivalTricks];
   }
@@ -275,6 +276,13 @@ export class RunView extends Trump21View {
   }
 
   protected async playRound() {
+    if (this.mode === 'run') {
+      // every table starts with one Trick Card each: the one picked after the last table (or one
+      // dealt), then one more every round; a mighty boss's extra cards come from the second round
+      const first = this.run.rounds === 0;
+      this.duel.skipPlayerGrant = first && this.duel.trumps.player.length > 0;
+      this.duel.startTricks = this.run.stage === BOSS && !first ? runMods(this.run).bossTricks : 0;
+    }
     this.checkpoint();
     await super.playRound();
   }
@@ -310,8 +318,8 @@ export class RunView extends Trump21View {
       this.g.sfx.win(true);
       await this.g.hud.banner(t('free.win'), this.foe, 'win', 1800);
     } else if (won) {
-      // the cards set aside for a Short Hands boss come back
-      run.tricks = [...run.tricks, ...run.stash].slice(0, MAX_TRUMPS);
+      // the table's hand ends with it: the next table starts with one Trick Card again
+      run.tricks = [];
       run.stash = [];
       saveRun(run);
       progress.stageCleared(isBoss(run), run.rounds, run.stage === BOSS ? run.world + 1 : run.world);
