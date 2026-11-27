@@ -17,7 +17,7 @@ addStrings(
   {
     't21.bet': 'BET',
     't21.stakes': 'STAKES UP',
-    't21.print1': 'TRUMP 21',
+    't21.print1': 'TRICKSTER 21',
     't21.print2': 'Eleven cards · closest to the target wins',
     't21.target': 'TARGET',
     't21.needBet': 'Place a BET',
