@@ -5,11 +5,11 @@ import { Wallet } from './core/wallet';
 import { setFavicon } from './ui/favicon';
 import { RunView } from './games/trump21/runView';
 import { progress as tracker } from './games/trump21/progress';
-import { advance, boosterPack, decided, deckDef, handCap, isBoss, loadRun, loadStakes, newRun, recordBest, rewardChoices, runMaxRarity, runMods, saveRun, stageIndex, winStake, type RunState } from './games/trump21/run';
+import { advance, boosterCategories, boosterPack, categoryPack, decided, deckDef, isBoss, loadRun, loadStakes, newRun, recordBest, runMods, saveRun, stageIndex, winStake, type RunState } from './games/trump21/run';
 import { showBooster } from './ui/booster';
 import { DEFAULT_BACK, WORLD_COUNT, type DeckId } from './games/trump21/progression';
 import { AchievementToast, openAchievements, openMuseum } from './ui/collection';
-import { showDuelResult, showReward, showRunMap, showRunOver, showRunSetup, showRunWon } from './ui/runScreens';
+import { showDuelResult, showRunMap, showRunOver, showRunSetup, showRunWon } from './ui/runScreens';
 import { GAMES } from './games/registry';
 import type { GameCtx, GameView } from './games/types';
 import { loadCourtArt } from './table/cardFaces';
@@ -284,21 +284,13 @@ export class App {
       }
       recordBest(run.world, run.stage);
       saveRun(run);
-      if (boss) {
-        // a Royal Table leaves a booster pack: three high-rarity cards, one to keep (a full hand discards one for it)
-        showBooster(this.hud.root, run, title, boosterPack(run.world), this.sfx, (tricks) => {
-          run.tricks = tricks;
-          saveRun(run);
-          void this.openRunMap();
-        });
-        return;
-      }
-      const m = runMods(run);
-      // the card picked starts the next table, so it keeps to that table's rarest
-      const cap = runMaxRarity(run);
-      showReward(this.hud.root, run, title, rewardChoices(boss, Math.max(1, m.rewardChoices + deckDef(run).rewardPlus), cap), this.sfx, (id) => {
-        // the card picked joins the Trick Cards you carry (five at most)
-        if (id && run.tricks.length < handCap(run)) run.tricks.push(id);
+      // every table won opens a booster: after an ordinary table, one of three packs (a category each,
+      // Common to Rare); after a Royal Table, a pack of high-rarity cards. One card of it is kept (a full
+      // hand discards one for it). The Stake and the deck set how many cards a pack holds.
+      const n = Math.max(1, runMods(run).rewardChoices + deckDef(run).rewardPlus);
+      const packs = boss ? [{ ids: boosterPack(run.world, n) }] : boosterCategories(3).map((cat) => ({ cat, ids: categoryPack(cat, n) }));
+      showBooster(this.hud.root, run, title, packs, this.sfx, (tricks) => {
+        run.tricks = tricks;
         saveRun(run);
         void this.openRunMap();
       });

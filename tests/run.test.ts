@@ -6,7 +6,9 @@ import { cardValue, Duel, MAX_TRUMPS, OPEN_TRUMPS, rarityOf, ROULETTE_TRICKS, TR
 import {
   advance,
   baseBet,
+  boosterCategories,
   boosterPack,
+  categoryPack,
   BOSS,
   BOSS_RULES,
   bossRule,
@@ -22,7 +24,6 @@ import {
   pickBossRule,
   PURE_FILTERS,
   purePool,
-  rewardChoices,
   rivalAI,
   rivalMaxRarity,
   rivalOf,
@@ -278,6 +279,27 @@ describe('the booster pack after a Royal Table', () => {
       return n;
     };
     expect(top(10)).toBeGreaterThan(top(2));
+    // a deck's extra choice: four cards
+    expect(boosterPack(3, 4)).toHaveLength(4);
+  });
+
+  it('after an ordinary table: three packs of different categories, each of its own cards, Common to Rare', () => {
+    const order = ['common', 'uncommon', 'rare', 'epic', 'legendary'];
+    for (let i = 0; i < 200; i++) {
+      const cats = boosterCategories(3);
+      expect(cats).toHaveLength(3);
+      expect(new Set(cats).size).toBe(3);
+      for (const cat of cats) {
+        const pack = categoryPack(cat, 4);
+        expect(pack).toHaveLength(4);
+        expect(new Set(pack).size).toBe(4);
+        for (const id of pack) {
+          const tr = TRUMPS.find((x) => x.id === id)!;
+          expect(tr.category).toBe(cat);
+          expect(order.indexOf(tr.rarity)).toBeLessThanOrEqual(2);
+        }
+      }
+    }
   });
 });
 
@@ -296,11 +318,6 @@ describe('the table\'s rarest Trick Card holds for both sides', () => {
         for (const e of ev)
           if (e.t === 'gain' || e.t === 'overflow') expect(order.indexOf(TRUMPS.find((x) => x.id === e.id)!.rarity)).toBeLessThanOrEqual(order.indexOf(w.maxRarity));
       }
-    }
-    // after World 01's Royal Table the next table allows Uncommon at most: the boss's reward is the best it can be
-    for (let i = 0; i < 30; i++) {
-      for (const id of rewardChoices(true, 3, 'uncommon')) expect(TRUMPS.find((x) => x.id === id)!.rarity).toBe('uncommon');
-      for (const id of rewardChoices(false, 3, 'common')) expect(TRUMPS.find((x) => x.id === id)!.rarity).toBe('common');
     }
   });
 });
@@ -474,15 +491,6 @@ describe('Trickster Run', () => {
     b.credit(15.5);
     expect(b.balance).toBe(75.5);
     expect(b.canAfford(80)).toBe(false);
-  });
-
-  it('a reward is three different Trick Cards; after a boss, Rare or better', () => {
-    for (let i = 0; i < 40; i++) {
-      const a = rewardChoices(false);
-      expect(new Set(a).size).toBe(3);
-      const b = rewardChoices(true);
-      expect(b.every((id) => ['rare', 'epic', 'legendary'].includes(TRUMPS.find((t) => t.id === id)!.rarity))).toBe(true);
-    }
   });
 });
 

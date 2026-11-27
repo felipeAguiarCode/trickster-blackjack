@@ -1,7 +1,7 @@
 import { addStrings, t } from '../../core/i18n';
 import { money } from '../../core/wallet';
 import { BASE_STAKE, BOOSTER, BOSS_EDGE, DECKS, ECONOMY, FOCUS, SPECIALTY_CARDS, STAKES, stakeMods, WORLD_COUNT, WORLDS, type DeckDef, type DeckId, type Specialty, type StakeMods, type WorldDef } from './progression';
-import { dealWeight, RARITIES, rarityOf, RIVAL_CARDS, TRUMPS, type Category, type Rarity, type TrumpId } from './rules';
+import { CATEGORIES, dealWeight, RARITIES, rarityOf, RIVAL_CARDS, TRUMPS, type Category, type Rarity, type TrumpId } from './rules';
 
 /**
  * Trickster Run: a roguelite climb through the ten halls of the casino (progression.ts). Every
@@ -292,18 +292,17 @@ export const stageLabel = (world: number, stage: number) =>
   world > WORLD_COUNT ? t('run.won') : stage === BOSS ? t('run.royalOf', { w: String(world).padStart(2, '0') }) : tableName(world, stage);
 
 /**
- * Three different Trick Cards to choose from after a table, dealt by rarity, none rarer than `cap`
- * (the next table's rarest). After a Royal Table: Rare or better, or the rarest the cap allows.
- */
-/**
- * A booster pack, after a Royal Table: three different high-rarity Trick Cards (Rare or better), each
- * slot rolled on BOOSTER's odds, which climb with the world. The boss's prize: it is not held to the
+ * A booster pack, after a Royal Table: `n` (three) different high-rarity Trick Cards (Rare or better),
+ * each rolled on BOOSTER's odds, which climb with the world. The boss's prize: it is not held to the
  * next table's rarest.
  */
-export function boosterPack(world: number): TrumpId[] {
+export function boosterPack(world: number, n = 3): TrumpId[] {
   const lift = BOOSTER.worldLift * (Math.min(Math.max(1, world), WORLD_COUNT) - 1);
   const out: TrumpId[] = [];
-  for (const [rare, epic, legendary] of BOOSTER.slots) {
+  const last = BOOSTER.slots.length - 1;
+  for (let i = 0; i < n; i++) {
+    // the last card of the pack rolls on the last slot's odds, the others on the earlier slots'
+    const [rare, epic, legendary] = BOOSTER.slots[i === n - 1 ? last : Math.min(i, last - 1)];
     const odds: [Rarity, number][] = [
       ['rare', Math.max(0, rare - lift)],
       ['epic', epic + lift / 2],
@@ -322,6 +321,42 @@ export function boosterPack(world: number): TrumpId[] {
     out.push(pool[rand(pool.length)].id);
   }
   return out;
+}
+
+/** `n` different Trick Cards out of `pool`, drawn by their deal weight (the commoner the likelier). */
+function drawCards(pool: TrumpId[], n: number): TrumpId[] {
+  const out: TrumpId[] = [];
+  while (out.length < n && out.length < pool.length) {
+    const left = pool.filter((id) => !out.includes(id));
+    let r = Math.random() * left.reduce((a, id) => a + dealWeight(id), 0);
+    let pick = left[left.length - 1];
+    for (const id of left) {
+      r -= dealWeight(id);
+      if (r < 0) {
+        pick = id;
+        break;
+      }
+    }
+    out.push(pick);
+  }
+  return out;
+}
+
+/** The categories of the three booster packs offered after an ordinary table: different, drawn at random. */
+export function boosterCategories(n = 3): Category[] {
+  const pool = [...CATEGORIES];
+  const out: Category[] = [];
+  while (out.length < n && pool.length) out.push(pool.splice(rand(pool.length), 1)[0]);
+  return out;
+}
+
+/** A category's booster pack after an ordinary table: `n` different Trick Cards of it, Common to Rare. */
+export function categoryPack(cat: Category, n = 3): TrumpId[] {
+  const top = RARITIES.indexOf(BOOSTER.tableMax);
+  return drawCards(
+    TRUMPS.filter((tr) => tr.category === cat && RARITIES.indexOf(tr.rarity) <= top).map((tr) => tr.id),
+    n,
+  );
 }
 
 /** A deck in words, aspect by aspect: what it does to your bankroll, your Trick Cards, the rival and the table. */
@@ -348,28 +383,6 @@ export function deckLines(d: DeckDef) {
   // each line starts with a capital, whichever part comes first
   const line = (xs: string[]) => xs.join(' · ').replace(/^./, (c) => c.toUpperCase());
   return { bank, tricks: line(tricks), rival: line(rival), table: table.length ? line(table) : t('deck.table.std') };
-}
-
-export function rewardChoices(boss: boolean, n = 3, cap: Rarity = 'legendary'): TrumpId[] {
-  const top = RARITIES.indexOf(cap);
-  const floor = boss ? Math.min(RARITIES.indexOf('rare'), top) : 0;
-  const pool = TRUMPS.filter((tr) => RARITIES.indexOf(tr.rarity) >= floor && RARITIES.indexOf(tr.rarity) <= top);
-  const out: TrumpId[] = [];
-  while (out.length < n && out.length < pool.length) {
-    const left = pool.filter((tr) => !out.includes(tr.id));
-    const total = left.reduce((a, tr) => a + dealWeight(tr.id), 0);
-    let r = Math.random() * total;
-    let pick = left[left.length - 1].id;
-    for (const tr of left) {
-      r -= dealWeight(tr.id);
-      if (r < 0) {
-        pick = tr.id;
-        break;
-      }
-    }
-    out.push(pick);
-  }
-  return out;
 }
 
 /**
@@ -604,7 +617,11 @@ addStrings(
     'deck.table.commoner': 'Trick Cards one rarity lower, for both sides',
     'bp.title': 'Booster Pack',
     'bp.booster': 'BOOSTER',
-    'bp.sub': '3 Rare+ Trick Cards',
+    'bp.sub': '{n} Rare+ Trick Cards',
+    'bp.catSub': '{n} Trick Cards · up to Rare',
+    'bp.pickTitle': 'Choose a Booster',
+    'bp.pickHint': 'Each pack holds one kind of Trick Card',
+    'bp.open': 'Open it',
     'bp.swipe': 'Swipe across the top of the pack to open it',
     'bp.choose': 'Choose one Trick Card for your hand',
     'bp.take': 'Take it',
@@ -787,7 +804,11 @@ addStrings(
     'deck.table.commoner': 'Trick Cards um nível menos raras, para os dois',
     'bp.title': 'Pacote Booster',
     'bp.booster': 'BOOSTER',
-    'bp.sub': '3 Trick Cards Raras+',
+    'bp.sub': '{n} Trick Cards Raras+',
+    'bp.catSub': '{n} Trick Cards · até Rara',
+    'bp.pickTitle': 'Escolha um Booster',
+    'bp.pickHint': 'Cada pacote traz um tipo de Trick Card',
+    'bp.open': 'Abrir',
     'bp.swipe': 'Deslize pelo topo do pacote para abrir',
     'bp.choose': 'Escolha uma Trick Card para a sua mão',
     'bp.take': 'Pegar',

@@ -69,7 +69,7 @@
   z-index: 3;
 }
 
-.bp-holder {
+.bp-place {
   position: absolute;
   left: 50%;
   top: 50%;
@@ -77,6 +77,67 @@
   height: calc(72 * var(--u));
   margin: calc(-36 * var(--u)) 0 0 calc(-24 * var(--u));
   z-index: 2;
+  transition:
+    filter 0.25s,
+    translate 0.25s;
+}
+
+/* three packs to choose from: tap one (it lifts and glows), the others dim */
+.bp-place.choice {
+  cursor: pointer;
+}
+
+.bp-place.choice .bp-pack {
+  cursor: pointer;
+}
+
+.bp-place.choice .bp-hint {
+  display: none;
+}
+
+.bp-place.sel {
+  translate: 0 calc(-3 * var(--u));
+}
+
+.bp-place.sel .bp-glow {
+  opacity: 1;
+}
+
+.bp-place.dim,
+.bp-pcap.dim {
+  filter: brightness(0.5) saturate(0.5);
+}
+
+.bp-pcap {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 2;
+  width: calc(29 * var(--u));
+  margin: calc(17 * var(--u)) 0 0 calc(-14.5 * var(--u));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(0.8 * var(--u));
+  text-align: center;
+  cursor: pointer;
+  transition: filter 0.25s;
+}
+
+.bp-pcap b {
+  font: 800 calc(3.4 * var(--u)) / 1.05 'Cinzel';
+  color: var(--cat);
+  text-shadow: 0 0 calc(1.6 * var(--u)) color-mix(in srgb, var(--cat) 60%, transparent);
+}
+
+.bp-pcap small {
+  font: 500 calc(2.9 * var(--u)) / 1.2 'Barlow Condensed';
+  color: #e9e3d2;
+}
+
+.bp-holder {
+  position: absolute;
+  inset: 0;
   transform-style: preserve-3d;
   animation: bp-hover 3.2s ease-in-out infinite alternate;
 }
@@ -95,6 +156,7 @@
 }
 
 .bp-pack {
+  --pc: var(--dc);
   position: absolute;
   inset: 0;
   cursor: grab;
@@ -126,7 +188,7 @@
   left: 0;
   right: 0;
   overflow: hidden;
-  background: linear-gradient(160deg, color-mix(in srgb, var(--dc) 78%, #fff), color-mix(in srgb, var(--dc) 62%, #000) 55%, color-mix(in srgb, var(--dc) 36%, #000));
+  background: linear-gradient(160deg, color-mix(in srgb, var(--pc) 78%, #fff), color-mix(in srgb, var(--pc) 62%, #000) 55%, color-mix(in srgb, var(--pc) 36%, #000));
 }
 
 .bp-top {
@@ -223,6 +285,29 @@
   fill: #3a2405;
 }
 
+/* a category's pack: its colour, its symbol on a medallion of that colour */
+.bp-pack[data-cat] {
+  --pc: var(--cat);
+}
+
+.bp-pack[data-cat] .bp-emblem {
+  background: radial-gradient(circle at 38% 30%, #ffffff, color-mix(in srgb, var(--cat) 70%, #fff) 30%, var(--cat) 62%, color-mix(in srgb, var(--cat) 45%, #000));
+  box-shadow:
+    0 0 calc(4 * var(--u)) color-mix(in srgb, var(--cat) 80%, transparent),
+    inset 0 0 calc(1.6 * var(--u)) rgba(0, 0, 0, 0.45),
+    0 0 0 calc(0.6 * var(--u)) rgba(255, 243, 207, 0.7);
+}
+
+.bp-pack[data-cat] .bp-emblem svg {
+  width: 56%;
+  height: 56%;
+  fill: none;
+  stroke: #1c1206;
+  stroke-width: 2.1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 .bp-art b {
   font: 900 calc(6.6 * var(--u)) / 1 'Cinzel';
   letter-spacing: 0.08em;
@@ -237,8 +322,9 @@
   padding: calc(0.7 * var(--u)) calc(2.2 * var(--u));
   border-radius: calc(3 * var(--u));
   background: rgba(0, 0, 0, 0.45);
-  font: italic 800 calc(2.8 * var(--u)) / 1 'Barlow Condensed';
-  letter-spacing: 0.12em;
+  font: italic 800 calc(2.5 * var(--u)) / 1 'Barlow Condensed';
+  letter-spacing: 0.06em;
+  white-space: nowrap;
   text-transform: uppercase;
   color: #fff3cf;
 }

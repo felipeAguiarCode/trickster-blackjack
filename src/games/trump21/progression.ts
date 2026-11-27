@@ -160,7 +160,8 @@ export function deckChanges(d: DeckRules) {
 
 // ---------------------------------------------------------------- the booster pack (after a Royal Table)
 /**
- * A Royal Table leaves a booster pack of three high-rarity Trick Cards. Each slot rolls its rarity
+ * Every table won opens a booster pack. After an ordinary table you choose one of three packs, each
+ * of one category, its cards Common to Rare. A Royal Table leaves a pack of three high-rarity Trick Cards. Each slot rolls its rarity
  * on these odds of Rare / Epic / Legendary (the last slot the likeliest to be special), and every
  * world past the first moves `worldLift` of a slot's Rare odds to Epic and Legendary, half each.
  */
@@ -171,6 +172,8 @@ export const BOOSTER = {
     [0.42, 0.42, 0.16],
   ] as [number, number, number][],
   worldLift: 0.03,
+  /** After an ordinary table: the rarest Trick Card a category's pack holds (Common to Rare). */
+  tableMax: 'rare' as Rarity,
 };
 
 /** The deck the picker opens on: the vanilla game. */
