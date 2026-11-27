@@ -186,46 +186,21 @@ describe('the new boss conditions', () => {
   });
 });
 
-describe('one Trick Card each to start', () => {
-  it('a round deals one Trick Card each; a table begun with a picked card deals the player none that round', () => {
+describe('Trick Cards: one a round, kept, five at most', () => {
+  it('each side starts with one and gains one a round, keeping the ones not played up to five', () => {
     const d = new Duel(seededRng(4));
     d.start();
     expect([d.trumps.player.length, d.trumps.dealer.length]).toEqual([1, 1]);
-    const p = new Duel(seededRng(4));
-    p.trumps.player = ['jackpot'];
-    p.skipPlayerGrant = true;
-    p.start();
-    expect(p.trumps.player).toEqual(['jackpot']);
-    expect(p.trumps.dealer).toHaveLength(1);
-    // the next round deals him one again
-    p.start();
-    expect(p.trumps.player).toHaveLength(2);
-  });
-
-  it('fresh hands: every round starts with one Trick Card each, the unplayed ones gone', () => {
-    const d = new Duel(seededRng(9));
-    d.freshHands = true;
-    for (let round = 0; round < 6; round++) {
+    for (let round = 2; round <= 7; round++) {
       d.start();
-      expect([d.trumps.player.length, d.trumps.dealer.length]).toEqual([1, 1]);
+      expect(d.trumps.player.length).toBe(Math.min(round, MAX_TRUMPS));
     }
-    // a hit may still bring a bonus card within the round
-    let bonus = 0;
-    for (let seed = 1; seed <= 40; seed++) {
-      const x = new Duel(seededRng(seed));
-      x.freshHands = true;
-      x.start();
-      x.hit('player');
-      if (x.trumps.player.length > 1) bonus++;
-    }
-    expect(bonus).toBeGreaterThan(0);
-    // a Sealed Deck keeps what is held (no new ones come)
-    const s = new Duel(seededRng(2));
-    s.freshHands = true;
-    s.sealed = true;
-    s.trumps.player = ['jackpot', 'mirror'];
-    s.start();
-    expect(s.trumps.player).toEqual(['jackpot', 'mirror']);
+    // a carried hand gets the round's card on top
+    const c = new Duel(seededRng(4));
+    c.trumps.player = ['jackpot', 'mirror'];
+    c.start();
+    expect(c.trumps.player.slice(0, 2)).toEqual(['jackpot', 'mirror']);
+    expect(c.trumps.player).toHaveLength(3);
   });
 });
 

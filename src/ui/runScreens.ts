@@ -159,14 +159,12 @@ export function showRunMap(host: HTMLElement, run: RunState, sfx: Sfx, on: MapHa
     `<div class="rm-prog"><span>${t('run.progress', { i: battle, n: RUN_LENGTH })}</span><i style="--p:${((battle - 1) / RUN_LENGTH) * 100}%"></i>` +
     `<em>${best ? t('run.best', { s: stageLabel(best.world, best.stage) }) : t('run.noBest')}</em></div></div>` +
     `<div class="rm-list">${stages}</div>` +
-    // between tables: the Trick Card the next one starts with; halfway through a table: its hand
-    (run.rounds > 0
-      ? `<div class="rm-foot"><div class="rm-tricks"><small>${t('run.yourTricks')} <b>${run.tricks.length}/${MAX_TRUMPS}</b></small><div class="rm-hand"></div></div>`
-      : `<div class="rm-foot"><div class="rm-tricks"><small>${t('run.startCard')}</small><div class="rm-hand"></div></div>`) +
+    // the Trick Cards you carry to the next table (five at most)
+    `<div class="rm-foot"><div class="rm-tricks"><small>${t('run.yourTricks')} <b>${run.tricks.length}/${MAX_TRUMPS}</b></small><div class="rm-hand"></div></div>` +
     `<button class="vbtn ${boss ? 'red' : 'green'} rm-play"><span class="face"><span class="txt">${t(boss ? 'run.fight' : 'run.play')}</span></span></button><button class="rm-abandon">${t('run.abandon')}</button></div>`;
   const hand = el.querySelector('.rm-hand')!;
   if (run.tricks.length) for (const id of run.tricks) hand.appendChild(card(id));
-  else hand.innerHTML = `<span class="rm-none">${t(run.rounds > 0 ? 'run.none' : 'run.dealt')}</span>`;
+  else hand.innerHTML = `<span class="rm-none">${t('run.none')}</span>`;
   host.appendChild(el);
   fitTitles(el);
 

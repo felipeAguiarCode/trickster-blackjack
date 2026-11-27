@@ -137,8 +137,6 @@ export class RunView extends Trump21View {
       d.bonusChance = BONUS_ON_HIT;
       d.openHand = false;
     }
-    // every round starts with one Trick Card each (the unplayed ones go when it ends)
-    d.freshHands = true;
     // the felt matches the table's banner on the map: the First Table green, the Second Table blue, the Royal Table red
     this.felt = this.mode === 'run' && run.stage === BOSS ? 'boss' : this.mode === 'run' && run.stage === 1 ? 'second' : 'trump21';
     d.maxTricks = rule === 'shortHands' ? SHORT_HANDS : MAX_TRUMPS;
@@ -157,8 +155,6 @@ export class RunView extends Trump21View {
       run.stash = run.tricks.slice(SHORT_HANDS);
       run.tricks = run.tricks.slice(0, SHORT_HANDS);
     }
-    // a table not yet begun starts with one Trick Card at most (older saves carried a whole hand)
-    if (this.mode === 'run' && run.rounds === 0 && run.tricks.length > 1) run.tricks = run.tricks.slice(0, 1);
     d.trumps.player = [...run.tricks];
     d.trumps.dealer = [...run.rivalTricks];
   }
@@ -283,11 +279,8 @@ export class RunView extends Trump21View {
 
   protected async playRound() {
     if (this.mode === 'run') {
-      // every table starts with one Trick Card each: the one picked after the last table (or one
-      // dealt), then one more every round; a mighty boss's extra cards come from the second round
-      const first = this.run.rounds === 0;
-      this.duel.skipPlayerGrant = first && this.duel.trumps.player.length > 0;
-      this.duel.startTricks = this.run.stage === BOSS && !first ? runMods(this.run).bossTricks : 0;
+      // a mighty boss's extra Trick Cards come from his table's second round
+      this.duel.startTricks = this.run.stage === BOSS && this.run.rounds > 0 ? runMods(this.run).bossTricks : 0;
     }
     this.checkpoint();
     await super.playRound();
@@ -315,13 +308,6 @@ export class RunView extends Trump21View {
   protected async afterRound() {
     const run = this.run;
     run.rounds++;
-    // the round is over: the Trick Cards not played are discarded (a Sealed Deck keeps them)
-    const d = this.duel;
-    if (d.freshHands && !d.sealed) {
-      d.trumps.player = [];
-      d.trumps.dealer = [];
-      this.renderTrumps();
-    }
     this.save();
     const won = run.rival < MIN_BET;
     const lost = !won && this.bank.stack < MIN_BET;
@@ -331,8 +317,8 @@ export class RunView extends Trump21View {
       this.g.sfx.win(true);
       await this.g.hud.banner(t('free.win'), this.foe, 'win', 1800);
     } else if (won) {
-      // the table's hand ends with it: the next table starts with one Trick Card again
-      run.tricks = [];
+      // your Trick Cards not played go on to the next table (five at most); a Short Hands boss's set-aside ones come back
+      run.tricks = [...run.tricks, ...run.stash].slice(0, MAX_TRUMPS);
       run.stash = [];
       saveRun(run);
       progress.stageCleared(isBoss(run), run.rounds, run.stage === BOSS ? run.world + 1 : run.world);
