@@ -15,7 +15,6 @@ import {
   runMods,
   tableName,
   worldDef,
-  worldName,
   FEW_MOVES,
   forfeit,
   freeDuel,
@@ -218,18 +217,12 @@ export class RunView extends Trump21View {
     this.info = null;
   }
 
+  /** The rival's box on the table: only his name and his chips (a Royal Table's in red). */
   private updateInfo() {
     if (!this.info || !this.run) return;
     const run = this.run;
-    const rule = bossRule(run);
-    this.info.classList.toggle('boss', run.stage === BOSS);
-    const where = this.mode === 'run' ? `<span class="ri-where">W${String(run.world).padStart(2, '0')} · ${worldName(run.world)} · ${t('run.baseBet', { n: money(baseBet(run.world, run.stake)) })}</span>` : '';
-    this.info.innerHTML =
-      where +
-      `<span class="ri-stage">${this.label()}</span>` +
-      `<span class="ri-rival"><small>${t('run.rival')}</small><b>${this.foe}</b></span>` +
-      `<span class="ri-stack">${money(Math.max(0, run.rival))}</span>` +
-      (rule ? `<span class="ri-rule"><small>${TRICKSTER_TABLE}</small>${bossTitle(run)}</span>` : '');
+    this.info.classList.toggle('boss', this.mode === 'run' && run.stage === BOSS);
+    this.info.innerHTML = `<span class="ri-rival"><b>${this.foe}</b></span><span class="ri-stack">${money(Math.max(0, run.rival))}</span>`;
   }
 
   /** A win is paid out of the rival's stack, never more than it holds. */

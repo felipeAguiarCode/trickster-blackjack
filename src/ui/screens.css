@@ -3883,3 +3883,9 @@
 .ri-rule small {
   margin-right: calc(1 * var(--u));
 }
+
+/* the rival's box: his name and his chips, nothing else */
+.run-info {
+  padding: calc(1.2 * var(--u)) calc(3.4 * var(--u));
+  gap: calc(2.4 * var(--u));
+}
