@@ -26,9 +26,6 @@ export const ICONS = {
   split: svg(
     '<path d="M12 21v-7M12 14 6.8 8.8M12 14l5.2-5.2" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round"/><path d="M3.4 5.4h6.4L3.4 11.8z M20.6 5.4h-6.4l6.4 6.4z"/>',
   ),
-  bulb: svg(
-    '<path d="M12 2.2a7 7 0 0 0-4.2 12.6c.7.5 1.2 1.3 1.2 2.2V18h6v-1c0-.9.5-1.7 1.2-2.2A7 7 0 0 0 12 2.2z"/><rect x="9" y="19" width="6" height="1.6" rx=".8"/><rect x="10" y="21.2" width="4" height="1.4" rx=".7"/>',
-  ),
   trash: svg('<path d="M8.5 3h7l.8 1.6H21v2.6H3V4.6h4.7zM5 8.6h14l-1.1 12.1c-.1 1-.9 1.8-1.9 1.8H8c-1 0-1.8-.8-1.9-1.8z"/>'),
   redo: svg('<path d="M12 4.2V1.4L17.6 6 12 10.6V7.6a5.2 5.2 0 1 0 5.2 5.4h3.3A8.5 8.5 0 1 1 12 4.2z"/>'),
   deal: svg(
@@ -49,9 +46,6 @@ export const ICONS = {
   speed3: svg('<path d="M.5 6l7 6-7 6zM8.5 6l7 6-7 6zM16.5 6l7 6-7 6z"/>'),
   sparkle: svg('<path d="M11 2l2.3 6.4L19.5 10l-6.2 2L11 18.5 8.7 12 2.5 10l6.2-1.6z"/><path d="M19 14.5l1 2.3 2.2.9-2.2.9-1 2.3-.9-2.3-2.3-.9 2.3-.9z"/>'),
   leaf: svg('<path d="M20.5 3.5C11 3.5 4.8 7.6 4.8 14.6c0 1.3.3 2.5.8 3.5L3.5 20.2l1.4 1.4 2-2c1 .6 2.2.9 3.5.9 7.3 0 10.9-6.2 10.1-17zM8.4 17.6c2.1-3.9 5-6.8 8.7-8.9-3.1 2.7-5.5 5.6-7.2 9.2z"/>'),
-  bulbOff: svg(
-    '<path d="M12 2.2a7 7 0 0 0-4.2 12.6c.7.5 1.2 1.3 1.2 2.2V18h6v-1c0-.9.5-1.7 1.2-2.2A7 7 0 0 0 12 2.2z" opacity=".45"/><rect x="9" y="19" width="6" height="1.6" rx=".8" opacity=".45"/><path d="M3.5 3.5l17 17" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>',
-  ),
   raise: svg('<path d="M12 2.5l8.5 9h-5.2V21H8.7v-9.5H3.5z"/>'),
   play: svg('<path d="M7 4l13 8-13 8z"/>'),
   fold: svg(

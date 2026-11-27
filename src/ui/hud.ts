@@ -91,7 +91,6 @@ export class Hud {
   private toastEl: HTMLElement;
   private actionsEl: HTMLElement;
   private betbarEl: HTMLElement;
-  readonly hintBtn: HTMLButtonElement;
   private drawer: HTMLElement;
   private scrim: HTMLElement;
   private shownBalance = 0;
@@ -101,7 +100,6 @@ export class Hud {
 
   onPlus = () => {};
   onGear = () => {};
-  onHint = () => {};
   onMenu: (k: 'lobby' | 'rules' | 'settings' | 'credits') => void = () => {};
 
   constructor(
@@ -153,12 +151,6 @@ export class Hud {
     this.actionsEl = h('div', 'actions hidden');
     this.betbarEl = h('div', 'betbar hidden');
 
-    this.hintBtn = h('button', 'round-btn hintbtn hidden live', ICONS.bulb);
-    this.hintBtn.setAttribute('aria-label', t('aria.hint'));
-    this.hintBtn.onclick = () => {
-      this.sfx.click();
-      this.onHint();
-    };
 
     const tab = h('button', 'sidetab live', ICONS.chevron);
     tab.setAttribute('aria-label', t('aria.menu'));
@@ -186,7 +178,7 @@ export class Hud {
     };
     this.scrim.onclick = () => this.closeDrawer();
 
-    root.append(this.labels, this.bubbles, top, this.bannerEl, this.toastEl, this.actionsEl, this.betbarEl, this.hintBtn, tab, this.scrim, this.drawer);
+    root.append(this.labels, this.bubbles, top, this.bannerEl, this.toastEl, this.actionsEl, this.betbarEl, tab, this.scrim, this.drawer);
   }
 
   openDrawer() {
@@ -256,11 +248,6 @@ export class Hud {
     });
   }
 
-  highlight(id: string | null) {
-    this.root.querySelectorAll('.vbtn.hinted').forEach((b) => b.classList.remove('hinted'));
-    if (id) this.root.querySelector(`.vbtn[data-id="${id}"]`)?.classList.add('hinted');
-  }
-
   setBetBar(spec: BetBarSpec | null) {
     if (!spec) {
       this.betbarEl.classList.add('hidden');
@@ -306,10 +293,6 @@ export class Hud {
   setBetButton(id: string, enabled: boolean) {
     const b = this.betbarEl.querySelector<HTMLButtonElement>(`.vbtn[data-id="${id}"]`);
     if (b) b.disabled = !enabled;
-  }
-
-  showHint(v: boolean) {
-    this.hintBtn.classList.toggle('hidden', !v);
   }
 
   /** Big cinematic banner. Resolves when it has faded out. */

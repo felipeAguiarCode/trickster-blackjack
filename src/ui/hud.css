@@ -623,19 +623,6 @@ button {
   --c2: #1d1f26;
 }
 
-.vbtn.hinted {
-  animation: hinted 0.9s ease-in-out infinite;
-}
-
-@keyframes hinted {
-  50% {
-    box-shadow:
-      0 calc(1.1 * var(--u)) 0 #2f2008,
-      0 0 0 calc(1.2 * var(--u)) rgba(255, 220, 120, 0.55),
-      0 0 calc(5 * var(--u)) rgba(255, 210, 100, 0.9);
-  }
-}
-
 .actions {
   position: absolute;
   left: 0;
@@ -765,7 +752,7 @@ button {
   gap: calc(3.2 * var(--u));
 }
 
-/* ---------------------------------------------------------------- side tab + hint */
+/* ---------------------------------------------------------------- side tab */
 .sidetab {
   position: absolute;
   left: 0;
@@ -785,23 +772,6 @@ button {
   width: calc(5 * var(--u));
   height: calc(5 * var(--u));
   fill: #e9e3d2;
-}
-
-.hintbtn {
-  position: absolute;
-  right: calc(4 * var(--u));
-  bottom: calc(env(safe-area-inset-bottom) + calc(33 * var(--u)));
-  z-index: 6;
-  transition: opacity 0.3s;
-}
-
-.hintbtn.hidden {
-  opacity: 0;
-  pointer-events: none;
-}
-
-.hintbtn svg {
-  fill: #fff4c8;
 }
 
 /* ---------------------------------------------------------------- drawer */

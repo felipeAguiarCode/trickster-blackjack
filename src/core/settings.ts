@@ -12,16 +12,19 @@ export interface Settings {
   speed: Speed;
   quality: Quality;
   back: BackColor;
-  hints: boolean;
   lang: Lang;
 }
 
-const DEFAULTS: Settings = { volume: 0.8, muted: false, speed: 'normal', quality: 'high', back: 'bordo', hints: true, lang: 'en' };
+const DEFAULTS: Settings = { volume: 0.8, muted: false, speed: 'normal', quality: 'high', back: 'bordo', lang: 'en' };
 
 export function loadSettings(): Settings {
   try {
     const raw = localStorage.getItem(KEY);
-    if (raw) return { ...DEFAULTS, ...JSON.parse(raw) };
+    if (raw) {
+      // older saves carried a hints switch; the game no longer has hints
+      const { hints: _gone, ...saved } = JSON.parse(raw);
+      return { ...DEFAULTS, ...saved };
+    }
   } catch {
     /* ignore */
   }

@@ -223,7 +223,6 @@ export class App {
     this.frame.classList.add('in-lobby');
     this.hud.setActions(null);
     this.hud.setBetBar(null);
-    this.hud.showHint(false);
     await this.placeShowcase(!first);
     this.switching = false;
   }

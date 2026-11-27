@@ -25,8 +25,6 @@ addStrings(
     't21.gain': 'New trump: {name}',
     't21.dealerStands': 'Dealer stands',
     't21.dealerHits': 'Dealer draws',
-    't21.hintHit': 'Odds favour another card: HIT',
-    't21.hintStand': 'Too risky: STAND',
     't21.noFunds': 'Not enough chips for Stakes Up',
     't21.bothBust': 'BOTH BUST',
     't21.dealerCards': 'TRUMPS',
@@ -166,8 +164,6 @@ addStrings(
     't21.gain': 'Novo trunfo: {name}',
     't21.dealerStands': 'Dealer para',
     't21.dealerHits': 'Dealer compra',
-    't21.hintHit': 'As chances favorecem mais uma carta: PEDIR',
-    't21.hintStand': 'Arriscado demais: PARAR',
     't21.noFunds': 'Fichas insuficientes para o Dobro',
     't21.bothBust': 'OS DOIS ESTOURARAM',
     't21.dealerCards': 'TRUNFOS',
@@ -485,12 +481,6 @@ export class Trump21View extends TableGame {
   protected validate() {
     if ((this.spots.amounts().bet ?? 0) < 5) return t('t21.needBet');
     return '';
-  }
-
-  protected advice() {
-    if (!this.myTurn) return null;
-    const a = this.duel.advice();
-    return { id: a, msg: a === 'hit' ? t('t21.hintHit') : t('t21.hintStand') };
   }
 
   // ---------------------------------------------------------------- HUD
@@ -858,7 +848,6 @@ export class Trump21View extends TableGame {
       ]);
     }).then((p) => {
       this.myTurn = false;
-      this.g.hud.highlight(null);
       this.actions(null);
       this.renderTrumps();
       return p as TurnPick;

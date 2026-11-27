@@ -116,21 +116,6 @@ export function openSettings(hud: Hud, s: Settings, apply: (s: Settings) => void
       ),
     ),
     row(
-      ICONS.bulb,
-      t('settings.hints'),
-      seg<'on' | 'off'>(
-        [
-          ['on', ICONS.bulb, 'On'],
-          ['off', ICONS.bulbOff, 'Off'],
-        ],
-        s.hints ? 'on' : 'off',
-        (v) => {
-          s.hints = v === 'on';
-          apply(s);
-        },
-      ),
-    ),
-    row(
       ICONS.globe,
       t('settings.lang'),
       seg<'en' | 'pt'>(

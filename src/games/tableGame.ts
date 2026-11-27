@@ -69,13 +69,12 @@ export abstract class TableGame implements GameView {
   protected onSync() {}
 
   async enter() {
-    const { stage, table, hud } = this.g;
+    const { stage, table } = this.g;
     stage.setZoom(1);
     table.setFelt(this.felt);
     this.spots = new BetSpots(this.g, this.spotDefs());
     this.decorate();
     this.off.push(stage.onFrame(() => this.sync()));
-    hud.onHint = () => this.hint();
     this.phase = 'shuffling';
     table.setShoeFill(0);
     table.setTrayFill(0);
@@ -97,8 +96,6 @@ export abstract class TableGame implements GameView {
     this.phase = 'idle';
     hud.setActions(null);
     hud.setBetBar(null);
-    hud.showHint(false);
-    hud.onHint = () => {};
     this.cardsT.destroyAll();
     this.clearTags();
     this.spots.dispose();
@@ -144,8 +141,6 @@ export abstract class TableGame implements GameView {
     this.spots.betting = true;
     this.paytable?.show(true);
     hud.setActions(null);
-    hud.showHint(false);
-    hud.highlight(null);
     hud.setBetBar({
       chips: CHIP_ROW,
       onChip: (v, el) => this.addChip(v, el),
@@ -263,7 +258,6 @@ export abstract class TableGame implements GameView {
   // ---------------------------------------------------------------- helpers for subclasses
   protected actions(specs: BtnSpec[] | null) {
     this.g.hud.setActions(specs);
-    this.g.hud.showHint(!!specs && this.g.settings.hints);
   }
 
   /** Waits for one of the action buttons. */
@@ -274,25 +268,12 @@ export abstract class TableGame implements GameView {
           ...s,
           onClick: () => {
             this.g.sfx.click();
-            this.g.hud.highlight(null);
             this.actions(null);
             res(s.id);
           },
         })),
       );
     });
-  }
-
-  /** Hint for the current decision (override). Returns the button id to highlight and a message. */
-  protected advice(): { id: string; msg: string } | null {
-    return null;
-  }
-
-  private hint() {
-    const a = this.advice();
-    if (!a) return;
-    this.g.hud.highlight(a.id);
-    this.g.hud.toast(a.msg);
   }
 
   /** A hand-name tag pinned to a table point. */

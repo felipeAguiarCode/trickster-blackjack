@@ -416,7 +416,7 @@ export class CardPicker {
     this.onChange();
   }
 
-  /** Programmatic selection (hints). */
+  /** Programmatic selection. */
   set(indices: number[]) {
     for (const i of [...this.sel]) if (!indices.includes(i)) this.toggle(i);
     for (const i of indices) if (!this.sel.has(i)) this.toggle(i);
