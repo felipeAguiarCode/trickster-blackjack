@@ -225,10 +225,11 @@
   color: rgba(255, 255, 255, 0.3);
 }
 
+/* the card up close covers the whole Museum (it sits over the page, not inside its scroll) */
 .mus-zoom {
   position: absolute;
   inset: 0;
-  z-index: 5;
+  z-index: 31;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -237,6 +238,33 @@
   padding: calc(6 * var(--u));
   background: rgba(3, 3, 8, 0.88);
   perspective: calc(120 * var(--u));
+}
+
+.mz-x {
+  position: absolute;
+  top: max(calc(3 * var(--u)), env(safe-area-inset-top));
+  right: calc(4 * var(--u));
+  width: calc(10.4 * var(--u));
+  height: calc(10.4 * var(--u));
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle at 38% 30%, #ff9a8a 0%, #e2392c 45%, #8a0d16 100%);
+  border: calc(0.5 * var(--u)) solid #f0d58f;
+  box-shadow:
+    0 calc(0.7 * var(--u)) 0 #2f2008,
+    0 calc(1 * var(--u)) calc(1.6 * var(--u)) rgba(0, 0, 0, 0.5);
+}
+
+.mz-x svg {
+  width: 60%;
+  height: 60%;
+  fill: #fff;
+  filter: drop-shadow(0 calc(0.3 * var(--u)) 0 rgba(0, 0, 0, 0.45));
+}
+
+.mz-x:active {
+  transform: scale(0.92);
 }
 
 .mus-zoom .trump.big {

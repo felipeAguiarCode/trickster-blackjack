@@ -116,12 +116,27 @@ export function openMuseum(host: HTMLElement, sfx: Sfx) {
       `<span class="tp-cat" data-cat="${tr.category}">${CAT_ICON[tr.category]}${t(`cat.${tr.category}`)}</span>` +
       `<p>${known ? t(`tr.${id}.d`) : t('mus.lockedSub')}</p>` +
       (known ? `<small>${uses === 1 ? t('mus.played1') : t('mus.played', { n: uses })}</small>` : '');
-    z.append(card, info);
-    z.onclick = () => {
+    const x = h('button', 'mz-x', ICONS.close);
+    x.setAttribute('aria-label', t('aria.close'));
+    z.append(x, card, info);
+    // over the whole Museum, wherever it is scrolled to: the X, a tap around the card or Esc closes it
+    let open = true;
+    const close = () => {
+      if (!open) return;
+      open = false;
       sfx.click();
+      window.removeEventListener('keydown', onKey);
       gsap.to(z, { opacity: 0, duration: 0.18, onComplete: () => z.remove() });
     };
-    body.parentElement!.appendChild(z);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') close();
+    };
+    x.onclick = close;
+    z.onclick = (e) => {
+      if (e.target === z) close();
+    };
+    window.addEventListener('keydown', onKey);
+    host.appendChild(z);
     gsap.from(card, { scale: 0.4, rotationY: 180, duration: 0.5, ease: 'back.out(1.4)' });
     gsap.from(info, { opacity: 0, y: 20, duration: 0.35, delay: 0.15 });
   };
