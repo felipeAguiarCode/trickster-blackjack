@@ -5,6 +5,12 @@ import { loadSettings, saveSettings, SPEED_SCALE, type Settings } from './core/s
 import { money, REFILL_BELOW, Wallet } from './core/wallet';
 import { setFavicon } from './ui/favicon';
 import { Trump21View } from './games/trump21/view';
+import { RunView } from './games/trump21/runView';
+import { progress as tracker } from './games/trump21/progress';
+import { MAX_TRUMPS } from './games/trump21/rules';
+import { advance, isBoss, loadRun, newRun, recordBest, rewardChoices, saveRun, stageIndex } from './games/trump21/run';
+import { AchievementToast, openAchievements, openMuseum } from './ui/collection';
+import { showReward, showRunMap, showRunOver } from './ui/runScreens';
 import { GAMES } from './games/registry';
 import type { GameCtx, GameView } from './games/types';
 import { collectCards, dealCard, wait } from './table/anim';
@@ -96,13 +102,23 @@ export class App {
       settings: this.settings,
     };
     this.games.set('trump21', new Trump21View(this.ctx));
+    const runView = new RunView(this.ctx);
+    runView.onStageEnd = (won) => void this.stageEnded(runView, won);
+    this.games.set('run', runView);
+    // achievements pop up wherever they unlock; a first play of a Trick Card goes to the Museum
+    const toast = new AchievementToast(this.hud.root, this.sfx);
+    tracker.listenUnlock((list) => toast.show(list));
+    tracker.listenDiscover((id) => this.hud.toast(t('mus.new', { name: t(`tr.${id}`) }), 2200));
 
     this.lobby = new Lobby(
       this.frame,
       GAMES,
       (id) => {
         this.sfx.click();
-        this.openGame(id);
+        if (id === 'run') void this.openRunMap();
+        else if (id === 'museum') openMuseum(this.hud.root, this.sfx);
+        else if (id === 'achievements') openAchievements(this.hud.root, this.sfx);
+        else void this.openGame(id);
       },
       (g) => {
         this.sfx.click();
@@ -121,7 +137,9 @@ export class App {
       if (k === 'lobby') {
         if (this.current?.inRound) this.hud.toast(t('toast.finishRound'));
         else if (this.current) this.showLobby();
-      } else if (k === 'rules') this.openRules();
+      } else if (k === 'museum') openMuseum(this.hud.root, this.sfx);
+      else if (k === 'achievements') openAchievements(this.hud.root, this.sfx);
+      else if (k === 'rules') this.openRules();
       else if (k === 'settings') this.openSettings();
       else this.hud.modal(t('credits.title'), creditsHtml());
     };
@@ -217,6 +235,8 @@ export class App {
       await this.current.exit();
       this.current = null;
     }
+    this.hud.setRunMode(false);
+    this.hud.setBalance(this.wallet.balance, false);
     this.table.setFelt('lobby', !first);
     this.lobby.show(true);
     this.frame.classList.add('in-lobby');
@@ -224,6 +244,73 @@ export class App {
     this.hud.setBetBar(null);
     await this.placeShowcase(!first);
     this.switching = false;
+  }
+
+  // ---------------------------------------------------------------- Trickster Run
+  /** Leaves whatever is open and shows the run's world map (a new run when there is none). */
+  async openRunMap() {
+    if (this.switching) return;
+    this.switching = true;
+    if (this.current) {
+      await this.current.exit();
+      this.current = null;
+    }
+    this.hud.setRunMode(false);
+    this.hud.setBalance(this.wallet.balance, false);
+    this.lobby.show(false);
+    this.frame.classList.remove('in-lobby');
+    await this.clearShowcase();
+    this.table.setFelt('trump21');
+    this.hud.setActions(null);
+    this.hud.setBetBar(null);
+    this.switching = false;
+    let run = loadRun();
+    if (!run) {
+      run = newRun();
+      saveRun(run);
+      recordBest(run.world, run.stage);
+      tracker.runStarted();
+    }
+    showRunMap(this.hud.root, run, this.sfx, {
+      onPlay: () => void this.openGame('run'),
+      onBack: () => void this.showLobby(),
+      onAbandon: () => {
+        saveRun(null);
+        void this.showLobby();
+      },
+    });
+  }
+
+  /** A stage was decided at the run's table: the reward and the map, or the end of the run. */
+  private async stageEnded(view: RunView, won: boolean) {
+    const run = view.run;
+    this.switching = true;
+    if (this.current) {
+      await this.current.exit();
+      this.current = null;
+    }
+    this.hud.setActions(null);
+    this.hud.setBetBar(null);
+    this.switching = false;
+    if (won) {
+      const boss = isBoss(run);
+      const title = t(boss ? 'run.bossDown' : 'run.clear');
+      advance(run);
+      recordBest(run.world, run.stage);
+      saveRun(run);
+      showReward(this.hud.root, run, title, rewardChoices(boss), this.sfx, (id) => {
+        if (id && run.tricks.length < MAX_TRUMPS) {
+          run.tricks.push(id);
+          saveRun(run);
+        }
+        void this.openRunMap();
+      });
+    } else {
+      saveRun(null);
+      recordBest(run.world, run.stage);
+      const newBest = stageIndex(run.world, run.stage) > run.prevBest;
+      showRunOver(this.hud.root, run, newBest, this.sfx, { again: () => void this.openRunMap(), title: () => void this.showLobby() });
+    }
   }
 
   async openGame(id: string) {

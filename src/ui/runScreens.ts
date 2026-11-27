@@ -1,0 +1,193 @@
+import gsap from 'gsap';
+import type { Sfx } from '../audio/sfx';
+import { t } from '../core/i18n';
+import { money } from '../core/wallet';
+import { trumpFace } from '../games/trump21/cardArt';
+import { catInfo } from '../games/trump21/categories';
+import { MAX_TRUMPS, TRUMPS, type TrumpId } from '../games/trump21/rules';
+import { BOSS, bossRule, loadBest, rivalName, stageLabel, worldColor, worldName, type RunState } from '../games/trump21/run';
+import { trumpInner } from '../games/trump21/trumpUi';
+import { ICONS } from './icons';
+
+/**
+ * The run's pages: the world map (where the next stage is chosen and started), the reward after a
+ * stage (one Trick Card out of three) and the end of a run (the stage reached, the record).
+ */
+
+const h = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', html = ''): HTMLElementTagNameMap[K] => {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (html) e.innerHTML = html;
+  return e;
+};
+
+const card = (id: TrumpId, big = false) => {
+  const tr = TRUMPS.find((x) => x.id === id)!;
+  const el = h('div', `trump${big ? ' big' : ''}`);
+  el.dataset.rarity = tr.rarity;
+  el.innerHTML = trumpInner({ face: trumpFace(id), name: t(`tr.${id}`), cat: catInfo(tr.category) });
+  return el;
+};
+
+/** Initials on a coloured disc: the rival's portrait (a crown for a boss). */
+function avatar(nameStr: string, boss: boolean) {
+  let hsh = 0;
+  for (const c of nameStr) hsh = (hsh * 31 + c.charCodeAt(0)) >>> 0;
+  const hue = hsh % 360;
+  const ini = nameStr
+    .replace(/^The /, '')
+    .split(' ')
+    .map((w) => w[0])
+    .join('')
+    .slice(0, 2);
+  return `<span class="rm-avatar${boss ? ' boss' : ''}" style="--hue:${hue}">${boss ? ICONS.crown : `<b>${ini}</b>`}</span>`;
+}
+
+/** Where the four stages sit on the climb (percent of the path box), bottom to top. */
+const NODES = [
+  [28, 86],
+  [72, 63],
+  [30, 39],
+  [62, 13],
+];
+
+export interface MapHandlers {
+  onPlay: () => void;
+  onBack: () => void;
+  onAbandon: () => void;
+}
+
+export function showRunMap(host: HTMLElement, run: RunState, sfx: Sfx, on: MapHandlers) {
+  const best = loadBest();
+  const rule = bossRule({ ...run, stage: BOSS });
+  const boss = run.stage === BOSS;
+  const el = h('div', 'screen runmap live');
+  el.style.setProperty('--wc', worldColor(run.world));
+  const worlds = Array.from({ length: 8 }, (_, i) => `<i class="${i + 1 < run.world ? 'done' : i + 1 === run.world ? 'now' : ''}"></i>`).join('');
+  const nodes = NODES.map(([x, y], i) => {
+    const state = i < run.stage ? 'done' : i === run.stage ? 'now' : 'locked';
+    const inner = i === BOSS ? ICONS.crown : `<b>${run.world}-${i + 1}</b>`;
+    return `<button class="rm-node ${state}${i === BOSS ? ' boss' : ''}" style="left:${x}%;top:${y}%" data-i="${i}">${inner}${state === 'done' ? `<span class="rm-check">${ICONS.check}</span>` : ''}</button>`;
+  }).join('');
+  const path = `M${NODES.map(([x, y]) => `${x} ${y}`).join(' L')}`;
+  const rival = rivalName(run.world, run.stage);
+  el.innerHTML =
+    `<div class="rm-sky"></div><div class="rm-stars"></div><div class="rm-stars two"></div>` +
+    `<div class="rm-head"><button class="sc-back rm-back">${ICONS.chevron}</button>` +
+    `<div class="rm-title"><small>${t('run.title')}</small><b class="gold-text">${t('run.world', { n: run.world })}</b><em>${worldName(run.world)}</em><span class="rm-worlds">${worlds}</span></div>` +
+    `<div class="rm-best">${best ? t('run.best', { s: stageLabel(best.world, best.stage) }) : t('run.noBest')}</div></div>` +
+    `<div class="rm-path"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><path class="rm-line-glow" d="${path}"/><path class="rm-line" d="${path}"/></svg>${nodes}` +
+    `<div class="rm-bossrule"><small>${t('run.boss')}</small><b>${t(`boss.${rule}`)}</b><span>${t(`boss.${rule}.d`)}</span></div></div>` +
+    `<div class="rm-card${boss ? ' boss' : ''}">${avatar(rival, boss)}<div class="rm-who"><small>${stageLabel(run.world, run.stage)} · ${t('run.rival')}</small><b>${rival}</b>` +
+    `<span>${t('run.stacks', { a: money(run.player), b: money(run.rival) })}</span><em>${t('run.win')}</em></div></div>` +
+    `<div class="rm-tricks"><small>${t('run.yourTricks')} (${run.tricks.length}/${MAX_TRUMPS})</small><div class="rm-hand"></div></div>` +
+    `<div class="rm-actions"><button class="vbtn ${boss ? 'red' : 'green'} rm-play"><span class="face"><span class="txt">${t(boss ? 'run.fight' : 'run.play')}</span></span></button><button class="rm-abandon">${t('run.abandon')}</button></div>`;
+  const hand = el.querySelector('.rm-hand')!;
+  if (run.tricks.length) for (const id of run.tricks) hand.appendChild(card(id));
+  else hand.innerHTML = `<span class="rm-none">${t('run.none')}</span>`;
+  host.appendChild(el);
+
+  // the entrance: the title drops in, the path draws itself, the stages pop up one by one
+  const tl = gsap.timeline();
+  tl.from(el.querySelector('.rm-title'), { y: -30, opacity: 0, duration: 0.5, ease: 'power3.out' });
+  const line = el.querySelector<SVGPathElement>('.rm-line')!;
+  tl.fromTo(line, { strokeDashoffset: 300 }, { strokeDashoffset: 0, duration: 1.1, ease: 'power2.out' }, 0.2);
+  tl.from(el.querySelectorAll('.rm-node'), { scale: 0, duration: 0.45, stagger: 0.14, ease: 'back.out(2)' }, 0.35);
+  tl.from(el.querySelectorAll('.rm-card, .rm-tricks, .rm-actions, .rm-bossrule'), { y: 30, opacity: 0, duration: 0.45, stagger: 0.08 }, 0.6);
+  sfx.play('fan', { vol: 0.5 });
+
+  const close = () => {
+    gsap.to(el, { opacity: 0, duration: 0.25, onComplete: () => el.remove() });
+  };
+  el.querySelector<HTMLButtonElement>('.rm-back')!.onclick = () => {
+    sfx.click();
+    close();
+    on.onBack();
+  };
+  el.querySelector<HTMLButtonElement>('.rm-play')!.onclick = () => {
+    sfx.click();
+    close();
+    on.onPlay();
+  };
+  el.querySelectorAll<HTMLButtonElement>('.rm-node').forEach((b) => {
+    b.onclick = () => {
+      if (Number(b.dataset.i) !== run.stage) return;
+      sfx.click();
+      close();
+      on.onPlay();
+    };
+  });
+  const ab = el.querySelector<HTMLButtonElement>('.rm-abandon')!;
+  let sure = false;
+  ab.onclick = () => {
+    sfx.click();
+    if (!sure) {
+      sure = true;
+      ab.textContent = t('run.abandonSure');
+      ab.classList.add('sure');
+      return;
+    }
+    close();
+    on.onAbandon();
+  };
+  return close;
+}
+
+/** After a stage: pick one of three Trick Cards (if the hand has room), or skip. */
+export function showReward(host: HTMLElement, run: RunState, title: string, choices: TrumpId[], sfx: Sfx, done: (id: TrumpId | null) => void) {
+  const full = run.tricks.length >= MAX_TRUMPS;
+  const el = h('div', 'screen runreward live');
+  el.style.setProperty('--wc', worldColor(run.world));
+  el.innerHTML =
+    `<div class="rm-sky"></div><div class="rr-burst"></div>` +
+    `<div class="rr-title"><b class="gold-text">${title}</b><small>${full ? t('run.handFull') : t('run.pick')}</small></div><div class="rr-cards"></div>` +
+    `<button class="rr-skip">${t('run.skip')}</button>`;
+  const row = el.querySelector('.rr-cards')!;
+  for (const id of choices) {
+    const tr = TRUMPS.find((x) => x.id === id)!;
+    const b = h('button', `rr-choice${full ? ' off' : ''}`);
+    b.appendChild(card(id, true));
+    b.insertAdjacentHTML('beforeend', `<b>${t(`tr.${id}`)}</b><i data-rarity="${tr.rarity}">${t(`rar.${tr.rarity}`)}</i><span>${t(`tr.${id}.d`)}</span>`);
+    b.onclick = () => {
+      if (full) return;
+      sfx.trumpDraw(tr.rarity, false);
+      gsap.to(b, { y: -60, scale: 1.1, opacity: 0, duration: 0.5, ease: 'power2.in' });
+      gsap.to(el, { opacity: 0, duration: 0.3, delay: 0.45, onComplete: () => el.remove() });
+      setTimeout(() => done(id), 700);
+    };
+    row.appendChild(b);
+  }
+  el.querySelector<HTMLButtonElement>('.rr-skip')!.onclick = () => {
+    sfx.click();
+    gsap.to(el, { opacity: 0, duration: 0.25, onComplete: () => el.remove() });
+    done(null);
+  };
+  host.appendChild(el);
+  gsap.from(el.querySelector('.rr-title'), { scale: 0.5, opacity: 0, duration: 0.5, ease: 'back.out(1.8)' });
+  gsap.from(el.querySelectorAll('.rr-choice'), { y: 80, rotationY: 180, opacity: 0, duration: 0.6, stagger: 0.15, delay: 0.3, ease: 'back.out(1.4)' });
+}
+
+/** The end of a run: how far it got, and the record. */
+export function showRunOver(host: HTMLElement, run: RunState, newBest: boolean, sfx: Sfx, on: { again: () => void; title: () => void }) {
+  const best = loadBest();
+  const el = h('div', 'screen runover live');
+  el.innerHTML =
+    `<div class="ro-title"><b>${t('run.over')}</b><small>${t('run.reached', { s: stageLabel(run.world, run.stage) })} · ${worldName(run.world)}</small></div>` +
+    (newBest ? `<div class="ro-best new">${t('run.newBest')}</div>` : best ? `<div class="ro-best">${t('run.best', { s: stageLabel(best.world, best.stage) })}</div>` : '') +
+    `<div class="ro-actions"><button class="vbtn green ro-again"><span class="face"><span class="txt">${t('run.again')}</span></span></button><button class="vbtn blue ro-title-btn"><span class="face"><span class="txt">${t('run.toTitle')}</span></span></button></div>`;
+  host.appendChild(el);
+  gsap.from(el.querySelector('.ro-title'), { scale: 1.6, opacity: 0, duration: 0.6, ease: 'power3.out' });
+  if (newBest) gsap.from(el.querySelector('.ro-best'), { scale: 0, duration: 0.5, delay: 0.5, ease: 'back.out(2.2)' });
+  const close = () => gsap.to(el, { opacity: 0, duration: 0.25, onComplete: () => el.remove() });
+  el.querySelector<HTMLButtonElement>('.ro-again')!.onclick = () => {
+    sfx.click();
+    close();
+    on.again();
+  };
+  el.querySelector<HTMLButtonElement>('.ro-title-btn')!.onclick = () => {
+    sfx.click();
+    close();
+    on.title();
+  };
+}
+

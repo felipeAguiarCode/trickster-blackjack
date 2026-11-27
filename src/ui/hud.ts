@@ -55,6 +55,8 @@ export class Pin {
   }
 }
 
+export type MenuKey = 'lobby' | 'museum' | 'achievements' | 'rules' | 'settings' | 'credits';
+
 export function makeButton(b: BtnSpec): HTMLButtonElement {
   const btn = h('button', `vbtn ${b.color} live`);
   btn.dataset.id = b.id;
@@ -97,7 +99,7 @@ export class Hud {
 
   onPlus = () => {};
   onGear = () => {};
-  onMenu: (k: 'lobby' | 'rules' | 'settings' | 'credits') => void = () => {};
+  onMenu: (k: MenuKey) => void = () => {};
 
   constructor(
     frame: HTMLElement,
@@ -152,8 +154,10 @@ export class Hud {
     this.scrim = h('div', 'scrim');
     this.drawer = h('nav', 'drawer live');
     this.drawer.appendChild(h('h3', 'gold-text', 'TRICKSTER'));
-    const items: [IconName, string, 'lobby' | 'rules' | 'settings' | 'credits'][] = [
+    const items: [IconName, string, MenuKey][] = [
       ['home', t('menu.lobby'), 'lobby'],
+      ['castle', t('mus.title'), 'museum'],
+      ['crown', t('ach.title'), 'achievements'],
       ['info', t('menu.rules'), 'rules'],
       ['gear', t('menu.settings'), 'settings'],
       ['shield', t('menu.credits'), 'credits'],
@@ -170,6 +174,11 @@ export class Hud {
     this.scrim.onclick = () => this.closeDrawer();
 
     root.append(this.labels, this.bubbles, top, this.bannerEl, this.toastEl, this.actionsEl, this.betbarEl, this.scrim, this.drawer);
+  }
+
+  /** A run's table: the bankroll pill shows the stage stack, with no free refill. */
+  setRunMode(on: boolean) {
+    this.root.classList.toggle('run-mode', on);
   }
 
   openDrawer() {

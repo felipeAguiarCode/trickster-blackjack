@@ -81,9 +81,9 @@ describe('Trump 21 — trump variations', () => {
     d.trumps.dealer = [];
     return d;
   };
-  it('has 69 trumps with unique ids', () => {
-    expect(TRUMPS.length).toBe(69);
-    expect(new Set(TRUMPS.map((t) => t.id)).size).toBe(69);
+  it('has 70 trumps with unique ids', () => {
+    expect(TRUMPS.length).toBe(70);
+    expect(new Set(TRUMPS.map((t) => t.id)).size).toBe(70);
   });
   it('draw control: feather, calls, twin, redraw', () => {
     const d = fresh(5, ['feather', 'twin', 'redraw']);
@@ -335,8 +335,8 @@ describe('Trump 21 — the swaps, Redeal, the new lines and the seven-trump hand
     expect(d.player).toEqual([3, 9]);
   });
 
-  it('a hand holds seven trumps; a new one that comes with it full is discarded', () => {
-    expect(MAX_TRUMPS).toBe(7);
+  it('a hand holds five Trick Cards; a new one that comes with it full is discarded', () => {
+    expect(MAX_TRUMPS).toBe(5);
     const d = spot([3, 9], [5, 8], { player: ['reinforce', ...Array<TrumpId>(MAX_TRUMPS - 1).fill('call2')] });
     const ev = d.useTrump('player', 'reinforce');
     expect(d.trumps.player.length).toBe(MAX_TRUMPS);

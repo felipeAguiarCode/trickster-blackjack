@@ -252,8 +252,15 @@ export abstract class TableGame implements GameView {
     await this.spots.setAmounts(this.last);
     this.busy = false;
     this.refreshBetUi();
-    if (this.g.wallet.balance < 5) this.g.hud.toast(t('toast.outOfChips'), 2600);
+    if (this.g.wallet.balance < 5 && this.reportBroke) this.g.hud.toast(t('toast.outOfChips'), 2600);
+    await this.afterRound();
   }
+
+  /** Whether to point at the free refill when the bankroll runs dry. */
+  protected reportBroke = true;
+
+  /** Called when a round is over and the table is ready for the next bet. */
+  protected async afterRound() {}
 
   // ---------------------------------------------------------------- helpers for subclasses
   protected actions(specs: BtnSpec[] | null) {

@@ -25,4 +25,5 @@ Criados para o jogo, sem assets externos:
 - os versos das cartas: doze padrões originais no estilo dos baralhos clássicos de cassino, em doze cores, todos **sem logo**, sem marca e sem nome (não copiam a arte de nenhum baralho real);
 - o estojo do baralho, também sem logo;
 - as Trick Cards, as fichas, as impressões da mesa e os ícones da HUD;
-- os jingles sintetizados (vitória, empate, derrota, nível).
+- a slot machine da Trick Card Slot Machine (gabinete, rolos 3D e alavanca em HTML/CSS) e o mapa da Jornada;
+- os sons sintetizados (vitória, empate, derrota, conquista, a alavanca e os rolos da slot machine, a entrada do chefe).

@@ -39,13 +39,13 @@ export class Lobby {
       row.style.setProperty('--f1', g.felt[0]);
       row.style.setProperty('--f2', g.felt[1]);
       row.dataset.game = g.id;
-      const cards = g.art.map((c, i) => {
+      const cards = g.icon ? [`<span class="gr-icon">${g.icon}</span>`] : g.art.map((c, i) => {
         const k = i - (g.art.length - 1) / 2;
         return `<img alt="" src="${url(c)}" style="transform: translateX(${k * 34}%) rotate(${k * 10}deg) translateY(${Math.abs(k) * 4}%)">`;
       });
       row.innerHTML = `
         <span class="gr-art">${cards.join('')}</span>
-        <span class="gr-text"><b>${g.title.toUpperCase()}</b><small>${tr(g.tagline)}</small></span>
+        <span class="gr-text"><b>${(g.titleKey ? tr(g.titleKey) : g.title).toUpperCase()}</b><small>${tr(g.tagline)}</small></span>
         <span class="gr-go">${ICONS.play}</span>`;
       row.onclick = () => (g.ready ? onPick(g.id) : onSoon(g));
       list.appendChild(row);

@@ -14,8 +14,45 @@ export interface WalletState {
 
 type Listener = (w: Wallet, delta: number) => void;
 
+/** What a table needs from the chips it plays with: the bankroll, or a run's stage stack. */
+export interface Bank {
+  readonly balance: number;
+  canAfford(n: number): boolean;
+  debit(n: number): void;
+  credit(n: number): void;
+  addHand(net: number): void;
+}
 
-export class Wallet {
+/** A stack of chips of its own (a run's stage): it never touches the bankroll. */
+export class StackBank implements Bank {
+  stack = 0;
+  onChange: (n: number) => void = () => {};
+
+  get balance() {
+    return this.stack;
+  }
+
+  canAfford(n: number) {
+    return n <= this.stack + 1e-9;
+  }
+
+  debit(n: number) {
+    if (n <= 0) return;
+    this.stack = Math.round((this.stack - n) * 100) / 100;
+    this.onChange(this.stack);
+  }
+
+  credit(n: number) {
+    if (n <= 0) return;
+    this.stack = Math.round((this.stack + n) * 100) / 100;
+    this.onChange(this.stack);
+  }
+
+  addHand() {}
+}
+
+
+export class Wallet implements Bank {
   s: WalletState;
   private listeners: Listener[] = [];
 

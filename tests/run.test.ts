@@ -1,0 +1,116 @@
+import { describe, expect, it } from 'vitest';
+import { seededRng } from '../src/core/rng';
+import { StackBank } from '../src/core/wallet';
+import { ACHIEVEMENTS, discovered, progress } from '../src/games/trump21/progress';
+import { Duel, MAX_TRUMPS, TRUMPS, type DuelEvent, type TrumpId } from '../src/games/trump21/rules';
+import { advance, BOSS, BOSS_RULES, bossRule, newRun, rewardChoices, stageIndex, stageStack, STAGES_PER_WORLD } from '../src/games/trump21/run';
+
+const spot = (player: number[], dealer: number[], trumps: { player?: TrumpId[]; dealer?: TrumpId[] } = {}, seed = 1) => {
+  const d = new Duel(seededRng(seed));
+  d.start();
+  d.player = player.slice();
+  d.dealer = dealer.slice();
+  d.deck = Array.from({ length: 11 }, (_, i) => i + 1).filter((v) => !player.includes(v) && !dealer.includes(v));
+  d.trumps = { player: (trumps.player ?? []).slice(), dealer: (trumps.dealer ?? []).slice() };
+  return d;
+};
+
+describe('Slot Machine', () => {
+  it('spins new hands of the same size for both sides; the reels show what is dealt', () => {
+    const d = spot([3, 9, 2], [5, 8], { player: ['slotMachine'] });
+    const ev = d.useTrump('player', 'slotMachine');
+    const slots = ev.find((e): e is Extract<DuelEvent, { t: 'slots' }> => e.t === 'slots')!;
+    expect(d.player).toHaveLength(3);
+    expect(d.dealer).toHaveLength(2);
+    expect(slots.player).toEqual(d.player);
+    expect(slots.dealer).toEqual(d.dealer);
+    // the reels come before the draws that deal them
+    const at = ev.indexOf(slots);
+    expect(ev.slice(at + 1).filter((e) => e.t === 'draw')).toHaveLength(5);
+    expect(new Set([...d.player, ...d.dealer, ...d.deck]).size).toBe(11);
+    expect(TRUMPS.find((t) => t.id === 'slotMachine')).toMatchObject({ rarity: 'epic', category: 'manipulation' });
+  });
+});
+
+describe("a fight's settings (the run's bosses)", () => {
+  it('Short Hands, Sealed Deck, Low Line and Rival\'s Favor', () => {
+    const d = new Duel(seededRng(3));
+    d.maxTricks = 3;
+    d.trumps.player = ['call2', 'call3', 'call4'];
+    d.start();
+    expect(d.trumps.player.length).toBe(3);
+    const s = new Duel(seededRng(3));
+    s.sealed = true;
+    s.start();
+    expect(s.trumps.player.length).toBe(0);
+    const l = new Duel(seededRng(3));
+    l.baseTarget = 17;
+    l.start();
+    expect(l.target).toBe(17);
+    const tie = spot([10, 9], [11, 8]);
+    expect(tie.outcome()).toBe(1);
+    tie.tiesToDealer = true;
+    expect(tie.outcome()).toBe(-1);
+    expect(MAX_TRUMPS).toBe(5);
+  });
+});
+
+describe('Trickster Run', () => {
+  it('three stages and a boss per world, 3,000–5,000 chips a stage and 10,000 for a boss', () => {
+    for (let i = 0; i < 50; i++) {
+      const n = stageStack(i % 3);
+      expect(n).toBeGreaterThanOrEqual(3000);
+      expect(n).toBeLessThanOrEqual(5000);
+      expect(n % 500).toBe(0);
+    }
+    expect(stageStack(BOSS)).toBe(10000);
+    const r = newRun();
+    expect([r.world, r.stage]).toEqual([1, 0]);
+    expect(r.player).toBe(r.rival);
+    expect(BOSS_RULES).toContain(r.bosses[1]);
+    for (let i = 0; i < STAGES_PER_WORLD - 1; i++) advance(r);
+    expect(r.stage).toBe(BOSS);
+    expect(r.player).toBe(10000);
+    expect(bossRule(r)).toBe(r.bosses[1]);
+    advance(r);
+    expect([r.world, r.stage]).toEqual([2, 0]);
+    expect(r.bosses[2]).toBeDefined();
+    expect(stageIndex(2, 0)).toBe(4);
+  });
+
+  it('a stage stack is its own bank', () => {
+    const b = new StackBank();
+    b.stack = 100;
+    b.debit(40);
+    b.credit(15.5);
+    expect(b.balance).toBe(75.5);
+    expect(b.canAfford(80)).toBe(false);
+  });
+
+  it('a reward is three different Trick Cards; after a boss, Rare or better', () => {
+    for (let i = 0; i < 40; i++) {
+      const a = rewardChoices(false);
+      expect(new Set(a).size).toBe(3);
+      const b = rewardChoices(true);
+      expect(b.every((id) => ['rare', 'epic', 'legendary'].includes(TRUMPS.find((t) => t.id === id)!.rarity))).toBe(true);
+    }
+  });
+});
+
+describe('the Museum and the achievements', () => {
+  it('a Trick Card played goes to the Museum and unlocks what it earns', () => {
+    const got: string[] = [];
+    const found: TrumpId[] = [];
+    progress.listenUnlock((l) => got.push(...l.map((a) => a.id)));
+    progress.listenDiscover((id) => found.push(id));
+    const before = discovered(progress.s);
+    progress.trick('jackpot');
+    progress.trick('jackpot');
+    expect(found).toEqual(['jackpot']);
+    expect(discovered(progress.s)).toBe(before + 1);
+    expect(got).toContain('legend');
+    progress.round({ won: true, net: 1200, exact: true, bothBust: false, jackpot: true });
+    expect(got).toEqual(expect.arrayContaining(['firstWin', 'bullseye', 'jackpot', 'highRoller']));
+    expect(new Set(ACHIEVEMENTS.map((a) => a.id)).size).toBe(ACHIEVEMENTS.length);
+  });
+});

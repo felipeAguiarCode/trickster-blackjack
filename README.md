@@ -8,10 +8,19 @@ A portrait, mobile-first 3D card game made with **three.js**: **Trump 21**, a du
 
 Trickster Blackjack is a fork of [Villa Lago Casino](https://github.com/felipeAguiarCode/villa-lago-casino) that keeps only its Trump 21 table. The card backs and the deck box carry no logo.
 
+## Modes
+
+The title screen opens four modes.
+
+- **Trickster Run** (roguelite): climb world after world, each with three stages and a boss (1-1, 1-2, 1-3, 1-BOSS…). A stage is a duel of chip stacks: both sides start with 3,000–5,000 chips (10,000 against a boss), and it is over when one side has taken all of the other's chips, in one round or many. Win and you pick one of three Trick Cards to take on (your hand travels with you); lose your stack and the run is over, back to World 1, with your best stage kept as your record. Every boss fight has a random condition shown on the map before it: Blind Table (every card face down), Short Hands (three Trick Cards at most), Hidden Rival (the rival's cards stay hidden), Counted Moves (three moves a round), Sealed Deck (no new Trick Cards), Low Line (the target starts at 17) or Rival's Favor (ties go to the rival). The rivals grow bolder world by world.
+- **Trump 21**: the single table, played with your bankroll.
+- **Museum**: every Trick Card you have played, with the share of the collection you know; tap a card to see it up close. Play every one of them to complete it.
+- **Achievements**: 25 of them, in bronze, silver, gold and platinum. Each one unlocks with an "Achievement unlocked" notice and its own chime (original, synthesized).
+
 ## Trump 21
 
 - One deck of eleven cards, **1 to 11**. Get closer to the target than the dealer without going over; the target starts at 21.
-- **69 Trick Cards** change the target, the draws and the stakes. Each has:
+- **70 Trick Cards** change the target, the draws and the stakes. Each has:
   - a **rarity**, its colour, which sets how often it is dealt: of the cards dealt, 45% are Common (grey), 30% Uncommon (green), 15% Rare (blue), 8% Epic (purple) and 2% Legendary (gold);
   - a **category**, the badge in its corner, which tells what it is for: Attack, Defense, Manipulation, Betting, Intelligence, Rule Breaker, Utility or Recovery. The codex in the rules lists the cards by category.
 - Among them:
@@ -23,8 +32,9 @@ Trickster Blackjack is a fork of [Villa Lago Casino](https://github.com/felipeAg
   - **Low Swap / High Swap** (your lowest or highest card for the dealer's);
   - **Hand Swap** (the whole hands change places);
   - **Redeal** (both hands back into the deck and dealt again, one card each in turn);
-  - the second wave, one or more in every category: Restock, Windfall, Trade, Copycat (Utility); Count, Scout (Intelligence); Raise / Lower the Bar, Wild Target, Sudden Death (Rule Breaker); Lock, Mirror, Immunity (Defense); Jinx, Purge (Attack); Bust Bounty, Jackpot (Betting); Undo, Mulligan (Recovery).
-- A hand holds up to **seven Trick Cards**. One that arrives when the hand is full shows on screen and is discarded.
+  - the second wave, one or more in every category: Restock, Windfall, Trade, Copycat (Utility); Count, Scout (Intelligence); Raise / Lower the Bar, Wild Target, Sudden Death (Rule Breaker); Lock, Mirror, Immunity (Defense); Jinx, Purge (Attack); Bust Bounty, Jackpot (Betting); Undo, Mulligan (Recovery);
+  - **Slot Machine** (Epic): both hands go back and a slot machine spins new hands of the same size, one 3D reel per card, for you and the rival.
+- A hand holds up to **five Trick Cards**. One that arrives when the hand is full shows on screen and is discarded, until you play one.
 - About one hit in five turns up a **bonus Trick Card** instead of the card. It flies out of the deck with its own sound, the turn stays yours and the next hit is a sure card.
 - **Press and hold** a Trick Card to read what it does; a tap plays it.
 
@@ -58,6 +68,6 @@ All third-party assets are CC0 or open licensed; see [CREDITS.md](CREDITS.md). T
 
 ### Português
 
-Trickster Blackjack é um jogo de cartas 3D para celular em pé, feito com three.js. Ele é um fork do Villa Lago Casino e mantém só a mesa **Trump 21**: um duelo até 21 contra o dealer com um baralho de 1 a 11 e 69 Trick Cards. Os versos têm 12 padrões e 12 cores. O verso das cartas e o estojo do baralho não têm logo.
+Trickster Blackjack é um jogo de cartas 3D para celular em pé, feito com three.js. Ele é um fork do Villa Lago Casino e mantém só a mesa **Trump 21**: um duelo até 21 contra o dealer com um baralho de 1 a 11 e 70 Trick Cards. Tem a Jornada Trickster (roguelite com mundos de três fases e um chefe), o Museu das Trick Cards e 25 conquistas. Os versos têm 12 padrões e 12 cores. O verso das cartas e o estojo do baralho não têm logo.
 
 O jogo usa somente fichas fictícias, sem dinheiro real. Jogue no navegador em https://felipeaguiarcode.github.io/trickster-blackjack/ ou rode com `npm install` e `npm run dev`.

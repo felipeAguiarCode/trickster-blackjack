@@ -1,6 +1,6 @@
 import type { Sfx } from '../audio/sfx';
 import type { Settings } from '../core/settings';
-import type { Wallet } from '../core/wallet';
+import type { Bank } from '../core/wallet';
 import type { CardFactory } from '../table/cardMesh';
 import type { ChipSet } from '../table/chips';
 import type { Fx } from '../table/fx';
@@ -16,7 +16,8 @@ export interface GameCtx {
   fx: Fx;
   hud: Hud;
   sfx: Sfx;
-  wallet: Wallet;
+  /** The chips the table plays with: the bankroll, or a run's stage stack. */
+  wallet: Bank;
   settings: Settings;
 }
 
@@ -42,4 +43,8 @@ export interface GameInfo {
   felt: [string, string];
   art: string[];
   ready: boolean;
+  /** An i18n key for the title (else `title`). */
+  titleKey?: string;
+  /** A picture instead of cards (SVG markup). */
+  icon?: string;
 }

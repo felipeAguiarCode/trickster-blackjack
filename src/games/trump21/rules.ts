@@ -9,8 +9,8 @@ import { cryptoRng, shuffle, type Rng } from '../../core/rng';
  * the next hit is a sure card, so the bonus never costs the draw. The dealer's hits bring a trump
  * along with the card (TRUMP_ON_HIT).
  *
- * A trump hand holds seven (MAX_TRUMPS); a new one that comes with the player's hand full is
- * discarded at once. Safe Exit (the player's, rare) ends the round at once and half of every
+ * A Trick Card hand holds five (MAX_TRUMPS); a new one that comes with a full hand is discarded
+ * at once, until one is played. Safe Exit (the player's, rare) ends the round at once and half of every
  * stake comes back (`exited`, `payout`). Target cards set the line to 17, 18, 19, 20, 21, 22, 23,
  * 24, 27 or 29.
  *
@@ -103,7 +103,8 @@ export type TrumpId =
   | 'windfall'
   | 'suddenDeath'
   | 'jackpot'
-  | 'immunity';
+  | 'immunity'
+  | 'slotMachine';
 
 export type Rarity = 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary';
 export const RARITIES: Rarity[] = ['common', 'uncommon', 'rare', 'epic', 'legendary'];
@@ -207,6 +208,7 @@ export const TRUMPS: TrumpInfo[] = [
   { id: 'suddenDeath', rarity: 'epic', category: 'ruleBreaker' },
   { id: 'jackpot', rarity: 'legendary', category: 'betting' },
   { id: 'immunity', rarity: 'legendary', category: 'defense' },
+  { id: 'slotMachine', rarity: 'epic', category: 'manipulation' },
 ];
 
 /** Of the cards dealt to the player, the share of each rarity. */
@@ -218,8 +220,8 @@ const TIER_SIZE = Object.fromEntries(RARITIES.map((r) => [r, TRUMPS.filter((t) =
 export const dealWeight = (id: TrumpId): number => RARITY_SHARE[rarityOf(id)] / TIER_SIZE[rarityOf(id)];
 export const PLAYER_TRUMPS: TrumpId[] = TRUMPS.map((t) => t.id);
 export const DEALER_TRUMPS: TrumpId[] = TRUMPS.filter((t) => t.dealer).map((t) => t.id);
-/** A trump hand holds seven at most (the player's: a new one that comes with the hand full is discarded at once). */
-export const MAX_TRUMPS = 7;
+/** A Trick Card hand holds five at most (a new one that comes with the hand full is discarded at once, until one is played). */
+export const MAX_TRUMPS = 5;
 /** Chance that a card the dealer hits brings a trump along with it. */
 export const TRUMP_ON_HIT = 0.3;
 /** Chance that the player's hit turns up a bonus trump instead of the card (the next hit is then a sure card). */
@@ -249,6 +251,7 @@ export const ATTACK_TRUMPS: TrumpId[] = [
   'trade',
   'jinx',
   'purge',
+  'slotMachine',
 ];
 /** Trick Cards that take the opponent's Trick Cards: a Lock stops them. */
 const TRICK_THEFT: TrumpId[] = ['shatter', 'pickpocket', 'trade', 'purge'];
@@ -293,6 +296,11 @@ export type DuelEvent =
   | { t: 'purge'; n: number }
   /** Sudden Death: the round ends now. */
   | { t: 'sudden' }
+  /**
+   * Slot Machine: every card of both hands goes back into the deck and the reels spin new hands of
+   * the same size; `player` / `dealer` are the cards they land on (the draws that follow deal them).
+   */
+  | { t: 'slots'; side: Side; player: number[]; dealer: number[] }
   /**
    * Low Swap / High Swap (`a`: the card `side` gave, `b`: the one it took, each to the other's
    * place in the hand) or Hand Swap (the two hands change places).
@@ -346,6 +354,14 @@ export class Duel {
   jinx = false;
   /** Bust Bounty: a win while the dealer is over the target pays one more. */
   bustBounty = false;
+  /** The most Trick Cards a hand holds (a run's boss may lower it). */
+  maxTricks = MAX_TRUMPS;
+  /** No new Trick Cards are dealt (a run's boss condition). */
+  sealed = false;
+  /** The target every round starts at (a run's boss may lower it). */
+  baseTarget = 21;
+  /** Ties go to the dealer instead of the player (a run's boss condition). */
+  tiesToDealer = false;
   /** The player's last hit drew a bonus trump instead of a card: still the player's turn. */
   lastHitBonus = false;
   private sure = false;
@@ -431,11 +447,12 @@ export class Duel {
   }
 
   /**
-   * A new trump, up to seven in a hand. One that comes with the player's hand full is discarded at
+   * A new trump, up to five in a hand. One that comes with the player's hand full is discarded at
    * once (a full hand turns up no bonus trump on a hit); the dealer's full hand just gets none.
    */
   private grant(side: Side, chance: number, bonus = false): boolean {
-    const full = this.trumps[side].length >= MAX_TRUMPS;
+    if (this.sealed) return false;
+    const full = this.trumps[side].length >= this.maxTricks;
     if (full && (side === 'dealer' || bonus)) return false;
     if (this.rng(1000) >= chance * 1000) return false;
     const id = this.pickTrump(side);
@@ -453,7 +470,7 @@ export class Duel {
     this.deck = shuffle(Array.from({ length: 11 }, (_, i) => i + 1), this.rng);
     this.player = [];
     this.dealer = [];
-    this.target = 21;
+    this.target = this.baseTarget;
     this.guard = false;
     this.fortress = false;
     this.stakes = 1;
@@ -584,6 +601,8 @@ export class Duel {
         return side === 'player' && this.winMult < 5;
       case 'immunity':
         return side === 'player' && !this.immune;
+      case 'slotMachine':
+        return side === 'player' && me.length + opp.length > 0;
       case 'precision':
       case 'feather':
         return this.deck.length > 0;
@@ -750,7 +769,7 @@ export class Duel {
         const list = this.trumps[other];
         const [got] = list.splice(this.rng(list.length), 1);
         this.emit({ t: 'lose', side: other, id: got, by: 'pickpocket' });
-        if (this.trumps[side].length < MAX_TRUMPS) {
+        if (this.trumps[side].length < this.maxTricks) {
           this.trumps[side].push(got);
           this.emit({ t: 'gain', side, id: got });
         } else this.emit({ t: 'overflow', side, id: got });
@@ -916,7 +935,7 @@ export class Duel {
       case 'copycat': {
         const list = this.trumps[other];
         const copy = list[this.rng(list.length)];
-        if (this.trumps[side].length < MAX_TRUMPS) {
+        if (this.trumps[side].length < this.maxTricks) {
           this.trumps[side].push(copy);
           this.emit({ t: 'gain', side, id: copy });
         } else this.emit({ t: 'overflow', side, id: copy });
@@ -962,6 +981,22 @@ export class Duel {
         this.stood = { player: true, dealer: true };
         this.emit({ t: 'sudden' });
         break;
+      case 'slotMachine': {
+        // every card back into the deck; the reels deal new hands of the same size
+        const n: Record<Side, number> = { player: this.player.length, dealer: this.dealer.length };
+        this.deck = shuffle([...this.deck, ...this.player, ...this.dealer], this.rng);
+        this.player = [];
+        this.dealer = [];
+        this.knownTop = false;
+        this.glimpsed = false;
+        const mark = this.evs.length;
+        for (let i = 0; i < n.player; i++) this.give('player');
+        for (let i = 0; i < n.dealer; i++) this.give('dealer');
+        // the reels show what the draws (Jinx included) are about to deal, so they come first
+        this.evs.splice(mark, 0, { t: 'slots', side, player: [...this.player], dealer: [...this.dealer] });
+        drew();
+        break;
+      }
     }
   }
 
@@ -971,10 +1006,11 @@ export class Duel {
     const d = this.total('dealer');
     const pb = p > this.target;
     const db = d > this.target;
-    if (pb && db) return p <= d ? 1 : -1;
+    const tie = this.tiesToDealer ? -1 : 1;
+    if (pb && db) return p < d ? 1 : p > d ? -1 : tie;
     if (pb) return -1;
     if (db) return 1;
-    return p >= d ? 1 : -1;
+    return p > d ? 1 : p < d ? -1 : tie;
   }
 
   /** What a win pays (to 1): 1, 2 with Bounty, plus BULLSEYE_EXTRA when Bullseye lands exactly on the target. */

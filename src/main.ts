@@ -9,6 +9,7 @@ import '@fontsource/barlow-condensed/latin-600-italic.css';
 import '@fontsource/barlow-condensed/latin-700-italic.css';
 import '@fontsource/barlow-condensed/latin-800-italic.css';
 import './ui/hud.css';
+import './ui/screens.css';
 import { setLang, t } from './core/i18n';
 import { loadSettings } from './core/settings';
 import { App } from './app';

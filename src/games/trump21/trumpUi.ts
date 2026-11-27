@@ -19,7 +19,7 @@ addStrings(
     'tu.notNow': "Can't be played right now",
     'tu.hold': 'Hold a Trick Card to see what it does',
     'tu.full': 'HAND FULL',
-    'tu.fullSub': 'Seven Trick Cards at most: this one is discarded',
+    'tu.fullSub': 'Five Trick Cards at most: this one is discarded',
   },
   {
     'tu.bonus': 'TRICK CARD BÔNUS!',
@@ -28,7 +28,7 @@ addStrings(
     'tu.notNow': 'Não pode ser usada agora',
     'tu.hold': 'Segure uma Trick Card para ver o que ela faz',
     'tu.full': 'MÃO CHEIA',
-    'tu.fullSub': 'No máximo sete Trick Cards: esta é descartada',
+    'tu.fullSub': 'No máximo cinco Trick Cards: esta é descartada',
   },
 );
 

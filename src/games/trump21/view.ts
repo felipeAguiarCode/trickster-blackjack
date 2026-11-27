@@ -5,12 +5,14 @@ import { collectCards, dealCard, flipCard, slideCard, wait } from '../../table/a
 import { CARD_H, REST_Y, type Card3D } from '../../table/cardMesh';
 import { FONT, GOLD, INK_SOFT, tablePrint } from '../../table/prints';
 import type { Pin } from '../../ui/hud';
-import { ICONS, type IconName } from '../../ui/icons';
 import { highlightCards, type SpotDef } from '../kit';
 import { TableGame } from '../tableGame';
 import type { GameCtx } from '../types';
 import { CATEGORIES, categoryOf, Duel, RARITIES, rarityOf, TRUMPS, type DuelEvent, type Side, type TrumpId } from './rules';
 import { CAT_ICON, catInfo, rarityShare } from './categories';
+import { trumpFace } from './cardArt';
+import { progress } from './progress';
+import { spinSlotMachine } from './slotMachine';
 import { cardDataURL } from '../../table/cardFaces';
 import { bindTrump, centreIn, flyBonusTrump, trumpInner, type TrumpCardInfo } from './trumpUi';
 
@@ -163,6 +165,10 @@ addStrings(
     't21.reflect': 'Mirror! {name} turns back on the dealer',
     't21.purge': 'The dealer lost {n} Trick Cards',
     't21.sudden': 'Sudden Death: the round ends now',
+    't21.slotsYou': 'YOU',
+    't21.slotsRival': 'RIVAL',
+    'tr.slotMachine': 'Slot Machine',
+    'tr.slotMachine.d': 'Both hands go back and the reels spin new ones of the same size, for you and the dealer',
     't21.immune': 'Immunity! {name} does nothing',
     't21.locked': 'Lock! Your Trick Cards are safe from {name}',
     'tr.safeExit': 'Safe Exit',
@@ -199,7 +205,7 @@ addStrings(
       <h4>Winning</h4>
       <p>Closest to the <b>target</b> (21 unless a Trick Card changes it) without going over wins 1:1. If both bust, the lower total wins. <b>Ties go to you.</b> <b>Safe Exit</b> ends the round at once and half your bet comes back.</p>
       <h4>Trick Cards</h4>
-      <p>Each round you and the dealer get a Trick Card (up to <b>seven</b>, kept between rounds; one that comes with your hand full is discarded at once). Tap a Trick Card to play it any time on your turn; <b>press and hold it to read what it does</b> without playing it. There are {n} of them. Each has a <b>rarity</b>, its colour, which sets how often it is dealt, and a <b>category</b>, the badge in its corner, which tells what it is for.</p>
+      <p>Each round you and the dealer get a Trick Card (up to <b>five</b>, kept between rounds; one that comes with your hand full is discarded at once, until you play one). Tap a Trick Card to play it any time on your turn; <b>press and hold it to read what it does</b> without playing it. There are {n} of them. Each has a <b>rarity</b>, its colour, which sets how often it is dealt, and a <b>category</b>, the badge in its corner, which tells what it is for.</p>
       <p><b>Bonus Trick Cards:</b> about one hit in five turns up a Trick Card instead of your card. It joins your hand with its own sound, the turn stays yours, and your next hit is a sure card, so the bonus never costs you your draw. The dealer's cards can bring a Trick Card along too.</p>
       <p>The dealer plays Trick Cards too! A <b>Barrier</b> blocks the next attack Trick Card played against its owner.</p>
       <p>Target cards set the line to 17, 18, 19, 20, 21, 22, 23, 24, 27 or 29.</p>`,
@@ -350,6 +356,10 @@ addStrings(
     't21.reflect': 'Espelho! {name} volta para o dealer',
     't21.purge': 'O dealer perdeu {n} Trick Cards',
     't21.sudden': 'Morte Súbita: a rodada acaba agora',
+    't21.slotsYou': 'VOCÊ',
+    't21.slotsRival': 'RIVAL',
+    'tr.slotMachine': 'Slot Machine',
+    'tr.slotMachine.d': 'As duas mãos voltam e os rolos sorteiam mãos novas do mesmo tamanho, para você e para o dealer',
     't21.immune': 'Imunidade! {name} não faz nada',
     't21.locked': 'Cadeado! Suas Trick Cards estão a salvo de {name}',
     'tr.safeExit': 'Saída Segura',
@@ -386,7 +396,7 @@ addStrings(
       <h4>Vitória</h4>
       <p>Quem chegar mais perto do <b>alvo</b> (21, a não ser que uma Trick Card mude) sem passar ganha 1:1. Se os dois estourarem, vence o total menor. <b>Empate é seu.</b> A <b>Saída Segura</b> encerra a rodada na hora e metade da aposta volta.</p>
       <h4>Trick Cards</h4>
-      <p>A cada rodada você e o dealer ganham uma Trick Card (até <b>sete</b>, guardadas entre rodadas; uma que chega com a sua mão cheia é descartada na hora). Toque numa Trick Card para usá-la no seu turno; <b>segure-a para ler o que ela faz</b> sem usá-la. São {n}. Cada uma tem uma <b>raridade</b>, a sua cor, que define com que frequência ela sai, e uma <b>categoria</b>, o selo no canto, que diz para que ela serve.</p>
+      <p>A cada rodada você e o dealer ganham uma Trick Card (até <b>cinco</b>, guardadas entre rodadas; uma que chega com a sua mão cheia é descartada na hora, até você usar alguma). Toque numa Trick Card para usá-la no seu turno; <b>segure-a para ler o que ela faz</b> sem usá-la. São {n}. Cada uma tem uma <b>raridade</b>, a sua cor, que define com que frequência ela sai, e uma <b>categoria</b>, o selo no canto, que diz para que ela serve.</p>
       <p><b>Trick Cards bônus:</b> mais ou menos um pedido em cada cinco tira uma Trick Card no lugar da sua carta. Ela entra na sua mão com um som próprio, o turno continua seu e o próximo pedido é carta garantida, então o bônus nunca custa o seu saque. As cartas do dealer também podem trazer uma Trick Card junto.</p>
       <p>O dealer também usa Trick Cards! A <b>Barreira</b> bloqueia a próxima Trick Card de ataque usada contra quem a jogou.</p>
       <p>As Trick Cards de alvo levam a linha para 17, 18, 19, 20, 21, 22, 23, 24, 27 ou 29.</p>`,
@@ -394,181 +404,20 @@ addStrings(
 );
 
 const V = { dealer: 0.245, target: 0.372, player: 0.5 };
-/** Low Swap / High Swap: two cards under a two-way arrow, an arrow cut out of each (down: low, up: high). */
-function swapArt(high: boolean) {
-  const mark = (x: number) => (high ? `M${x - 2.2} 17.6h4.4L${x} 13.6z` : `M${x - 2.2} 13.6h4.4L${x} 17.6z`);
-  return (
-    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1.5 5 5.5 1.5v2.4h13V1.5l4 3.5-4 3.5V6.1h-13v2.4z"/>' +
-    `<path fill-rule="evenodd" d="M2 10h8.2v12H2z${mark(6.1)}M13.8 10H22v12h-8.2z${mark(17.9)}"/></svg>`
-  );
-}
-/** Art of the newer trumps, drawn like the shared 24×24 icons. */
-const art = (d: string, evenodd = false) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path${evenodd ? ' fill-rule="evenodd"' : ''} d="${d}"/></svg>`;
-const NEW_ART = {
-  // an arrow lifting a card off the hand
-  lighten: art('M12 1.8l6.4 6.9H14v6.6h-4V8.7H5.6zM4 17h16v2.6H4zM6.6 20.9h10.8v1.6H6.6z'),
-  // a magnet pulling the card over
-  heist: art('M4 8.2h5v3.1a3 3 0 0 0 6 0V8.2h5v3.1a8 8 0 0 1-16 0zM4 3h5v4H4zM15 3h5v4h-5z'),
-  // a gift box with its bow
-  gift: art('M3 8.4h8v3.8H3zM13 8.4h8v3.8h-8zM4 13.4h7v7.8H4zM13 13.4h7v7.8h-7zM12 8.2c-1.6-4-6.2-4.6-5.6-1.6C6.9 8.2 12 8.2 12 8.2zM12 8.2c1.6-4 6.2-4.6 5.6-1.6C17.1 8.2 12 8.2 12 8.2z'),
-  // two bolts: two cards forced on the dealer
-  overload: art('M9 1.5 2.5 12.8h4.3l-1.7 9.7 7.5-12.4H8.3zM18.5 1.5 12 12.8h4.3l-1.7 9.7 7.5-12.4h-4.3z'),
-  // rewind
-  rewind: art('M11.6 5v14L2 12zM21.6 5v14L12 12z'),
-  // a brick wall
-  barrier: art('M2 3.6h9.2V8H2zM12.8 3.6H22V8h-9.2zM2 9.8h4.4v4.4H2zM8 9.8h8v4.4H8zM17.6 9.8H22v4.4h-4.4zM2 16h9.2v4.4H2zM12.8 16H22v4.4h-9.2z'),
-  // a target with an arrow struck dead centre (Precision's target has no arrow)
-  bullseye:
-    '<svg viewBox="0 0 24 24" aria-hidden="true">' +
-    '<path fill-rule="evenodd" d="M10 5.5a8.5 8.5 0 1 0 0 17a8.5 8.5 0 1 0 0-17zM10 8a6 6 0 1 0 0 12a6 6 0 1 0 0-12zM10 10.5a3.5 3.5 0 1 0 0 7a3.5 3.5 0 1 0 0-7z"/>' +
-    '<path d="M9.3 13.3 18.9 3.7l1.4 1.4-9.6 9.6z M17.6 1.6l.9 2.6 2.6.9 2.1-2.1-2.3-.7-.7-2.3z"/></svg>',
-  // a card with a plus: new trumps
-  reinforce: art('M5 2h14v20H5zM7.2 4.2v15.6h9.6V4.2zM11 8h2v3h3v2h-3v3h-2v-3H8v-2h3z', true),
-  // two cards under a two-way arrow, each marked low (down) or high (up)
-  swapLow: swapArt(false),
-  swapHigh: swapArt(true),
-  // two fanned hands under a two-way arrow
-  swapHands:
-    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1.5 5 5.5 1.5v2.4h13V1.5l4 3.5-4 3.5V6.1h-13v2.4z"/>' +
-    '<rect x="1.3" y="11" width="7" height="11" rx="1.2" opacity=".55" transform="rotate(-12 4.8 16.5)"/><rect x="4.2" y="10.4" width="7" height="11" rx="1.2"/>' +
-    '<rect x="15.7" y="11" width="7" height="11" rx="1.2" opacity=".55" transform="rotate(12 19.2 16.5)"/><rect x="12.8" y="10.4" width="7" height="11" rx="1.2"/></svg>',
-  // the deck, dealing out to both sides again
-  // a card with an arrow dropping into it
-  restock: art('M6 9.4h12V22H6zM8.2 11.6v8.2h7.6v-8.2zM12 1.4l4 4.2h-2.6v3H10.6v-3H8z', true),
-  // tally marks, crossed
-  count: art('M4 4h2.2v16H4zM8.6 4h2.2v16H8.6zM13.2 4h2.2v16h-2.2zM17.8 4H20v16h-2.2zM2 14.6 22 7.4V10L2 17.2z'),
-  // binoculars
-  scout:
-    '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6.4" cy="15.4" r="4.6"/><circle cx="17.6" cy="15.4" r="4.6"/><path d="M3.4 12.4 6.6 4h3.4v8.4zM20.6 12.4 17.4 4H14v8.4zM10 7.6h4v4.4h-4z"/></svg>',
-  // two cards changing places
-  trade:
-    '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="9" width="8" height="12.5" rx="1.2"/><rect x="14" y="2.5" width="8" height="12.5" rx="1.2"/>' +
-    '<path d="M4.5 6.4h5V4l3.6 3.4-3.6 3.4V8.6h-5zM19.5 18.6h-5V21l-3.6-3.4 3.6-3.4v2.4h5z"/></svg>',
-  // a starburst
-  bustBounty: art('M12 1.5l2.2 5.6 5.8-2-2.6 5.4 5.1 3.1-5.8 1.4.9 6-4.9-3.5-3.5 4.9-.9-6L2.5 17l3.7-4.7L1.8 8.6l6 .3z'),
-  // an arrow turning back over two cards
-  undo: art('M8 3.4 2 8.9l6 5.5V11h6.4a3.6 3.6 0 0 1 0 7.2H9.6v3H14.4a6.6 6.6 0 0 0 0-13.2H8z'),
-  // a hand mirror with a glint
-  mirror:
-    '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M12 1.5c4.4 0 7.5 3.8 7.5 8.3S16.4 18 12 18s-7.5-3.7-7.5-8.2S7.6 1.5 12 1.5zm0 2.4c-3 0-5.1 2.6-5.1 5.9s2.1 5.8 5.1 5.8 5.1-2.5 5.1-5.8S15 3.9 12 3.9z"/>' +
-    '<path d="M10.8 18h2.4v2.4H17v2.1H7v-2.1h3.8zM8.8 8.2l3.8-3 .9 1.1-3.8 3z"/></svg>',
-  // a black cat's head
-  jinx: art('M3.6 2.6l4.6 4.6a9.4 9.4 0 0 1 7.6 0l4.6-4.6v10c0 5.2-3.8 8.9-8.4 8.9s-8.4-3.7-8.4-8.9zM8.4 11.2l2.6 1.6-2.6 1.4zM15.6 11.2 13 12.8l2.6 1.4z', true),
-  // two cards alike, an equals sign under them
-  copycat:
-    '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="2.5" width="8" height="12.5" rx="1.2"/><rect x="13.5" y="2.5" width="8" height="12.5" rx="1.2"/><path d="M7 17.4h10v2H7zM7 20.6h10v2H7z"/></svg>',
-  // a hand of two cards under a turning arrow
-  mulligan:
-    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.6a10 10 0 0 1 9.1 5.9l1.9-.9-.6 5.4-4.9-2.4 1.6-.8A7.3 7.3 0 0 0 12 4.3z"/>' +
-    '<rect x="3.4" y="9.6" width="7.4" height="11.4" rx="1.1" transform="rotate(-12 7.1 15.3)"/><rect x="10.6" y="9.8" width="7.4" height="11.4" rx="1.1" transform="rotate(10 14.3 15.5)"/></svg>',
-  // a die
-  wildTarget: art('M4.4 3h15.2c.8 0 1.4.6 1.4 1.4v15.2c0 .8-.6 1.4-1.4 1.4H4.4C3.6 21 3 20.4 3 19.6V4.4C3 3.6 3.6 3 4.4 3zM8 6.3a1.7 1.7 0 1 0 0 3.4 1.7 1.7 0 0 0 0-3.4zM16 6.3a1.7 1.7 0 1 0 0 3.4 1.7 1.7 0 0 0 0-3.4zM12 10.3a1.7 1.7 0 1 0 0 3.4 1.7 1.7 0 0 0 0-3.4zM8 14.3a1.7 1.7 0 1 0 0 3.4 1.7 1.7 0 0 0 0-3.4zM16 14.3a1.7 1.7 0 1 0 0 3.4 1.7 1.7 0 0 0 0-3.4z', true),
-  // three cards over a cross
-  purge:
-    '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="2.6" width="6.6" height="10" rx="1" opacity=".55" transform="rotate(-14 6.3 7.6)"/><rect x="8.7" y="1.6" width="6.6" height="10" rx="1" opacity=".8"/><rect x="14.4" y="2.6" width="6.6" height="10" rx="1" opacity=".55" transform="rotate(14 17.7 7.6)"/>' +
-    '<path d="M7 14.6l1.8-1.8 3.2 3.2 3.2-3.2 1.8 1.8-3.2 3.2 3.2 3.2-1.8 1.8-3.2-3.2-3.2 3.2L7 21.8l3.2-3.2z"/></svg>',
-  // three new cards fanned out, a plus under them
-  windfall:
-    '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.2" y="4.6" width="6.6" height="10.4" rx="1" transform="rotate(-16 5.5 9.8)"/><rect x="8.7" y="2.6" width="6.6" height="10.4" rx="1"/><rect x="15.2" y="4.6" width="6.6" height="10.4" rx="1" transform="rotate(16 18.5 9.8)"/>' +
-    '<path d="M11 15.6h2v2.6h2.6v2H13v2.6h-2v-2.6H8.4v-2H11z"/></svg>',
-  // an hourglass
-  suddenDeath: art('M5 2h14v2.2h-1.4c0 3.6-2.2 5.6-3.9 7.8 1.7 2.2 3.9 4.2 3.9 7.8H19V22H5v-2.2h1.4c0-3.6 2.2-5.6 3.9-7.8C8.6 9.8 6.4 7.8 6.4 4.2H5z'),
-  // a cut gem
-  jackpot: art('M6.4 3h11.2L22 9 12 21.6 2 9zM4.8 8.4h14.4l-.6-.9H5.4zM11.4 4.4h1.2v4h-1.2z', true),
-  // a shield with a star cut out of it
-  immunity: art('M12 1.5 20.5 5v6.6c0 5.2-3.6 9.6-8.5 11-4.9-1.4-8.5-5.8-8.5-11V5zM12 6.2l1.6 3.4 3.7.4-2.8 2.5.8 3.7L12 14.3l-3.3 1.9.8-3.7-2.8-2.5 3.7-.4z', true),
-  safeExit:
-    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 1.8h11v5.6h-2.2V4H4.7v16h6.6v-3.4h2.2v5.6h-11z"/>' +
-    '<path d="M4.7 4l5.4 1.6v14.6L4.7 20z" opacity=".55"/><path d="M11.6 10.8h6.2V7.6l4.7 4.4-4.7 4.4v-3.2h-6.2z"/></svg>',
-  redeal:
-    '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8.5" y="1.5" width="7" height="10" rx="1.2" opacity=".5"/><rect x="8.5" y="3.8" width="7" height="10" rx="1.2" opacity=".75"/>' +
-    '<rect x="8.5" y="6.1" width="7" height="10" rx="1.2"/><path d="M7.2 18.4H4.6v2.3L1 17.6l3.6-3.1v2.3h2.6zM16.8 18.4h2.6v2.3l3.6-3.1-3.6-3.1v2.3h-2.6z"/></svg>',
-};
-
-const TRUMP_ICON: Record<TrumpId, { icon?: IconName; text?: string; svg?: string }> = {
-  glimpse: { icon: 'eye' },
-  precision: { icon: 'target' },
-  feather: { icon: 'feather' },
-  call1: { text: '1' },
-  call2: { text: '2' },
-  call3: { text: '3' },
-  call4: { text: '4' },
-  call5: { text: '5' },
-  call6: { text: '6' },
-  call7: { text: '7' },
-  call8: { text: '8' },
-  lighten: { svg: NEW_ART.lighten },
-  twin: { icon: 'twin' },
-  redraw: { icon: 'cycle' },
-  recall: { icon: 'redo' },
-  foresight: { icon: 'crystal' },
-  reshuffle: { icon: 'shuffle' },
-  line17: { text: '17' },
-  line18: { text: '18' },
-  line19: { text: '19' },
-  line20: { text: '20' },
-  reset21: { text: '21' },
-  line22: { text: '22' },
-  line23: { text: '23' },
-  line24: { text: '24' },
-  line27: { text: '27' },
-  line29: { text: '29' },
-  burn: { icon: 'flame' },
-  switch: { icon: 'swap' },
-  force: { icon: 'bolt' },
-  freeze: { icon: 'snow' },
-  shatter: { icon: 'crack' },
-  pickpocket: { icon: 'grab' },
-  blindfold: { icon: 'mask' },
-  guard: { icon: 'shield' },
-  fortress: { icon: 'castle' },
-  stakes: { icon: 'chips' },
-  bounty: { icon: 'crown' },
-  heist: { svg: NEW_ART.heist },
-  gift: { svg: NEW_ART.gift },
-  overload: { svg: NEW_ART.overload },
-  rewind: { svg: NEW_ART.rewind },
-  barrier: { svg: NEW_ART.barrier },
-  bullseye: { svg: NEW_ART.bullseye },
-  reinforce: { svg: NEW_ART.reinforce },
-  swapLow: { svg: NEW_ART.swapLow },
-  swapHigh: { svg: NEW_ART.swapHigh },
-  swapHands: { svg: NEW_ART.swapHands },
-  redeal: { svg: NEW_ART.redeal },
-  safeExit: { svg: NEW_ART.safeExit },
-  restock: { svg: NEW_ART.restock },
-  count: { svg: NEW_ART.count },
-  raise: { text: '+1' },
-  lower: { text: '−1' },
-  scout: { svg: NEW_ART.scout },
-  trade: { svg: NEW_ART.trade },
-  lock: { icon: 'lock' },
-  bustBounty: { svg: NEW_ART.bustBounty },
-  undo: { svg: NEW_ART.undo },
-  mirror: { svg: NEW_ART.mirror },
-  jinx: { svg: NEW_ART.jinx },
-  copycat: { svg: NEW_ART.copycat },
-  mulligan: { svg: NEW_ART.mulligan },
-  wildTarget: { svg: NEW_ART.wildTarget },
-  purge: { svg: NEW_ART.purge },
-  windfall: { svg: NEW_ART.windfall },
-  suddenDeath: { svg: NEW_ART.suddenDeath },
-  jackpot: { svg: NEW_ART.jackpot },
-  immunity: { svg: NEW_ART.immunity },
-};
-
-const trumpFace = (id: TrumpId) => {
-  const ic = TRUMP_ICON[id];
-  return ic.svg ?? (ic.icon ? ICONS[ic.icon] : `<em>${ic.text}</em>`);
-};
 
 type TurnPick = 'hit' | 'stand' | { trump: TrumpId };
 
 export class Trump21View extends TableGame {
-  readonly id = 'trump21';
-  readonly title = 'Trump 21';
+  readonly id: string = 'trump21';
+  readonly title: string = 'Trump 21';
   protected readonly felt = 'trump21' as const;
-  private duel = new Duel();
+  protected duel = new Duel();
+  /** Cards that stay face down until the end of the round (a run's boss conditions). */
+  protected cover = { own: false, rival: false };
+  /** Hits and Trick Cards allowed a round (0: no limit; a run's boss condition). */
+  protected moveLimit = 0;
+  private movesLeft = 0;
+  private movesPin: Pin | null = null;
   private c3 = new Map<number, Card3D>();
   private targetPin: Pin | null = null;
   private dealerPin: Pin | null = null;
@@ -646,6 +495,8 @@ export class Trump21View extends TableGame {
   protected cleanup() {
     this.targetPin?.remove();
     this.dealerPin?.remove();
+    this.movesPin?.remove();
+    this.movesPin = null;
     this.nextPin?.remove();
     this.nextPin = null;
     this.bubbles.player?.remove();
@@ -688,7 +539,7 @@ export class Trump21View extends TableGame {
         b.dataset.rarity = rarityOf(id);
         b.dataset.i = String(i);
         b.innerHTML = trumpInner({ face: trumpFace(id), name: this.trumpName(id), cat: catInfo(categoryOf(id)) });
-        const usable = () => this.myTurn && !!this.resolveTurn && this.duel.canUse('player', id) && (id !== 'stakes' || this.g.wallet.canAfford(this.spots.get('bet').amount));
+        const usable = () => this.myTurn && !!this.resolveTurn && this.hasMove() && this.duel.canUse('player', id) && (id !== 'stakes' || this.g.wallet.canAfford(this.spots.get('bet').amount));
         bindTrump(b, {
           host: this.g.hud.root,
           info: () => this.trumpInfo(id),
@@ -770,6 +621,21 @@ export class Trump21View extends TableGame {
   }
 
   /** The totals of the cards on the table (while a hand is being dealt, only the cards already down). */
+  protected hasMove() {
+    return !this.moveLimit || this.movesLeft > 0;
+  }
+
+  /** The moves left this round, when the round counts them. */
+  private showMoves() {
+    if (!this.moveLimit) {
+      this.movesPin?.show(false);
+      return;
+    }
+    if (!this.movesPin) this.movesPin = this.g.hud.pin('t21-moves');
+    this.movesPin.el.innerHTML = `<b>${t('run.moves', { n: Math.max(0, this.movesLeft) })}</b>`;
+    this.movesPin.show(true);
+  }
+
   private updateBubbles() {
     const d = this.duel;
     const down = (side: Side) => d[side].filter((v) => this.c3.has(v));
@@ -778,13 +644,19 @@ export class Trump21View extends TableGame {
     const p = sum(mine);
     const pb = this.bubbles.player;
     if (pb) {
-      pb.set(`${p} / ${d.target}`, `bubble up${p > d.target ? ' bust' : p === d.target ? ' bj' : ''}`);
+      if (this.cover.own && mine.some((v) => !this.shown.has(v))) pb.set(`? / ${d.target}`, 'bubble up');
+      else pb.set(`${p} / ${d.target}`, `bubble up${p > d.target ? ' bust' : p === d.target ? ' bj' : ''}`);
       pb.show(mine.length > 0);
     }
     const db = this.bubbles.dealer;
     if (db) {
       const his = down('dealer');
       const hidden = his.length > 0 && his[0] === d.dealer[0] && !this.shown.has(d.dealer[0]);
+      if (this.cover.rival && his.some((v) => !this.shown.has(v))) {
+        db.set(`? / ${d.target}`, 'bubble down');
+        db.show(his.length > 0);
+        return;
+      }
       const vis = sum(his.slice(hidden ? 1 : 0));
       const tot = sum(his);
       db.set(hidden ? `? + ${vis}` : `${tot} / ${d.target}`, `bubble down${!hidden && tot > d.target ? ' bust' : ''}`);
@@ -802,6 +674,8 @@ export class Trump21View extends TableGame {
     this.dealerPin?.place(dp.x, dp.y);
     const np = stage.toScreen(stage.screenToTable(0.87, V.target));
     this.nextPin?.place(np.x, np.y);
+    const mp = stage.toScreen(stage.screenToTable(0.13, V.target + 0.075));
+    this.movesPin?.place(mp.x, mp.y);
     const pz = stage.screenToTable(0.5, V.player).z;
     const dz = stage.screenToTable(0.5, V.dealer).z;
     const a = stage.toScreen(tmp.set(0, 0, pz + CARD_H / 2 + 0.2));
@@ -841,7 +715,8 @@ export class Trump21View extends TableGame {
           c.obj.visible = false;
           this.c3.set(e.value, c);
           this.cardsT.all.push(c);
-          const faceUp = e.side === 'player' || this.duel.dealer[0] !== e.value || this.duel.glimpsed;
+          const covered = e.side === 'player' ? this.cover.own : this.cover.rival;
+          const faceUp = !covered && (e.side === 'player' || this.duel.dealer[0] !== e.value || this.duel.glimpsed);
           if (faceUp) this.shown.add(e.value);
           this.relayoutRow(e.side, e.value);
           const pl = this.rowPlaces(e.side).find((p) => p.v === e.value)!;
@@ -896,6 +771,7 @@ export class Trump21View extends TableGame {
             sfx.play('chips', { vol: 0.6 });
             await hud.banner(this.trumpName(e.id).toUpperCase(), t('t21.dealerTrump', { name: this.trumpName(e.id) }), 'small lose', 1100);
           } else {
+            progress.trick(e.id);
             hud.toast(t(`tr.${e.id}.d`), 1600);
             const pz = this.g.stage.screenToTable(0.5, V.player).z;
             if (e.id === 'guard' || e.id === 'barrier') fx.glow(new THREE.Vector3(0, 0, pz), 2.4, 1.6, 1.4, '#8fd0ff');
@@ -924,8 +800,10 @@ export class Trump21View extends TableGame {
           sfx.play('fan', { vol: 0.6 });
           const c = this.c3.get(e.value);
           await Promise.all([this.relayoutRow('player'), this.relayoutRow('dealer')]);
-          if (c && !c.faceUp) await flipCard(c, { dur: 0.35 });
-          this.shown.add(e.value);
+          if (!(e.to === 'player' ? this.cover.own : this.cover.rival)) {
+            if (c && !c.faceUp) await flipCard(c, { dur: 0.35 });
+            this.shown.add(e.value);
+          }
           this.updateBubbles();
           break;
         }
@@ -934,9 +812,11 @@ export class Trump21View extends TableGame {
           sfx.play('fan', { vol: 0.7 });
           await Promise.all([this.relayoutRow('player', undefined, true), this.relayoutRow('dealer', undefined, true)]);
           // what came over to your hand turns face up (the dealer's face-down card included)
-          const down = this.duel.player.map((v) => this.c3.get(v)).filter((c): c is Card3D => !!c && !c.faceUp);
-          if (down.length) await Promise.all(down.map((c) => flipCard(c, { dur: 0.4 })));
-          for (const v of this.duel.player) this.shown.add(v);
+          if (!this.cover.own) {
+            const down = this.duel.player.map((v) => this.c3.get(v)).filter((c): c is Card3D => !!c && !c.faceUp);
+            if (down.length) await Promise.all(down.map((c) => flipCard(c, { dur: 0.4 })));
+            for (const v of this.duel.player) this.shown.add(v);
+          }
           if (this.duel.glimpsed && this.duel.dealer.length) this.shown.add(this.duel.dealer[0]);
           this.updateBubbles();
           break;
@@ -978,6 +858,7 @@ export class Trump21View extends TableGame {
           fx.glow(new THREE.Vector3(0, 0, z), 2.8, 1.6, 1.5, '#8fd0ff');
           fx.burst(new THREE.Vector3(0, 0.25, z), 50, '#cfefff');
           const by = e.by === 'immunity' ? 't21.immune' : e.by === 'lock' ? 't21.locked' : 't21.blocked';
+          if (e.side === 'player') progress.bump('blocks');
           hud.toast(t(by, { name: this.trumpName(e.id) }), 1700);
           this.renderTrumps();
           break;
@@ -997,6 +878,7 @@ export class Trump21View extends TableGame {
           hud.toast(t('t21.trade', { gave: this.trumpName(e.gave), got: this.trumpName(e.got) }), 2200);
           break;
         case 'reflect': {
+          progress.bump('reflects');
           sfx.barrier();
           const z = this.g.stage.screenToTable(0.5, V.dealer).z;
           fx.glow(new THREE.Vector3(0, 0, z), 2.8, 1.6, 1.5, '#e8d8ff');
@@ -1004,11 +886,27 @@ export class Trump21View extends TableGame {
           break;
         }
         case 'purge': {
+          progress.purged(e.n);
           sfx.play('shove', { vol: 0.7 });
           this.renderTrumps();
           const z = this.g.stage.screenToTable(0.5, V.dealer).z;
           fx.burst(new THREE.Vector3(0, 0.25, z), 70, '#c9a0ff');
           hud.toast(t('t21.purge', { n: e.n }), 1900);
+          break;
+        }
+        case 'slots': {
+          // every card back into the shoe, then the reels spin the new hands
+          const all = [...this.c3.values()];
+          this.c3.clear();
+          this.shown.clear();
+          for (const c of all) this.cardsT.all.splice(this.cardsT.all.indexOf(c), 1);
+          this.updateBubbles();
+          sfx.play('shove', { vol: 0.7 });
+          await collectCards(all, table.shoeMouth(), table.shoeYaw, (c) => cards.destroy(c));
+          await spinSlotMachine(this.g, [
+            { label: t('t21.slotsRival'), values: e.dealer.map((v, i) => (i === 0 || this.cover.rival ? null : v)) },
+            { label: t('t21.slotsYou'), values: e.player.map((v) => (this.cover.own ? null : v)) },
+          ]);
           break;
         }
         case 'sudden':
@@ -1063,7 +961,7 @@ export class Trump21View extends TableGame {
       };
       this.actions([
         { id: 'stand', label: t('btn.stand'), color: 'red', icon: 'stand', onClick: () => done('stand') },
-        { id: 'hit', label: t('btn.hit'), color: 'green', icon: 'hit', enabled: this.duel.deck.length > 0 && !this.duel.frozen.player, onClick: () => done('hit') },
+        { id: 'hit', label: t('btn.hit'), color: 'green', icon: 'hit', enabled: this.duel.deck.length > 0 && !this.duel.frozen.player && this.hasMove(), onClick: () => done('hit') },
       ]);
     }).then((p) => {
       this.myTurn = false;
@@ -1078,12 +976,18 @@ export class Trump21View extends TableGame {
     const d = this.duel;
     this.c3.clear();
     this.shown.clear();
-    this.setTarget(21, false);
+    this.setTarget(d.baseTarget, false);
+    this.movesLeft = this.moveLimit;
+    this.showMoves();
     await this.applyEvents(d.start());
     this.updateBubbles();
     let guard = 0;
     while (!d.over && guard++ < 60) {
       const pick = await this.playerTurn();
+      if (this.moveLimit && pick !== 'stand') {
+        this.movesLeft--;
+        this.showMoves();
+      }
       if (typeof pick === 'object') {
         if (pick.trump === 'stakes') {
           const bet = this.spots.get('bet').amount;
@@ -1104,13 +1008,24 @@ export class Trump21View extends TableGame {
       await this.applyEvents(d.dealerTurn());
       this.updateBubbles();
     }
-    // reveal and score
+    // reveal and score: every covered card turns over first
+    if (this.cover.own || this.cover.rival) {
+      const down = [...d.player, ...d.dealer].filter((v) => v !== d.dealer[0]).map((v) => this.c3.get(v)).filter((c): c is Card3D => !!c && !c.faceUp);
+      if (down.length) {
+        sfx.play('fan', { vol: 0.6 });
+        await Promise.all(down.map((c) => flipCard(c, { dur: 0.45 })));
+      }
+      for (const v of [...d.player, ...d.dealer]) if (v !== d.dealer[0]) this.shown.add(v);
+      this.updateBubbles();
+    }
     if (!this.shown.has(d.dealer[0])) await this.applyEvents([{ t: 'reveal' }]);
     await wait(0.3);
+    this.movesPin?.show(false);
     if (d.exited) {
       // Safe Exit: no winner; half of every stake comes back
       const ret = { bet: d.payout(this.spots.get('bet').amount), stakes: d.payout(this.spots.get('stakes').amount) };
-      await this.settle(ret, { title: t('t21.exitBanner') });
+      const net = await this.settle(ret, { title: t('t21.exitBanner') });
+      progress.round({ won: false, net, exact: false, bothBust: false, jackpot: false });
       this.bubbles.player?.show(false);
       this.bubbles.dealer?.show(false);
       gsap.delayedCall(0.01, () => this.renderTrumps());
@@ -1126,7 +1041,10 @@ export class Trump21View extends TableGame {
     if (d.total('player') > d.target && d.total('dealer') > d.target) hud.toast(t('t21.bothBust'), 1400);
     const big = o > 0 && d.total('player') === d.target ? `${d.target}!` : undefined;
     const ret = { bet: d.payout(this.spots.get('bet').amount), stakes: d.payout(this.spots.get('stakes').amount) };
-    await this.settle(ret, { big });
+    const net = await this.settle(ret, { big });
+    const pt = d.total('player');
+    const dt = d.total('dealer');
+    progress.round({ won: o > 0, net, exact: o > 0 && pt === d.target, bothBust: pt > d.target && dt > d.target, jackpot: o > 0 && d.winMult >= 5 });
     // the duel deck is collected with the other cards by the table; the bubbles reset
     this.bubbles.player?.show(false);
     this.bubbles.dealer?.show(false);

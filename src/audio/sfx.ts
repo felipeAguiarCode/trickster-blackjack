@@ -137,7 +137,123 @@ export class Sfx {
     this.tone(660, t + 0.14, 0.22, 'sine', 0.06);
   }
 
-  // ---------------------------------------------------------------- trump cards (Trump 21)
+  // ---------------------------------------------------------------- the Slot Machine
+  /** The lever: a heavy clack and a spring. */
+  slotPull() {
+    if (!this.ready()) return;
+    const t = this.ctx!.currentTime;
+    this.noise(t, 0.08, 0.14, 'lowpass', 900, 0.8);
+    this.tone(140, t, 0.18, 'triangle', 0.12);
+    this.tone(620, t + 0.12, 0.25, 'sine', 0.03);
+  }
+
+  /** The reels spinning: a run of fast ticks that slows down, `dur` seconds long. */
+  slotSpin(dur: number) {
+    if (!this.ready()) return;
+    const t = this.ctx!.currentTime;
+    let at = 0;
+    let gap = 0.045;
+    while (at < dur) {
+      this.noise(t + at, 0.018, 0.05, 'bandpass', 3200, 2.5);
+      at += gap;
+      gap *= 1.022;
+    }
+  }
+
+  /** One reel stopping: a clunk, a little higher for every reel. */
+  reelStop(i: number) {
+    if (!this.ready()) return;
+    const t = this.ctx!.currentTime;
+    this.noise(t, 0.05, 0.12, 'lowpass', 1400, 1);
+    this.tone(220 + i * 30, t, 0.14, 'triangle', 0.09);
+    this.tone(880 + i * 120, t + 0.01, 0.2, 'sine', 0.035);
+  }
+
+  // ---------------------------------------------------------------- achievements
+  /**
+   * An achievement unlocking, in the spirit of a console's achievement pop: an airy swell, a warm
+   * round "bloop" gliding up, then two soft bells a fifth apart ringing into a short echo. A rare
+   * one (gold, platinum) adds a third bell and a sparkle. An original sound, synthesized.
+   */
+  achievement(rare = false) {
+    if (!this.ready()) return;
+    const ctx = this.ctx!;
+    const t = ctx.currentTime + 0.01;
+    const out = ctx.createGain();
+    out.gain.value = 1;
+    out.connect(this.master!);
+    const send = ctx.createGain();
+    send.gain.value = 0.28;
+    const delay = ctx.createDelay(1);
+    delay.delayTime.value = 0.13;
+    const fb = ctx.createGain();
+    fb.gain.value = 0.3;
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = 3000;
+    send.connect(delay).connect(lp).connect(fb).connect(delay);
+    lp.connect(out);
+    const bus = ctx.createGain();
+    bus.connect(out);
+    bus.connect(send);
+    this.noise(t, 0.42, 0.045, 'bandpass', 450, 0.8, 2800);
+    const bloop = (type: OscillatorType, f0: number, f1: number, vol: number) => {
+      const o = ctx.createOscillator();
+      o.type = type;
+      o.frequency.setValueAtTime(f0, t);
+      o.frequency.exponentialRampToValueAtTime(f1, t + 0.085);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(vol, t + 0.012);
+      g.gain.exponentialRampToValueAtTime(vol * 0.4, t + 0.12);
+      g.gain.exponentialRampToValueAtTime(0.0006, t + 0.55);
+      o.connect(g).connect(bus);
+      o.start(t);
+      o.stop(t + 0.6);
+    };
+    bloop('sine', 233, 466, 0.26);
+    bloop('triangle', 466, 932, 0.07);
+    const bell = (f: number, at: number, dur: number, vol: number) => {
+      for (const [mul, v, d] of [
+        [1, 1, 1],
+        [1.004, 0.6, 1],
+        [2.76, 0.18, 0.3],
+      ] as const) {
+        const o = ctx.createOscillator();
+        o.type = 'sine';
+        o.frequency.value = f * mul;
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0, at);
+        g.gain.linearRampToValueAtTime(vol * v, at + 0.006);
+        g.gain.exponentialRampToValueAtTime(0.0006, at + dur * d);
+        o.connect(g).connect(bus);
+        o.start(at);
+        o.stop(at + dur * d + 0.05);
+      }
+    };
+    bell(1318.51, t + 0.07, 0.9, 0.075);
+    bell(1975.53, t + 0.17, 1.1, 0.06);
+    if (rare) {
+      bell(2637.02, t + 0.29, 1.3, 0.05);
+      for (let i = 0; i < 6; i++) bell(3500 + Math.random() * 1800, t + 0.36 + i * 0.06, 0.35, 0.016);
+    }
+    setTimeout(() => out.disconnect(), 2600);
+  }
+
+  /** A boss fight begins: a low drum hit under a dark minor chord. */
+  bossIntro() {
+    if (!this.ready()) return;
+    const t = this.ctx!.currentTime;
+    this.noise(t, 0.5, 0.12, 'lowpass', 300, 0.7);
+    this.tone(55, t, 1.2, 'triangle', 0.18);
+    for (const [f, d] of [
+      [220, 0.2],
+      [261.6, 0.32],
+      [329.6, 0.44],
+    ] as const)
+      this.tone(f, t + d, 1.4, 'sawtooth', 0.025);
+  }
+
   private noiseBuf: AudioBuffer | null = null;
 
   /** A burst of filtered white noise (one second of noise, made once). */
