@@ -5,22 +5,23 @@ import { money } from '../core/wallet';
 import { trumpFace } from '../games/trump21/cardArt';
 import { catInfo } from '../games/trump21/categories';
 import { TRUMPS, type TrumpId } from '../games/trump21/rules';
-import { DECKS, DEFAULT_DECK, ECONOMY, STAKES, WORLD_COUNT, type DeckDef, type DeckId } from '../games/trump21/progression';
+import { deckChanges, DECKS, DEFAULT_DECK, STAKES, WORLD_COUNT, type DeckDef, type DeckId } from '../games/trump21/progression';
 import {
-  baseBet,
   BOSS,
   bossText,
   bossTitle,
   deckDef,
+  deckLines,
   handCap,
   loadBest,
+  minBetOf,
   rivalOf,
   RUN_LENGTH,
   saveRun,
   stageIndex,
   stageLabel,
+  runMaxRarity,
   tableBankroll,
-  tableMaxRarity,
   tableName,
   TRICKSTER_TABLE,
   worldColor,
@@ -107,7 +108,7 @@ function stageBanner(run: RunState, i: number) {
   const label = boss ? '♛' : name.replace('Table ', '');
   // a Royal Table (its ribbon says so) is a Trickster Table: its random effect, by name
   const sub = rule ? `<i class="rs-tt">${TRICKSTER_TABLE}</i> ${bossTitle(run)}` : name;
-  const bet = t('run.baseBet', { n: money(baseBet(run.world, run.stake)) });
+  const bet = t('run.baseBet', { n: money(minBetOf(run)) });
   const info = rule ? bossText(run) : state === 'now' ? t('run.stacks', { a: money(run.player), b: money(run.rival) }) : bet;
   const stack = state === 'now' ? money(run.rival) : money(tableBankroll(run.world, i, run.stake));
   let pills = '';
@@ -157,7 +158,7 @@ export function showRunMap(host: HTMLElement, run: RunState, sfx: Sfx, on: MapHa
     `<div class="rm-head"><button class="sc-back rm-back">${ICONS.chevron}</button>` +
     `<div class="rm-title"><small style="color:${deckDef(run).color}">${t(`deck.${deckDef(run).id}`)}${(run.stake ?? 1) > 1 ? ` · <i style="color:${stake.color}">${stake.name}</i>` : ''}</small>` +
     `<b class="gold-text">${t('run.world', { n: String(run.world).padStart(2, '0') })}</b><em>${worldName(run.world)}</em>` +
-    `<span class="rm-tags"><i class="rm-diff">${t(wd.difficulty)}</i><i>${t(`spec.${wd.specialty}`)}</i>${rarityTag(run.world)}</span><span class="rm-worlds">${worlds}</span></div>` +
+    `<span class="rm-tags"><i class="rm-diff">${t(wd.difficulty)}</i><i>${t(`spec.${wd.specialty}`)}</i>${rarityTag(run)}</span><span class="rm-worlds">${worlds}</span></div>` +
     `<div class="rm-prog"><span>${t('run.progress', { i: battle, n: RUN_LENGTH })}</span><i style="--p:${((battle - 1) / RUN_LENGTH) * 100}%"></i>` +
     `<em>${best ? t('run.best', { s: stageLabel(best.world, best.stage) }) : t('run.noBest')}</em></div></div>` +
     `<div class="rm-list">${stages}</div>` +
@@ -226,9 +227,9 @@ export function showRunMap(host: HTMLElement, run: RunState, sfx: Sfx, on: MapHa
   return close;
 }
 
-/** A table condition, as a tag: the rarest Trick Card dealt at this world's tables (to both sides). */
-const rarityTag = (world: number) => {
-  const r = tableMaxRarity(world);
+/** A table condition, as a tag: the rarest Trick Card dealt at this world's tables (to both sides; the deck may shift it). */
+const rarityTag = (run: RunState) => {
+  const r = runMaxRarity(run);
   return `<i class="rm-rar" data-rarity="${r}">${t('run.maxRarity', { r: t(`rar.${r}`) })}</i>`;
 };
 
@@ -239,7 +240,7 @@ function worldIntro(map: HTMLElement, run: RunState, sfx: Sfx) {
   box.style.setProperty('--wc', wd.color);
   box.innerHTML =
     `<div class="ri-card"><small>${t('run.world', { n: String(run.world).padStart(2, '0') })}</small><b class="gold-text">${wd.hall}</b>` +
-    `<span class="ri-tags"><i class="rm-diff">${t(wd.difficulty)}</i><i>${t(`spec.${wd.specialty}`)}</i>${rarityTag(run.world)}</span>` +
+    `<span class="ri-tags"><i class="rm-diff">${t(wd.difficulty)}</i><i>${t(`spec.${wd.specialty}`)}</i>${rarityTag(run)}</span>` +
     `<em>${t('run.worldBoss', { boss: wd.boss })}</em>` +
     (run.bosses[run.world] ? `<span class="ri-tt"><i>${TRICKSTER_TABLE}</i>${bossTitle(run)}</span>` : '') +
     `<span class="ri-tap">${t('run.tapGo')}</span></div>`;
@@ -302,7 +303,10 @@ export function showReward(host: HTMLElement, run: RunState, title: string, choi
   // where each of the slots sits on the table (the cards move between them)
   const n = cards.length;
   const w = cards[0].offsetWidth;
-  const slotX = (i: number) => (i - (n - 1) / 2) * w * 1.14;
+  // four choices or more (a deck's extra one) are dealt a little smaller, so the row fits the table
+  const fit = Math.min(1, (table.clientWidth * 0.96) / (w * (1.14 * (n - 1) + 1)));
+  if (fit < 1) gsap.set(cards, { scale: fit });
+  const slotX = (i: number) => (i - (n - 1) / 2) * w * 1.14 * fit;
   const inner = (c: HTMLElement) => c.querySelector<HTMLElement>('.rp-inner')!;
   let picked: TrumpId | null = null;
   let over = false;
@@ -378,7 +382,7 @@ export function showReward(host: HTMLElement, run: RunState, title: string, choi
         c.classList.add('chosen');
         sfx.trumpDraw(tr.rarity, false);
         gsap.to(inner(c), { rotationY: 360, duration: 0.6, ease: 'back.out(1.4)' });
-        gsap.to(c, { y: -14, scale: 1.08, duration: 0.4, ease: 'back.out(2)' });
+        gsap.to(c, { y: -14, scale: 1.08 * fit, duration: 0.4, ease: 'back.out(2)' });
         // the others show what they were
         cards
           .filter((x) => x !== c)
@@ -464,7 +468,7 @@ function deckBox(d: DeckDef) {
 
 /**
  * Before a new run: the deck to play it with, one at a time as a floating, turning deck box (the
- * arrows, or a swipe, show the next ones; easiest on the left, the Normal Deck first), its effects on
+ * arrows, or a swipe, show the next ones: the Normal Deck first, then the easiest to the hardest), its effects on
  * your bankroll, your Trick Cards, the rival and the table spelled out below, and, once one above
  * Bronze is open, the Stake.
  */
@@ -489,14 +493,16 @@ export function showRunSetup(host: HTMLElement, st: StakesState, sfx: Sfx, on: {
   const describe = (d: DeckDef) => {
     const row = (icon: string, label: string, text: string, changed: boolean) =>
       `<div class="dk-row${changed ? ' on' : ''}"><span class="dk-ic">${icon}</span><b>${label}</b><span>${text}</span></div>`;
-    const none = !d.carryBankroll && d.playerMax === 5 && d.rivalMax === 5 && !d.roulette;
+    const on = deckChanges(d);
+    const txt = deckLines(d);
+    const none = !on.bank && !on.tricks && !on.rival && !on.table;
     detail.style.setProperty('--dc', d.color);
     detail.innerHTML =
       `<div class="dk-head"><b>${t(`deck.${d.id}`)}</b><span class="dk-pips">${pips(d)}</span><em>${t(`deck.diff.${d.difficulty}`)}</em></div>` +
-      row(ICONS.chips, t('deck.aspect.bank'), d.carryBankroll ? t('deck.bank.carry', { n: money(ECONOMY.startBankroll) }) : t('deck.bank.level'), d.carryBankroll) +
-      row(ICONS.deal, t('deck.aspect.tricks'), t('deck.tricks.n', { n: d.playerMax }), d.playerMax !== 5) +
-      row(ICONS.crown, t('deck.aspect.rival'), t('deck.rival.n', { n: d.rivalMax }), d.rivalMax !== 5) +
-      row(ICONS.target, t('deck.aspect.table'), d.roulette ? t('deck.table.roulette') : t('deck.table.std'), d.roulette) +
+      row(ICONS.chips, t('deck.aspect.bank'), txt.bank, on.bank) +
+      row(ICONS.deal, t('deck.aspect.tricks'), txt.tricks, on.tricks) +
+      row(ICONS.crown, t('deck.aspect.rival'), txt.rival, on.rival) +
+      row(ICONS.target, t('deck.aspect.table'), txt.table, on.table) +
       (none ? `<div class="dk-none">${t('deck.none')}</div>` : '');
   };
   const show = () => {

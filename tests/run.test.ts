@@ -15,7 +15,9 @@ import {
   loadBest,
   loadRun,
   loadStakes,
+  minBetOf,
   newRun,
+  runMaxRarity,
   pickBossRule,
   PURE_FILTERS,
   purePool,
@@ -34,7 +36,7 @@ import {
   tableName,
   winStake,
 } from '../src/games/trump21/run';
-import { DECKS, STAKES, stakeMods, WORLDS } from '../src/games/trump21/progression';
+import { DECK_STD, deckChanges, DECKS, STAKES, stakeMods, WORLDS, type DeckDef, type DeckId } from '../src/games/trump21/progression';
 
 const spot = (player: number[], dealer: number[], trumps: { player?: TrumpId[]; dealer?: TrumpId[] } = {}, seed = 1) => {
   const d = new Duel(seededRng(seed));
@@ -188,26 +190,48 @@ describe('the new boss conditions', () => {
 });
 
 describe('the decks', () => {
-  it('four decks: only the Vault carries the bankroll; the others start every table level with the rival', () => {
-    // easiest first (the Vault, whose bankroll carries over); the Normal Deck, with no effects, is the vanilla game
-    expect(DECKS.map((d) => d.id)).toEqual(['vault', 'normal', 'roulette', 'tight', 'rival']);
-    expect(DECKS.map((d) => d.difficulty)).toEqual([1, 2, 3, 4, 5]);
-    expect(DECKS.find((d) => d.id === 'normal')).toMatchObject({ carryBankroll: false, playerMax: 5, rivalMax: 5, roulette: false });
+  it('the Normal Deck is the vanilla game; every other deck changes all four aspects, no two alike', () => {
+    expect(DECKS.map((d) => d.id)).toEqual(['normal', 'vault', 'roulette', 'tight', 'rival']);
+    expect(DECKS.map((d) => d.difficulty)).toEqual([2, 1, 3, 4, 5]);
+    expect(DECKS[0]).toMatchObject(DECK_STD);
+    expect(deckChanges(DECKS[0])).toEqual({ bank: false, tricks: false, rival: false, table: false });
+    for (const d of DECKS.slice(1)) expect(deckChanges(d)).toEqual({ bank: true, tricks: true, rival: true, table: true });
+    const rulesOf = (d: DeckDef) => JSON.stringify(Object.keys(DECK_STD).map((k) => d[k as keyof typeof DECK_STD]));
+    expect(new Set(DECKS.map(rulesOf)).size).toBe(DECKS.length);
+  });
+
+  it('bankroll: the Vault carries 5,000 over; the others start every table against the rival, scaled', () => {
     const v = newRun(1, 'vault');
     expect([v.player, v.rival]).toEqual([5000, 250]);
     v.player = 5600;
     advance(v);
     expect([v.player, v.rival]).toEqual([5600, 350]);
-    for (const id of ['normal', 'tight', 'rival', 'roulette'] as const) {
+    const cases: [DeckId, number, number][] = [
+      ['normal', 250, 350],
+      ['roulette', 315, 440],
+      ['tight', 375, 525],
+      ['rival', 200, 280],
+    ];
+    for (const [id, a, b] of cases) {
       const r = newRun(1, id);
-      expect([r.player, r.rival]).toEqual([250, 250]);
+      expect([r.player, r.rival]).toEqual([a, 250]);
       r.player = 900;
       advance(r);
-      expect([r.player, r.rival]).toEqual([350, 350]);
+      expect([r.player, r.rival]).toEqual([b, 350]);
     }
-    expect(handCap(newRun(1, 'tight'))).toBe(3);
-    expect(DECKS.find((d) => d.id === 'rival')!.rivalMax).toBe(10);
-    expect(DECKS.find((d) => d.id === 'roulette')!.roulette).toBe(true);
+  });
+
+  it('Trick Cards, rival and table: hand limits, the minimum bet, the rarest card', () => {
+    expect(DECKS.map((d) => handCap(newRun(1, d.id)))).toEqual([5, 4, 5, 3, 7]);
+    expect(DECKS.map((d) => d.rivalMax)).toEqual([5, 6, 5, 5, 10]);
+    expect(minBetOf(newRun(1, 'normal'))).toBe(50);
+    expect(minBetOf(newRun(1, 'vault'))).toBe(100);
+    // the Tight Deck deals one rarity higher, to both sides; the rarest stays Legendary
+    const tight = newRun(1, 'tight');
+    expect([runMaxRarity(newRun(1, 'normal')), runMaxRarity(tight)]).toEqual(['common', 'uncommon']);
+    expect(tableMaxRarity(10, 1)).toBe('legendary');
+    expect(playerPool(1, 1).every((id) => ['common', 'uncommon'].includes(rarityOf(id)))).toBe(true);
+    expect(rivalPool(1, 1, 1).some((id) => rarityOf(id) === 'uncommon')).toBe(true);
   });
 
   it('each side keeps to its own hand limit', () => {

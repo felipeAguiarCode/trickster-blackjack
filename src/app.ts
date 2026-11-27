@@ -5,7 +5,7 @@ import { Wallet } from './core/wallet';
 import { setFavicon } from './ui/favicon';
 import { RunView } from './games/trump21/runView';
 import { progress as tracker } from './games/trump21/progress';
-import { advance, decided, deckDef, handCap, isBoss, loadRun, loadStakes, newRun, recordBest, rewardChoices, runMods, saveRun, stageIndex, tableMaxRarity, winStake, type RunState } from './games/trump21/run';
+import { advance, decided, deckDef, handCap, isBoss, loadRun, loadStakes, newRun, recordBest, rewardChoices, runMaxRarity, runMods, saveRun, stageIndex, winStake, type RunState } from './games/trump21/run';
 import { DEFAULT_BACK, WORLD_COUNT, type DeckId } from './games/trump21/progression';
 import { AchievementToast, openAchievements, openMuseum } from './ui/collection';
 import { showDuelResult, showReward, showRunMap, showRunOver, showRunSetup, showRunWon } from './ui/runScreens';
@@ -285,8 +285,8 @@ export class App {
       saveRun(run);
       const m = runMods(run);
       // the card picked starts the next table, so it keeps to that table's rarest
-      const cap = tableMaxRarity(run.world);
-      showReward(this.hud.root, run, title, rewardChoices(boss, m.rewardChoices, cap), this.sfx, (id) => {
+      const cap = runMaxRarity(run);
+      showReward(this.hud.root, run, title, rewardChoices(boss, Math.max(1, m.rewardChoices + deckDef(run).rewardPlus), cap), this.sfx, (id) => {
         // the card picked joins the Trick Cards you carry (five at most)
         if (id && run.tricks.length < handCap(run)) run.tricks.push(id);
         saveRun(run);

@@ -92,38 +92,72 @@ export const SPECIALTY_CARDS: Record<Exclude<Specialty, 'all' | 'combos'>, Trump
 
 // ---------------------------------------------------------------- decks (chosen before every run)
 /**
- * A run is played with a deck, chosen before it starts (like a roguelite's starting deck): each
- * changes the run in its own way, and its back is the one the cards wear at the run's tables.
- * Without the Vault Deck every table starts you with as many chips as the rival.
+ * A run is played with a deck, chosen before it starts (like a roguelite's starting deck), and its
+ * back is the one the cards wear at the run's tables. The Normal Deck is the vanilla game; every
+ * other deck changes all four aspects of a run at once (your bankroll, your Trick Cards, the rival,
+ * the table), each in a combination of its own, trading an edge for a handicap.
  */
-export type DeckId = 'vault' | 'normal' | 'roulette' | 'tight' | 'rival';
+export type DeckId = 'normal' | 'vault' | 'roulette' | 'tight' | 'rival';
 
-export interface DeckDef {
+/** The vanilla run, aspect by aspect (the Normal Deck): what every deck's changes are measured from. */
+export const DECK_STD = {
+  // your bankroll: carried over from table to table (from 5,000), else each table starts you with the
+  // rival's chips; either times bankScale
+  carryBankroll: false,
+  bankScale: 1,
+  // your Trick Cards: the most you hold, extra choices after a table, a likelier bonus card on a hit
+  playerMax: 5,
+  rewardPlus: 0,
+  bonusPlus: 0,
+  // the rival: the most he holds, more cards played a turn, extra cards dealt every round
+  rivalMax: 5,
+  rivalCombo: 0,
+  rivalExtra: 0,
+  // the table: the Lucky Roulette every round, the minimum bet (times the base bet), ties to the
+  // rival, the rarest Trick Card this many tiers from the hall's (for both sides)
+  roulette: false,
+  minBet: 1,
+  tiesToRival: false,
+  rarityShift: 0,
+};
+export type DeckRules = typeof DECK_STD;
+
+export interface DeckDef extends DeckRules {
   id: DeckId;
   /** The deck's colour on the picker. */
   color: string;
-  /** How hard the run plays with it: 1 Easy … 5 Very Hard (the picker lists them in this order). */
+  /** How hard the run plays with it: 1 Easy … 5 Very Hard. */
   difficulty: number;
   /** The deck's card back. */
   back: BackColor;
   pattern: BackPattern;
-  /** Your bankroll carries over from table to table (else each table starts you level with the rival). */
-  carryBankroll: boolean;
-  /** The most Trick Cards you and a rival hold. */
-  playerMax: number;
-  rivalMax: number;
-  /** The Lucky Roulette spins at every table, every round. */
-  roulette: boolean;
 }
 
+/** The decks, the vanilla one first, then from the easiest to the hardest. */
 export const DECKS: DeckDef[] = [
-  { id: 'vault', color: '#e0b24e', difficulty: 1, back: 'dourado', pattern: 'ornate', carryBankroll: true, playerMax: 5, rivalMax: 5, roulette: false },
   // the vanilla game: no effects at all (the one the picker opens on)
-  { id: 'normal', color: '#2bb565', difficulty: 2, back: 'esmeralda', pattern: 'fan', carryBankroll: false, playerMax: 5, rivalMax: 5, roulette: false },
-  { id: 'roulette', color: '#a774f0', difficulty: 3, back: 'roxo', pattern: 'deco', carryBankroll: false, playerMax: 5, rivalMax: 5, roulette: true },
-  { id: 'tight', color: '#5b95f5', difficulty: 4, back: 'azul', pattern: 'pinstripe', carryBankroll: false, playerMax: 3, rivalMax: 5, roulette: false },
-  { id: 'rival', color: '#e2392c', difficulty: 5, back: 'vermelho', pattern: 'diamond', carryBankroll: false, playerMax: 5, rivalMax: 10, roulette: false },
+  { id: 'normal', color: '#2bb565', difficulty: 2, back: 'esmeralda', pattern: 'fan', ...DECK_STD },
+  // your bankroll carries over (+), you hold four (−), the rivals six (−), the minimum bet doubled (±)
+  { id: 'vault', color: '#e0b24e', difficulty: 1, back: 'dourado', pattern: 'ornate', ...DECK_STD, carryBankroll: true, playerMax: 4, rivalMax: 6, minBet: 2 },
+  // a quarter more chips (+), bonus cards more often (+), the rival plays one more a turn (−), the Lucky Roulette (±)
+  { id: 'roulette', color: '#a774f0', difficulty: 3, back: 'roxo', pattern: 'deco', ...DECK_STD, bankScale: 1.25, bonusPlus: 0.15, rivalCombo: 1, roulette: true },
+  // half again the chips (+), you hold three (−) from four choices (+), the rival an extra card a round (−), rarer cards (±)
+  { id: 'tight', color: '#5b95f5', difficulty: 4, back: 'azul', pattern: 'pinstripe', ...DECK_STD, bankScale: 1.5, playerMax: 3, rewardPlus: 1, rivalExtra: 1, rarityShift: 1 },
+  // a fifth fewer chips (−), you hold seven (+), the rivals ten (−), ties are the rival's (−)
+  { id: 'rival', color: '#e2392c', difficulty: 5, back: 'vermelho', pattern: 'diamond', ...DECK_STD, bankScale: 0.8, playerMax: 7, rivalMax: 10, tiesToRival: true },
 ];
+
+/** Which aspects of a run a deck changes. */
+export function deckChanges(d: DeckRules) {
+  const s = DECK_STD;
+  return {
+    bank: d.carryBankroll !== s.carryBankroll || d.bankScale !== s.bankScale,
+    tricks: d.playerMax !== s.playerMax || d.rewardPlus !== s.rewardPlus || d.bonusPlus !== s.bonusPlus,
+    rival: d.rivalMax !== s.rivalMax || d.rivalCombo !== s.rivalCombo || d.rivalExtra !== s.rivalExtra,
+    table: d.roulette !== s.roulette || d.minBet !== s.minBet || d.tiesToRival !== s.tiesToRival || d.rarityShift !== s.rarityShift,
+  };
+}
+
 /** The deck the picker opens on: the vanilla game. */
 export const DEFAULT_DECK: DeckId = 'normal';
 /** The back the cards wear outside a run (the Free Battle). */

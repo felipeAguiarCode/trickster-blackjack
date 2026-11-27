@@ -6,9 +6,9 @@ import { progress } from './progress';
 import { spinLuckyRoulette } from './luckyRoulette';
 import { BONUS_ON_HIT, MAX_TRUMPS, ROULETTE_TRICKS, type DuelEvent, type Side } from './rules';
 import {
-  baseBet,
   BOSS,
   deckDef,
+  minBetOf,
   handCap,
   bossRule,
   focusCards,
@@ -77,7 +77,7 @@ export class RunView extends Trump21View {
 
   /** The least a round can be bet: the base bet, or what both stacks can still cover. */
   private minBet() {
-    return this.mode === 'free' ? MIN_BET : Math.min(baseBet(this.run.world, this.run.stake), this.cap());
+    return this.mode === 'free' ? MIN_BET : Math.min(minBetOf(this.run), this.cap());
   }
 
   async enter() {
@@ -111,20 +111,22 @@ export class RunView extends Trump21View {
     const run = this.run;
     const d = this.duel;
     const rule = bossRule(run);
+    // the run's deck: what it does to your Trick Cards, the rival and the table
+    const deck = this.mode === 'run' ? deckDef(run) : null;
     if (this.mode === 'run') {
       // the world's rival: his rarest cards, his specialty, how bold and how sharp (and the Stake's)
       const ai = rivalAI(run.world, run.stage, run.stake);
       const m = runMods(run);
       d.aggression = ai.aggression;
       d.peek = ai.peek;
-      d.combo = ai.combo;
+      d.combo = ai.combo + deck!.rivalCombo;
       d.judgement = ai.judgement;
-      d.dealerPool = rivalPool(run.world, run.stake);
+      d.dealerPool = rivalPool(run.world, run.stake, deck!.rarityShift);
       // a table condition for both sides: no Trick Card rarer than the world's rarest
-      d.playerPool = playerPool(run.world);
+      d.playerPool = playerPool(run.world, deck!.rarityShift);
       d.dealerFocus = focusCards(worldDef(run.world).specialty);
       d.focusWeight = ai.focus;
-      d.bonusChance = m.playerBonus;
+      d.bonusChance = Math.max(0, m.playerBonus + deck!.bonusPlus);
       d.openHand = true;
     } else {
       d.aggression = 0.5;
@@ -141,13 +143,12 @@ export class RunView extends Trump21View {
     }
     // the felt matches the table's banner on the map: the First Table green, the Second Table blue, the Royal Table red
     this.felt = this.mode === 'run' && run.stage === BOSS ? 'boss' : this.mode === 'run' && run.stage === 1 ? 'second' : 'trump21';
-    // each side's hand limit: the deck's (Tight: three for you; Rival's: ten for him), Short Hands' three
-    const deck = this.mode === 'run' ? deckDef(run) : null;
+    // each side's hand limit: the deck's, Short Hands' three
     d.maxTricks = Math.min(deck?.playerMax ?? MAX_TRUMPS, rule === 'shortHands' ? SHORT_HANDS : 99);
     d.rivalMaxTricks = Math.min(deck?.rivalMax ?? MAX_TRUMPS, rule === 'shortHands' ? SHORT_HANDS : 99);
     d.sealed = rule === 'sealed';
     d.baseTarget = rule === 'lowLine' ? 17 : 21;
-    d.tiesToDealer = rule === 'tiesToRival';
+    d.tiesToDealer = rule === 'tiesToRival' || !!deck?.tiesToRival;
     d.decks = rule === 'twoDecks' ? 2 : rule === 'threeDecks' ? 3 : 1;
     // Pure Deck: only its rarity or category is dealt, and the rival may play every open card of it
     const pure = rule === 'pureDeck' ? run.pure?.[run.world] : undefined;
@@ -286,7 +287,8 @@ export class RunView extends Trump21View {
   protected async playRound() {
     if (this.mode === 'run') {
       // a mighty boss's extra Trick Cards come from his table's second round
-      this.duel.startTricks = this.run.stage === BOSS && this.run.rounds > 0 ? runMods(this.run).bossTricks : 0;
+      // (and the deck's extra card every round)
+      this.duel.startTricks = (this.run.stage === BOSS && this.run.rounds > 0 ? runMods(this.run).bossTricks : 0) + deckDef(this.run).rivalExtra;
     }
     this.checkpoint();
     await super.playRound();

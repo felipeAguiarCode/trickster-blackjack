@@ -1,5 +1,6 @@
 import { addStrings, t } from '../../core/i18n';
-import { BOSS_EDGE, DECKS, ECONOMY, FOCUS, SPECIALTY_CARDS, STAKES, stakeMods, WORLD_COUNT, WORLDS, type DeckDef, type DeckId, type Specialty, type StakeMods, type WorldDef } from './progression';
+import { money } from '../../core/wallet';
+import { BASE_STAKE, BOSS_EDGE, DECKS, ECONOMY, FOCUS, SPECIALTY_CARDS, STAKES, stakeMods, WORLD_COUNT, WORLDS, type DeckDef, type DeckId, type Specialty, type StakeMods, type WorldDef } from './progression';
 import { dealWeight, RARITIES, rarityOf, RIVAL_CARDS, TRUMPS, type Category, type Rarity, type TrumpId } from './rules';
 
 /**
@@ -140,7 +141,9 @@ export const stageIndex = (world: number, stage: number) => (world - 1) * STAGES
 /** A world's settings (worlds past the last count as the last). */
 export const worldDef = (w: number): WorldDef => WORLDS[Math.min(Math.max(1, w), WORLD_COUNT) - 1];
 /** A run's deck (older saves: the Vault Deck, whose bankroll carries over as theirs did). */
-export const deckDef = (s: RunState): DeckDef => DECKS.find((d) => d.id === s.deck) ?? DECKS[0];
+export const deckDef = (s: RunState): DeckDef => DECKS.find((d) => d.id === (s.deck ?? 'vault')) ?? DECKS[0];
+/** A stack of chips, in whole chips of 5. */
+const chips = (n: number) => Math.round(n / 5) * 5;
 /** The most Trick Cards you hold in this run. */
 export const handCap = (s: RunState) => deckDef(s).playerMax;
 
@@ -148,6 +151,8 @@ export const handCap = (s: RunState) => deckDef(s).playerMax;
 export const runMods = (s: RunState): StakeMods => stakeMods(s.stake ?? 1);
 /** A world's base bet at a Stake. */
 export const baseBet = (world: number, stake = 1) => Math.round(worldDef(world).baseBet * stakeMods(stake).betScale);
+/** The least a round of the run's table can be bet: the base bet, times the deck's. */
+export const minBetOf = (s: RunState) => chips(baseBet(s.world, s.stake) * deckDef(s).minBet);
 /** A rival's bankroll: 5, 7 or 10 base bets (a Royal Table's may be raised by the Stake). */
 export function tableBankroll(world: number, stage: number, stake = 1) {
   const m = stakeMods(stake);
@@ -161,15 +166,17 @@ export const tableName = (world: number, stage: number) => (stage === BOSS ? 'Ro
  * A table condition: the rarest Trick Card dealt at a world's tables, to you and to the rival alike
  * (Diamond Stakes and up lift the rival's alone). The cards picked after a table keep to the next one's.
  */
-export const tableMaxRarity = (world: number): Rarity => worldDef(world).maxRarity;
+export const tableMaxRarity = (world: number, shift = 0): Rarity => RARITIES[Math.max(0, Math.min(RARITIES.length - 1, RARITIES.indexOf(worldDef(world).maxRarity) + shift))];
+/** The rarest Trick Card at the run's tables (its deck may shift it). */
+export const runMaxRarity = (s: RunState): Rarity => tableMaxRarity(s.world, deckDef(s).rarityShift);
 /** The Trick Cards you may be dealt at a world's tables. */
-export const playerPool = (world: number): TrumpId[] => {
-  const top = RARITIES.indexOf(tableMaxRarity(world));
+export const playerPool = (world: number, shift = 0): TrumpId[] => {
+  const top = RARITIES.indexOf(tableMaxRarity(world, shift));
   return TRUMPS.filter((x) => RARITIES.indexOf(x.rarity) <= top).map((x) => x.id);
 };
 /** The rarest Trick Card a world's rivals may be dealt, at a Stake. */
-export function rivalMaxRarity(world: number, stake = 1): Rarity {
-  const i = RARITIES.indexOf(worldDef(world).maxRarity) + stakeMods(stake).rarityUp;
+export function rivalMaxRarity(world: number, stake = 1, shift = 0): Rarity {
+  const i = RARITIES.indexOf(tableMaxRarity(world, shift)) + stakeMods(stake).rarityUp;
   return RARITIES[Math.min(RARITIES.length - 1, i)];
 }
 /** Every confrontation of a run: 30 (10 worlds × 3 tables). */
@@ -191,8 +198,8 @@ export function rivalAI(world: number, stage: number, stake = 1) {
 }
 
 /** The Trick Cards a world's rivals may be dealt: those a rival can play, up to the world's rarest (raised by the Stake). */
-export function rivalPool(world: number, stake = 1): TrumpId[] {
-  const top = RARITIES.indexOf(rivalMaxRarity(world, stake));
+export function rivalPool(world: number, stake = 1, shift = 0): TrumpId[] {
+  const top = RARITIES.indexOf(rivalMaxRarity(world, stake, shift));
   return RIVAL_CARDS.filter((id) => RARITIES.indexOf(rarityOf(id)) <= top);
 }
 
@@ -204,7 +211,7 @@ export function newRun(stake = 1, deck: DeckId = 'normal'): RunState {
   const s: RunState = {
     world: 1,
     stage: 0,
-    player: Math.round(ECONOMY.startBankroll * stakeMods(stake).startScale),
+    player: chips(ECONOMY.startBankroll * stakeMods(stake).startScale * (DECKS.find((d) => d.id === deck)?.bankScale ?? 1)),
     rival: 0,
     start: 0,
     rounds: 0,
@@ -231,7 +238,7 @@ export function enterStage(s: RunState) {
     saveHist(hist);
     // Pure Deck: which rarity or category, drawn too (no rarity above what the world's rivals may get)
     if (rule === 'pureDeck') {
-      const top = RARITIES.indexOf(tableMaxRarity(s.world));
+      const top = RARITIES.indexOf(runMaxRarity(s));
       const fits = PURE_FILTERS.filter((f) => !isRarity(f) || RARITIES.indexOf(f) <= top);
       s.pure = { ...s.pure, [s.world]: fits[rand(fits.length)] };
     }
@@ -245,8 +252,9 @@ export function enterStage(s: RunState) {
   }
   s.start = tableBankroll(s.world, s.stage, s.stake);
   s.rival = s.start;
-  // every table starts you level with the rival, unless the deck carries your bankroll over
-  if (!deckDef(s).carryBankroll) s.player = Math.round(s.start * stakeMods(s.stake ?? 1).startScale);
+  // every table starts you with the rival's chips (times the deck's), unless the deck carries your bankroll over
+  const dk = deckDef(s);
+  if (!dk.carryBankroll) s.player = chips(s.start * stakeMods(s.stake ?? 1).startScale * dk.bankScale);
   s.rounds = 0;
   s.rivalTricks = [];
 }
@@ -287,6 +295,32 @@ export const stageLabel = (world: number, stage: number) =>
  * Three different Trick Cards to choose from after a table, dealt by rarity, none rarer than `cap`
  * (the next table's rarest). After a Royal Table: Rare or better, or the rarest the cap allows.
  */
+/** A deck in words, aspect by aspect: what it does to your bankroll, your Trick Cards, the rival and the table. */
+export function deckLines(d: DeckDef) {
+  const pct = (x: number) => Math.round(Math.abs(x - 1) * 100);
+  const bank = d.carryBankroll
+    ? t('deck.bank.carry', { n: money(chips(ECONOMY.startBankroll * d.bankScale)) })
+    : d.bankScale > 1
+      ? t('deck.bank.more', { p: pct(d.bankScale) })
+      : d.bankScale < 1
+        ? t('deck.bank.less', { p: pct(d.bankScale) })
+        : t('deck.bank.level');
+  const tricks = [t('deck.tricks.n', { n: d.playerMax })];
+  if (d.rewardPlus) tricks.push(t('deck.tricks.pick', { n: BASE_STAKE.rewardChoices + d.rewardPlus }));
+  if (d.bonusPlus) tricks.push(t('deck.tricks.bonus', { p: Math.round((BASE_STAKE.playerBonus + d.bonusPlus) * 100) }));
+  const rival = [t('deck.rival.n', { n: d.rivalMax })];
+  if (d.rivalCombo) rival.push(t('deck.rival.combo'));
+  if (d.rivalExtra) rival.push(t('deck.rival.extra'));
+  const table: string[] = [];
+  if (d.roulette) table.push(t('deck.table.roulette'));
+  if (d.minBet !== 1) table.push(d.minBet === 2 ? t('deck.table.double') : t('deck.table.minBet', { n: d.minBet }));
+  if (d.tiesToRival) table.push(t('deck.table.ties'));
+  if (d.rarityShift) table.push(t(d.rarityShift > 0 ? 'deck.table.rarer' : 'deck.table.commoner'));
+  // each line starts with a capital, whichever part comes first
+  const line = (xs: string[]) => xs.join(' · ').replace(/^./, (c) => c.toUpperCase());
+  return { bank, tricks: line(tricks), rival: line(rival), table: table.length ? line(table) : t('deck.table.std') };
+}
+
 export function rewardChoices(boss: boolean, n = 3, cap: Rarity = 'legendary'): TrumpId[] {
   const top = RARITIES.indexOf(cap);
   const floor = boss ? Math.min(RARITIES.indexOf('rare'), top) : 0;
@@ -498,7 +532,7 @@ addStrings(
     'run.won': 'The Joker beaten',
     'run.progress': 'Battle {i} of {n}',
     'run.maxRarity': 'Up to {r}',
-    'run.baseBet': 'Base bet {n}',
+    'run.baseBet': 'Minimum bet {n}',
     'run.minBet': 'The least you can bet at this table is {n}',
     'run.wonTitle': 'RUN COMPLETE',
     'run.wonSub': 'The Joker has fallen. The casino is yours.',
@@ -528,13 +562,24 @@ addStrings(
     'deck.rival.n': 'Holds up to {n} Trick Cards',
     'deck.table.std': 'Standard tables',
     'deck.table.roulette': 'The Lucky Roulette spins every round',
-    'deck.vault.d': 'Your bankroll carries over from table to table, starting at 5,000. (With the other decks every table starts you with as many chips as the rival.)',
+    'deck.bank.more': 'Every table starts you with {p}% more chips than the rival',
+    'deck.bank.less': 'Every table starts you with {p}% fewer chips than the rival',
+    'deck.tricks.pick': '{n} to pick from after a table',
+    'deck.tricks.bonus': 'a hit turns up a bonus card {p}% of the time',
+    'deck.rival.combo': 'plays one more a turn',
+    'deck.rival.extra': 'gets one extra every round',
+    'deck.table.double': 'The minimum bet is doubled',
+    'deck.table.minBet': 'Minimum bet ×{n}',
+    'deck.table.ties': 'ties go to the rival',
+    'deck.table.rarer': 'Trick Cards one rarity higher, for both sides',
+    'deck.table.commoner': 'Trick Cards one rarity lower, for both sides',
+    'deck.vault.d': 'Your bankroll carries over from 5,000; you hold four Trick Cards, the rivals six; the minimum bet is doubled.',
     'deck.tight': 'Tight Deck',
-    'deck.tight.d': 'You hold three Trick Cards at most, not five.',
+    'deck.tight.d': 'Half again the chips; you hold three Trick Cards, from four choices; the rival gets one more a round; rarer cards.',
     'deck.rival': "Rival's Deck",
-    'deck.rival.d': 'The rivals hold up to ten Trick Cards: double the usual.',
+    'deck.rival.d': 'A fifth fewer chips; you hold seven Trick Cards, the rivals ten; ties go to the rival.',
     'deck.roulette': 'Roulette Deck',
-    'deck.roulette.d': 'The Lucky Roulette spins at every table, every round.',
+    'deck.roulette.d': 'A quarter more chips; bonus cards more often; the rival plays one more a turn; the Lucky Roulette every round.',
     'run.chooseSub': 'Win a run to open the next Stake. Each keeps everything of the Stakes below it.',
     'run.start': 'START RUN',
     'run.worldBoss': 'Royal Table: {boss}',
@@ -656,7 +701,7 @@ addStrings(
     'run.won': 'O Joker vencido',
     'run.progress': 'Batalha {i} de {n}',
     'run.maxRarity': 'Até {r}',
-    'run.baseBet': 'Aposta-base {n}',
+    'run.baseBet': 'Aposta mínima {n}',
     'run.minBet': 'A aposta mínima nesta mesa é {n}',
     'run.wonTitle': 'JORNADA CONCLUÍDA',
     'run.wonSub': 'O Joker caiu. O cassino é seu.',
@@ -686,13 +731,24 @@ addStrings(
     'deck.rival.n': 'Segura até {n} Trick Cards',
     'deck.table.std': 'Mesas normais',
     'deck.table.roulette': 'A Lucky Roulette gira a cada rodada',
-    'deck.vault.d': 'Seu banco passa de mesa em mesa, começando com 5.000. (Com os outros baralhos, cada mesa começa com você tendo as mesmas fichas do rival.)',
+    'deck.bank.more': 'Cada mesa começa com você tendo {p}% mais fichas que o rival',
+    'deck.bank.less': 'Cada mesa começa com você tendo {p}% menos fichas que o rival',
+    'deck.tricks.pick': '{n} para escolher após cada mesa',
+    'deck.tricks.bonus': 'carta bônus ao pedir em {p}% das vezes',
+    'deck.rival.combo': 'joga uma a mais por vez',
+    'deck.rival.extra': 'ganha uma extra a cada rodada',
+    'deck.table.double': 'A aposta mínima dobra',
+    'deck.table.minBet': 'Aposta mínima ×{n}',
+    'deck.table.ties': 'empates ficam com o rival',
+    'deck.table.rarer': 'Trick Cards um nível mais raras, para os dois',
+    'deck.table.commoner': 'Trick Cards um nível menos raras, para os dois',
+    'deck.vault.d': 'Seu banco passa de mesa em mesa, a partir de 5.000; você segura quatro Trick Cards, os rivais seis; a aposta mínima dobra.',
     'deck.tight': 'Baralho Apertado',
-    'deck.tight.d': 'Você segura no máximo três Trick Cards, não cinco.',
+    'deck.tight.d': 'Metade a mais de fichas; você segura três Trick Cards, entre quatro opções; o rival ganha uma a mais por rodada; cartas mais raras.',
     'deck.rival': 'Baralho do Rival',
-    'deck.rival.d': 'Os rivais seguram até dez Trick Cards: o dobro do normal.',
+    'deck.rival.d': 'Um quinto a menos de fichas; você segura sete Trick Cards, os rivais dez; empates ficam com o rival.',
     'deck.roulette': 'Baralho da Roleta',
-    'deck.roulette.d': 'A Lucky Roulette gira em toda mesa, a cada rodada.',
+    'deck.roulette.d': 'Um quarto a mais de fichas; cartas bônus com mais frequência; o rival joga uma a mais por vez; a Lucky Roulette a cada rodada.',
     'run.chooseSub': 'Vença uma jornada para abrir o próximo Stake. Cada um mantém tudo dos Stakes abaixo dele.',
     'run.start': 'COMEÇAR',
     'run.worldBoss': 'Royal Table: {boss}',
