@@ -24,6 +24,7 @@ Criados para o jogo, sem assets externos:
 - os índices, os naipes e os ases;
 - os versos das cartas: doze padrões originais no estilo dos baralhos clássicos de cassino, em doze cores, todos **sem logo**, sem marca e sem nome (não copiam a arte de nenhum baralho real);
 - o estojo do baralho, também sem logo;
+- o menu principal (banner da Jornada com as cartas 3, 7 e 11, a coroa e as fichas, os cards, a vitrine de Trick Cards e a barra de navegação), em HTML/CSS;
 - as Trick Cards, as fichas, as impressões da mesa e os ícones da HUD;
 - a slot machine da Trick Card Slot Machine (gabinete, rolos 3D e alavanca em HTML/CSS) e a seleção de fases da Jornada (banners de feltro com as cartas do Trump 21 e o retrato do rival);
 - os sons sintetizados (vitória, empate, derrota, conquista, a alavanca e os rolos da slot machine, a entrada do chefe).

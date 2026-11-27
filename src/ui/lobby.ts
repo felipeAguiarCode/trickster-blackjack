@@ -1,7 +1,12 @@
 import { parseCard, type Card } from '../core/cards';
-import { t as tr } from '../core/i18n';
+import { addStrings, t as tr } from '../core/i18n';
+import { trumpFace } from '../games/trump21/cardArt';
+import { ACHIEVEMENTS, discovered, progress } from '../games/trump21/progress';
+import { RARITIES, TRUMPS, type Rarity } from '../games/trump21/rules';
+import { loadBest, loadRun, stageLabel, worldColor, worldName } from '../games/trump21/run';
 import type { GameInfo } from '../games/types';
 import { cardDataURL } from '../table/cardFaces';
+import { chipFaceCanvas, DENOMS } from '../table/chips';
 import { ICONS } from './icons';
 
 /** Lobby art codes: normal codes ("As"), "jk" = joker, "n7" = numbered trump-21 card. */
@@ -11,50 +16,164 @@ export function artCard(code: string): Card {
   return parseCard(code);
 }
 
-/** Title screen: the game's name and the Trump 21 table to open. */
+type Filter = Rarity | 'all';
+
+const FELT_URL = `url("${import.meta.env.BASE_URL}assets/felt/felt_grey_1k.jpg")`;
+
+/**
+ * The main menu, laid out like a game app's home: the brand on top (the gear and the menu sit on
+ * its right, in the HUD); the Trickster Run as the big featured banner; the Free Battle and the
+ * Achievements as two cards side by side; a rail of every Trick Card (found ones lit, the rest
+ * locked) filtered by rarity, with a way into the Museum; and a bottom bar with every page.
+ * Taps go to `onPick` with the page's id: run, free, museum, achievements.
+ */
 export class Lobby {
   readonly el: HTMLElement;
+  private filter: Filter = 'all';
+  private rail: HTMLElement;
 
-  constructor(frame: HTMLElement, games: GameInfo[], onPick: (id: string) => void, onSoon: (g: GameInfo) => void) {
+  constructor(frame: HTMLElement, games: GameInfo[], private onPick: (id: string) => void, _onSoon: (g: GameInfo) => void) {
+    const icon = (id: string) => games.find((g) => g.id === id)?.icon ?? '';
+    const card = (code: string) => `<img alt="" src="${cardDataURL(artCard(code), 120)}">`;
+    const chip = (i: number) => chipFaceCanvas(DENOMS[i], 96).toDataURL();
     const el = document.createElement('section');
     el.id = 'lobby';
-    el.className = 'hidden';
-    el.innerHTML = `
-      <div class="logo">
-        <div class="name gold-text">TRICKSTER</div>
-        <div class="sub">BLACKJACK</div>
-        <div class="rule"></div>
-      </div>
-      <div class="gamelist"></div>
-      <div class="lobby-foot">${tr('lobby.foot')}</div>`;
-    const list = el.querySelector('.gamelist')!;
-    const art = new Map<string, string>();
-    const url = (code: string) => {
-      if (!art.has(code)) art.set(code, cardDataURL(artCard(code), 96));
-      return art.get(code)!;
-    };
-    for (const g of games) {
-      const row = document.createElement('button');
-      row.className = `gamerow live${g.ready ? '' : ' soon'}`;
-      row.style.setProperty('--f1', g.felt[0]);
-      row.style.setProperty('--f2', g.felt[1]);
-      row.dataset.game = g.id;
-      const cards = g.icon ? [`<span class="gr-icon">${g.icon}</span>`] : g.art.map((c, i) => {
-        const k = i - (g.art.length - 1) / 2;
-        return `<img alt="" src="${url(c)}" style="transform: translateX(${k * 34}%) rotate(${k * 10}deg) translateY(${Math.abs(k) * 4}%)">`;
+    el.className = 'lb hidden';
+    el.style.setProperty('--felt', FELT_URL);
+    const chips = (['all', ...RARITIES] as Filter[])
+      .map((r) => `<button class="lb-chip${r === 'all' ? ' on' : ''}" data-r="${r}"${r === 'all' ? '' : ` data-rarity="${r}"`}>${r === 'all' ? tr('lb.all') : tr(`rar.${r}`)}</button>`)
+      .join('');
+    const nav: [string, string, string][] = [
+      ['', ICONS.home, 'nav.home'],
+      ['run', ICONS.crown, 'nav.run'],
+      ['free', ICONS.deal, 'nav.duel'],
+      ['museum', icon('museum'), 'nav.museum'],
+      ['achievements', icon('achievements'), 'nav.ach'],
+    ];
+    el.innerHTML =
+      `<header class="lb-head"><div class="lb-brand"><b class="gold-text">TRICKSTER</b><small>BLACKJACK</small></div></header>` +
+      `<div class="lb-scroll">` +
+      // the featured banner: the run
+      `<button class="lb-hero" data-go="run"><span class="lb-hero-bg"></span><span class="lb-num">01</span>` +
+      `<span class="lb-hero-art"><span class="lb-glow"></span><span class="lb-fan">${card('n3')}${card('n7')}${card('n11')}</span>` +
+      `<span class="lb-crown">${ICONS.crown}</span>` +
+      `<img class="lb-coin k1" alt="" src="${chip(4)}"><img class="lb-coin k2" alt="" src="${chip(3)}"><img class="lb-coin k3" alt="" src="${chip(2)}"></span>` +
+      `<span class="lb-hero-text"><span class="lb-tags"><span class="lb-tag">ROGUELITE</span><span class="lb-best"></span></span><b class="lb-hero-title gold-text">${tr('run.title')}</b>` +
+      `<span class="lb-hero-sub">${tr('lb.runSub')}</span></span>` +
+      `<span class="lb-go"><span class="lb-go-btn">${ICONS.play}</span><span class="lb-go-col"><b class="lb-go-txt"></b><small class="lb-go-sub"></small></span></span></button>` +
+      // two cards side by side: the Free Battle and the Achievements
+      `<div class="lb-duo">` +
+      `<button class="lb-card free" data-go="free"><span class="lb-card-bg"></span><span class="lb-num">02</span>` +
+      `<span class="lb-card-art cards">${card('n10')}${card('n11')}<img class="lb-coin k4" alt="" src="${chip(1)}"></span>` +
+      `<span class="lb-card-txt"><b>${tr('free.title')}</b><small>${tr('lb.freeSub')}</small></span><span class="lb-mini-go">${ICONS.play}</span></button>` +
+      `<button class="lb-card ach" data-go="achievements"><span class="lb-card-bg"></span><span class="lb-num">03</span>` +
+      `<span class="lb-card-art trophy">${icon('achievements')}</span>` +
+      `<span class="lb-card-txt"><b>${tr('ach.title')}</b><small class="lb-ach-n"></small><span class="lb-bar"><i></i></span></span></button>` +
+      `</div>` +
+      // every Trick Card, on a rail
+      `<section class="lb-sec"><div class="lb-sec-head"><span class="lb-sec-ic">${ICONS.deal}</span><b>Trick Cards</b><em class="lb-found"></em>` +
+      `<button class="lb-all" data-go="museum">${tr('lb.viewAll')}</button><button class="lb-arrow prev" aria-label="‹">${ICONS.chevron}</button><button class="lb-arrow next" aria-label="›">${ICONS.chevron}</button></div>` +
+      `<div class="lb-chips">${chips}</div><div class="lb-rail"></div></section>` +
+      `<div class="lobby-foot">${tr('lobby.foot')}</div>` +
+      `</div>` +
+      `<nav class="lb-nav">${nav.map(([id, ic, key]) => `<button class="lb-nav-it${id ? '' : ' on'}" data-go="${id}"><span>${ic}</span><b>${tr(key)}</b></button>`).join('')}</nav>`;
+    this.rail = el.querySelector<HTMLElement>('.lb-rail')!;
+
+    el.querySelectorAll<HTMLElement>('[data-go]').forEach((b) => {
+      b.addEventListener('click', () => {
+        const id = b.dataset.go!;
+        if (id) this.onPick(id);
+        else el.querySelector('.lb-scroll')!.scrollTo({ top: 0, behavior: 'smooth' });
       });
-      row.innerHTML = `
-        <span class="gr-art">${cards.join('')}</span>
-        <span class="gr-text"><b>${(g.titleKey ? tr(g.titleKey) : g.title).toUpperCase()}</b><small>${tr(g.tagline)}</small></span>
-        <span class="gr-go">${ICONS.play}</span>`;
-      row.onclick = () => (g.ready ? onPick(g.id) : onSoon(g));
-      list.appendChild(row);
-    }
+    });
+    el.querySelectorAll<HTMLButtonElement>('.lb-chip').forEach((b) => {
+      b.onclick = () => {
+        this.filter = b.dataset.r as Filter;
+        el.querySelectorAll('.lb-chip').forEach((x) => x.classList.toggle('on', x === b));
+        this.drawRail();
+        this.rail.scrollLeft = 0;
+      };
+    });
+    const step = (dir: number) => this.rail.scrollBy({ left: dir * this.rail.clientWidth * 0.8, behavior: 'smooth' });
+    el.querySelector<HTMLButtonElement>('.lb-arrow.prev')!.onclick = () => step(-1);
+    el.querySelector<HTMLButtonElement>('.lb-arrow.next')!.onclick = () => step(1);
+
     frame.appendChild(el);
     this.el = el;
   }
 
+  /** The parts that change between visits: the run, the achievements, the cards found. */
+  private refresh() {
+    const el = this.el;
+    const run = loadRun();
+    const best = loadBest();
+    const world = run?.world ?? 1;
+    el.querySelector<HTMLElement>('.lb-hero')!.style.setProperty('--wc', worldColor(world));
+    el.querySelector('.lb-best')!.innerHTML = `${ICONS.crown}${best ? tr('run.best', { s: stageLabel(best.world, best.stage) }) : tr('run.noBest')}`;
+    el.querySelector('.lb-go-txt')!.textContent = tr(run ? 'lb.continue' : 'lb.play');
+    el.querySelector('.lb-go-sub')!.textContent = run ? `${tr('lb.runAt', { w: run.world, s: stageLabel(run.world, run.stage) })} · ${worldName(run.world)}` : tr('lb.noRun');
+    const got = Object.keys(progress.s.unlocked ?? {}).length;
+    el.querySelector('.lb-ach-n')!.textContent = tr('lb.achN', { n: got, all: ACHIEVEMENTS.length });
+    el.querySelector<HTMLElement>('.lb-bar i')!.style.width = `${(got / ACHIEVEMENTS.length) * 100}%`;
+    el.querySelector('.lb-found')!.textContent = `${discovered(progress.s)}/${TRUMPS.length}`;
+    this.drawRail();
+  }
+
+  /** The rail: the cards of the chosen rarity, the ones found first, the rarest first. */
+  private drawRail() {
+    const used = progress.s.used;
+    const rank = (r: Rarity) => RARITIES.indexOf(r);
+    const list = TRUMPS.filter((x) => this.filter === 'all' || x.rarity === this.filter)
+      .map((x) => ({ x, found: (used[x.id] ?? 0) > 0 }))
+      .sort((a, b) => Number(b.found) - Number(a.found) || rank(b.x.rarity) - rank(a.x.rarity));
+    this.rail.innerHTML = list
+      .map(
+        ({ x, found }) =>
+          `<button class="lb-tile${found ? '' : ' locked'}" data-rarity="${x.rarity}">` +
+          `<span class="lb-tile-art">${found ? trumpFace(x.id) : ICONS.lock}</span>` +
+          `<b>${found ? tr(`tr.${x.id}`) : '???'}</b><small>${tr(`rar.${x.rarity}`)}</small></button>`,
+      )
+      .join('');
+    this.rail.querySelectorAll<HTMLButtonElement>('.lb-tile').forEach((b) => (b.onclick = () => this.onPick('museum')));
+  }
+
   show(v: boolean) {
+    if (v) this.refresh();
     this.el.classList.toggle('hidden', !v);
   }
 }
+
+addStrings(
+  {
+    'lb.runSub': 'Three stages and a boss per world',
+    'lb.runAt': 'World {w} · Stage {s}',
+    'lb.noRun': 'A new run, from World 1',
+    'lb.continue': 'CONTINUE',
+    'lb.play': 'PLAY',
+    'lb.freeSub': 'Free Battle: one duel against a rival',
+    'lb.achN': '{n} of {all} unlocked',
+    'lb.viewAll': 'View all',
+    'lb.all': 'All',
+    'nav.home': 'Home',
+    'nav.run': 'Run',
+    'nav.duel': 'Duel',
+    'nav.museum': 'Museum',
+    'nav.ach': 'Trophies',
+  },
+  {
+    'lb.runSub': 'Três fases e um chefe por mundo',
+    'lb.runAt': 'Mundo {w} · Fase {s}',
+    'lb.noRun': 'Nova jornada, do Mundo 1',
+    'lb.continue': 'CONTINUAR',
+    'lb.play': 'JOGAR',
+    'lb.freeSub': 'Batalha livre: um duelo contra um rival',
+    'lb.achN': '{n} de {all} desbloqueadas',
+    'lb.viewAll': 'Ver todas',
+    'lb.all': 'Todas',
+    'nav.home': 'Início',
+    'nav.run': 'Jornada',
+    'nav.duel': 'Duelo',
+    'nav.museum': 'Museu',
+    'nav.ach': 'Conquistas',
+  },
+);

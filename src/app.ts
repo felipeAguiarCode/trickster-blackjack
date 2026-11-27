@@ -1,4 +1,3 @@
-import * as THREE from 'three';
 import gsap from 'gsap';
 import { Sfx } from './audio/sfx';
 import { loadSettings, saveSettings, SPEED_SCALE, type Settings } from './core/settings';
@@ -12,9 +11,8 @@ import { AchievementToast, openAchievements, openMuseum } from './ui/collection'
 import { showDuelResult, showReward, showRunMap, showRunOver } from './ui/runScreens';
 import { GAMES } from './games/registry';
 import type { GameCtx, GameView } from './games/types';
-import { collectCards, dealCard, wait } from './table/anim';
 import { loadCourtArt } from './table/cardFaces';
-import { CardFactory, REST_Y, type Card3D } from './table/cardMesh';
+import { CardFactory } from './table/cardMesh';
 import { ChipPile, ChipSet } from './table/chips';
 import { Fx } from './table/fx';
 import { Stage } from './table/stage';
@@ -48,7 +46,6 @@ export class App {
   ctx!: GameCtx;
   readonly games = new Map<string, GameView>();
   current: GameView | null = null;
-  private showcase: Card3D[] = [];
   private switching = false;
   private opening = false;
   private backKey = `${this.settings.back}/${this.settings.backPattern}`;
@@ -186,35 +183,6 @@ export class App {
     else this.hud.modal('TRICKSTER BLACKJACK', t('rules.general'));
   }
 
-  /** Three Trump 21 cards that make 21 (3 + 7 + 11), fanned on the title screen felt. */
-  private async placeShowcase(animate: boolean) {
-    const { stage, table } = this;
-    const center = stage.screenToTable(0.5, 0.64);
-    const pivot = new THREE.Vector3(0, 0, center.z + 2.2);
-    const codes = [103, 107, 111];
-    for (let i = 0; i < codes.length; i++) {
-      const c = this.cards.create(codes[i]);
-      const a = (i - (codes.length - 1) / 2) * 0.16;
-      const pos = new THREE.Vector3(pivot.x + Math.sin(a) * 2.2, REST_Y + i * 0.004, pivot.z - Math.cos(a) * 2.2);
-      this.showcase.push(c);
-      if (animate) {
-        dealCard(c, table.shoeMouth(), table.shoeYaw, { pos, yaw: -a }, { faceUp: true, onLand: () => this.sfx.play('place', { vol: 0.4 }) });
-        await wait(0.12);
-      } else {
-        c.obj.position.copy(pos);
-        c.obj.rotation.set(0, -a, 0);
-      }
-    }
-  }
-
-  private async clearShowcase() {
-    const list = this.showcase;
-    this.showcase = [];
-    if (!list.length) return;
-    this.sfx.play('shove', { vol: 0.5 });
-    await collectCards(list, this.table.trayTop(), this.table.trayYaw, (c) => this.cards.destroy(c));
-  }
-
   async showLobby(first = false) {
     if (this.switching) return;
     this.switching = true;
@@ -228,7 +196,6 @@ export class App {
     this.frame.classList.add('in-lobby');
     this.hud.setActions(null);
     this.hud.setBetBar(null);
-    await this.placeShowcase(!first);
     this.switching = false;
   }
 
@@ -244,7 +211,6 @@ export class App {
     this.hud.setRunMode(false);
     this.lobby.show(false);
     this.frame.classList.remove('in-lobby');
-    await this.clearShowcase();
     this.table.setFelt('trump21');
     this.hud.setActions(null);
     this.hud.setBetBar(null);
@@ -313,7 +279,6 @@ export class App {
     this.switching = true;
     this.lobby.show(false);
     this.frame.classList.remove('in-lobby');
-    await this.clearShowcase();
     this.current = g;
     g.preset?.(id);
     await g.enter();
