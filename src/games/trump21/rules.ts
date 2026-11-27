@@ -533,8 +533,11 @@ export type DuelEvent =
   | { t: 'switch'; a: number; b: number }
   | { t: 'target'; n: number }
   | { t: 'trump'; side: Side; id: TrumpId; ok: boolean }
-  /** A new trump; `bonus`: it came out of the deck with a hit (the player's draw is still to come). */
-  | { t: 'gain'; side: Side; id: TrumpId; bonus?: boolean }
+  /**
+   * A new trump; `bonus`: it came out of the deck with a hit (the player's draw is still to come);
+   * `from: 'rival'`: it came out of the other hand (stolen, copied, given).
+   */
+  | { t: 'gain'; side: Side; id: TrumpId; bonus?: boolean; from?: 'rival' }
   /** Heist / Gift: a card goes from one hand to the other. */
   | { t: 'move'; from: Side; to: Side; value: number }
   /** `side`'s Barrier stopped the opponent's attack trump `id`. */
@@ -564,7 +567,7 @@ export type DuelEvent =
   /** Redeal: every card of both hands goes back into the deck (the draws that follow deal them again). */
   | { t: 'redeal'; side: Side }
   /** A new trump came with the player's hand full (MAX_TRUMPS): it is discarded at once. */
-  | { t: 'overflow'; side: Side; id: TrumpId }
+  | { t: 'overflow'; side: Side; id: TrumpId; from?: 'rival' }
   /** A Trick Card leaves a hand: discarded or stolen by the opponent, or spent by its owner (`self`). */
   | { t: 'lose'; side: Side; id: TrumpId; by: 'shatter' | 'pickpocket' | 'self' }
   | { t: 'foresee'; value: number }
@@ -1502,8 +1505,8 @@ export class Duel {
         this.emit({ t: 'lose', side: other, id: got, by: 'pickpocket' });
         if (this.trumps[side].length < this.cap(side)) {
           this.trumps[side].push(got);
-          this.emit({ t: 'gain', side, id: got });
-        } else this.emit({ t: 'overflow', side, id: got });
+          this.emit({ t: 'gain', side, id: got, from: 'rival' });
+        } else this.emit({ t: 'overflow', side, id: got, from: 'rival' });
         break;
       }
       case 'blindfold':
@@ -1671,8 +1674,8 @@ export class Duel {
         const copy = list[this.rng(list.length)];
         if (this.trumps[side].length < this.cap(side)) {
           this.trumps[side].push(copy);
-          this.emit({ t: 'gain', side, id: copy });
-        } else this.emit({ t: 'overflow', side, id: copy });
+          this.emit({ t: 'gain', side, id: copy, from: 'rival' });
+        } else this.emit({ t: 'overflow', side, id: copy, from: 'rival' });
         break;
       }
       case 'purge': {
@@ -1997,7 +2000,7 @@ export class Duel {
         const given = this.spend(side, w);
         if (this.trumps[other].length < this.cap(other)) {
           this.trumps[other].push(given);
-          this.emit({ t: 'gain', side: other, id: given });
+          this.emit({ t: 'gain', side: other, id: given, from: 'rival' });
         }
         this.grant(side, 1);
         break;

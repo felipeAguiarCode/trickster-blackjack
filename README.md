@@ -43,8 +43,9 @@ The main menu (always in English, whatever the language set) is laid out like a 
   - **Redeal** (both hands back into the deck and dealt again, one card each in turn);
   - the second wave, one or more in every category: Restock, Windfall, Trade, Copycat (Utility); Count, Scout (Intelligence); Raise / Lower the Bar, Wild Target, Sudden Death (Rule Breaker); Lock, Mirror, Immunity (Defense); Jinx, Purge (Attack); Bust Bounty, Jackpot (Betting); Undo, Mulligan (Recovery);
   - **Slot Machine** (Epic): both hands go back and a slot machine spins new hands of the same size, one 3D reel per card, for you and the rival.
-- A hand holds up to **five Trick Cards**. One that arrives when the hand is full shows on screen and is discarded, until you play one.
-- About one hit in five turns up a **bonus Trick Card** instead of the card. It flies out of the deck with its own sound, the turn stays yours and the next hit is a sure card.
+- Every Trick Card you receive (the round's, a bonus, one a Trick Card brings or takes from the rival) comes to the middle of the screen and turns over in a burst of light in its rarity's colour, rays turning behind it, with its name, rarity, category and what it does under it. It stays there, glowing, until you **tap the screen**; then it flies into its slot in your hand.
+- A hand holds up to **five Trick Cards** (the run's decks change that). One that arrives when the hand is full shows the same way, marked "hand full", and the tap discards it.
+- About one hit in five turns up a **bonus Trick Card** instead of the card. It is shown like any new one, the turn stays yours and the next hit is a sure card.
 - **Press and hold** a Trick Card to read what it does; a tap plays it.
 
 The table opens with a cardistry show picked at random, never the same one twice in a row. Cards are dealt from a sealed deck box with gold-foil print. Motion is physically modelled: cards fly low, land and slide on the felt with friction, and turn over by rolling on one edge; chips fly on ballistic arcs, bounce and wobble flat like coins. The top bar holds the duel's stack on the left (only during a duel) and the settings gear and the menu (☰) on the right; there are no levels and no lasting bankroll.

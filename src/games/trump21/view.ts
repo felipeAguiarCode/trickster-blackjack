@@ -16,7 +16,7 @@ import { trumpFace } from './cardArt';
 import { progress } from './progress';
 import { spinSlotMachine } from './slotMachine';
 import { cardDataURL } from '../../table/cardFaces';
-import { bindTrump, centreIn, flyBonusTrump, trumpInner, type TrumpCardInfo } from './trumpUi';
+import { bindTrump, centreIn, clearTrumpGets, flyBonusTrump, presentTrump, trumpInner, type TrumpCardInfo } from './trumpUi';
 
 addStrings(
   {
@@ -207,8 +207,8 @@ addStrings(
       <h4>Winning</h4>
       <p>Closest to the <b>target</b> (21 unless a Trick Card changes it) without going over wins 1:1. If both bust, the lower total wins. <b>Ties go to you.</b> <b>Safe Exit</b> ends the round at once and half your bet comes back.</p>
       <h4>Trick Cards</h4>
-      <p>Each round you and the dealer get a new Trick Card, and a hit may turn up a bonus one (up to <b>five</b> in hand, kept between rounds; one that comes with your hand full is discarded at once, until you play one). In a run, the ones you don't play go on with you to the next table. Tap a Trick Card to play it any time on your turn; <b>press and hold it to read what it does</b> without playing it. There are {n} of them. Each has a <b>rarity</b>, its colour, which sets how often it is dealt, and a <b>category</b>, the badge in its corner, which tells what it is for.</p>
-      <p><b>Bonus Trick Cards:</b> about one hit in five turns up a Trick Card instead of your card. It joins your hand with its own sound, the turn stays yours, and your next hit is a sure card, so the bonus never costs you your draw. The dealer's cards can bring a Trick Card along too.</p>
+      <p>Each round you and the dealer get a new Trick Card, and a hit may turn up a bonus one (up to <b>five</b> in hand, kept between rounds; one that comes with your hand full is discarded at once, until you play one). In a run, the ones you don't play go on with you to the next table. Every Trick Card you get shines in the middle of the screen with what it does under it: tap the screen to put it in your hand. Tap a Trick Card in your hand to play it any time on your turn; <b>press and hold it to read what it does</b> without playing it. There are {n} of them. Each has a <b>rarity</b>, its colour, which sets how often it is dealt, and a <b>category</b>, the badge in its corner, which tells what it is for.</p>
+      <p><b>Bonus Trick Cards:</b> about one hit in five turns up a Trick Card instead of your card. It shows in the middle of the screen like any new one, the turn stays yours, and your next hit is a sure card, so the bonus never costs you your draw. The dealer's cards can bring a Trick Card along too.</p>
       <p>The dealer plays Trick Cards too! A <b>Barrier</b> blocks the next attack Trick Card played against its owner.</p>
       <p>Target cards set the line to 17, 18, 19, 20, 21, 22, 23, 24, 27 or 29.</p>`,
   },
@@ -398,8 +398,8 @@ addStrings(
       <h4>Vitória</h4>
       <p>Quem chegar mais perto do <b>alvo</b> (21, a não ser que uma Trick Card mude) sem passar ganha 1:1. Se os dois estourarem, vence o total menor. <b>Empate é seu.</b> A <b>Saída Segura</b> encerra a rodada na hora e metade da aposta volta.</p>
       <h4>Trick Cards</h4>
-      <p>A cada rodada você e o dealer ganham uma Trick Card nova, e um pedido pode trazer uma bônus (até <b>cinco</b> na mão, guardadas entre rodadas; uma que chega com a sua mão cheia é descartada na hora, até você usar alguma). Na Jornada, as que você não usar vão com você para a próxima mesa. Toque numa Trick Card para usá-la no seu turno; <b>segure-a para ler o que ela faz</b> sem usá-la. São {n}. Cada uma tem uma <b>raridade</b>, a sua cor, que define com que frequência ela sai, e uma <b>categoria</b>, o selo no canto, que diz para que ela serve.</p>
-      <p><b>Trick Cards bônus:</b> mais ou menos um pedido em cada cinco tira uma Trick Card no lugar da sua carta. Ela entra na sua mão com um som próprio, o turno continua seu e o próximo pedido é carta garantida, então o bônus nunca custa o seu saque. As cartas do dealer também podem trazer uma Trick Card junto.</p>
+      <p>A cada rodada você e o dealer ganham uma Trick Card nova, e um pedido pode trazer uma bônus (até <b>cinco</b> na mão, guardadas entre rodadas; uma que chega com a sua mão cheia é descartada na hora, até você usar alguma). Na Jornada, as que você não usar vão com você para a próxima mesa. Toda Trick Card que você recebe brilha no meio da tela com o que ela faz embaixo: toque na tela para guardá-la na mão. Toque numa Trick Card da mão para usá-la no seu turno; <b>segure-a para ler o que ela faz</b> sem usá-la. São {n}. Cada uma tem uma <b>raridade</b>, a sua cor, que define com que frequência ela sai, e uma <b>categoria</b>, o selo no canto, que diz para que ela serve.</p>
+      <p><b>Trick Cards bônus:</b> mais ou menos um pedido em cada cinco tira uma Trick Card no lugar da sua carta. Ela aparece no meio da tela como qualquer outra nova, o turno continua seu e o próximo pedido é carta garantida, então o bônus nunca custa o seu saque. As cartas do dealer também podem trazer uma Trick Card junto.</p>
       <p>O dealer também usa Trick Cards! A <b>Barreira</b> bloqueia a próxima Trick Card de ataque usada contra quem a jogou.</p>
       <p>As Trick Cards de alvo levam a linha para 17, 18, 19, 20, 21, 22, 23, 24, 27 ou 29.</p>`,
   },
@@ -499,6 +499,8 @@ export class Trump21View extends TableGame {
   }
 
   protected cleanup() {
+    clearTrumpGets();
+    this.incoming = 0;
     this.targetPin?.remove();
     this.dealerPin?.remove();
     this.movesPin?.remove();
@@ -541,6 +543,8 @@ export class Trump21View extends TableGame {
       ...ids.map((id, i) => {
         const b = document.createElement('button');
         b.className = 'trump live';
+        // a card received but not yet tapped into the hand keeps its slot, empty
+        if (i >= ids.length - this.incoming) b.style.visibility = 'hidden';
         b.dataset.id = id;
         b.dataset.rarity = rarityOf(id);
         b.dataset.i = String(i);
@@ -578,29 +582,41 @@ export class Trump21View extends TableGame {
     return Math.max(0.25, gsap.globalTimeline.timeScale());
   }
 
+  /** Player's Trick Cards received in the events being played and not yet tapped into the hand. */
+  private incoming = 0;
+
   /**
-   * A bonus trump from the deck. The player's flies out of the shoe, turns over with its sound and
-   * drops into its slot (the hand shows it once it lands); the dealer's goes face down to his pile.
+   * A Trick Card the player receives: it shines in the middle of the screen with what it does
+   * under it, and goes into its slot in the hand on a tap (the new cards are the last ones of the
+   * hand; the ones still to come keep their slots empty).
+   */
+  private async receive(id: TrumpId, kind: 'new' | 'bonus' | 'rival') {
+    this.renderTrumps();
+    const n = this.duel.trumps.player.length;
+    const at = n - Math.max(1, this.incoming);
+    const slot = (this.rowEl?.children[at] as HTMLElement | undefined) ?? null;
+    const from = kind === 'rival' ? centreIn(this.g, this.dealerPin?.el) : null;
+    await presentTrump(this.g, { info: this.trumpInfo(id), kind, from, to: centreIn(this.g, slot) ? slot : null });
+    this.incoming = Math.max(0, this.incoming - 1);
+    this.renderTrumps();
+    (this.rowEl?.children[at] as HTMLElement | undefined)?.classList.add('landed');
+  }
+
+  /**
+   * A bonus trump from the deck. The player's is received (see receive); the dealer's goes face
+   * down to his pile.
    */
   private async bonusFlight(side: Side, id: TrumpId) {
     const { sfx, hud } = this.g;
     if (side === 'dealer') {
       sfx.trumpDraw(rarityOf(id), true, this.speed);
-      await flyBonusTrump(this.g, { info: null, to: this.dealerPin?.el.querySelector('i:last-child') ?? this.dealerPin?.el ?? null, endScale: 0.32 });
+      await flyBonusTrump(this.g, { to: this.dealerPin?.el.querySelector('i:last-child') ?? this.dealerPin?.el ?? null, endScale: 0.32 });
       this.renderTrumps();
       this.dealerPin?.pop();
       hud.toast(t('t21.dealerBonus'), 1300);
       return;
     }
-    this.renderTrumps();
-    const slot = (this.rowEl?.lastElementChild as HTMLElement | null) ?? null;
-    if (slot) slot.style.visibility = 'hidden';
-    sfx.trumpDraw(rarityOf(id), false, this.speed);
-    await flyBonusTrump(this.g, { info: this.trumpInfo(id), to: centreIn(this.g, slot) ? slot : null });
-    if (slot) {
-      slot.style.visibility = '';
-      slot.classList.add('fresh');
-    }
+    await this.receive(id, 'bonus');
     hud.toast(t('t21.bonusToast', { name: this.trumpName(id) }), 2200);
   }
 
@@ -714,6 +730,8 @@ export class Trump21View extends TableGame {
 
   protected async applyEvents(evs: DuelEvent[]) {
     const { sfx, hud, cards, table, fx } = this.g;
+    // the player's new Trick Cards are already in the hand: they show one by one, as each is tapped in
+    this.incoming = evs.filter((e) => e.t === 'gain' && e.side === 'player').length;
     for (const e of evs) {
       switch (e.t) {
         case 'draw': {
@@ -792,13 +810,9 @@ export class Trump21View extends TableGame {
             await this.bonusFlight(e.side, e.id);
             break;
           }
-          this.renderTrumps();
-          if (e.side === 'player') {
-            if (['rare', 'epic', 'legendary'].includes(rarityOf(e.id))) this.g.sfx.win(false);
-            hud.toast(t('t21.gain', { name: this.trumpName(e.id) }), 1400);
-            const last = this.rowEl?.lastElementChild as HTMLElement | null;
-            last?.classList.add('fresh');
-          }
+          // the player's shines in the middle of the screen until a tap puts it in the hand
+          if (e.side === 'player') await this.receive(e.id, e.from === 'rival' ? 'rival' : 'new');
+          else this.renderTrumps();
           break;
         }
         case 'move': {
@@ -851,9 +865,7 @@ export class Trump21View extends TableGame {
         case 'overflow': {
           // a new trump with the hand full: it shows, then goes to the discard
           if (e.side !== 'player') break;
-          sfx.trumpDraw(rarityOf(e.id), false, this.speed);
-          await flyBonusTrump(this.g, { info: this.trumpInfo(e.id), to: null, discard: true });
-          sfx.play('shove', { vol: 0.5 });
+          await presentTrump(this.g, { info: this.trumpInfo(e.id), kind: 'full', cap: this.duel.cap('player'), from: e.from === 'rival' ? centreIn(this.g, this.dealerPin?.el) : null });
           hud.toast(t('t21.overflow', { name: this.trumpName(e.id) }), 1800);
           break;
         }
@@ -989,6 +1001,10 @@ export class Trump21View extends TableGame {
           break;
         }
       }
+    }
+    if (this.incoming) {
+      this.incoming = 0;
+      this.renderTrumps();
     }
     this.updateNext();
   }
