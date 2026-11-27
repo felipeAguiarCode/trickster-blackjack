@@ -7,6 +7,7 @@ import { FONT, GOLD, INK_SOFT, tablePrint } from '../../table/prints';
 import type { Pin } from '../../ui/hud';
 import { highlightCards, type SpotDef } from '../kit';
 import { TableGame } from '../tableGame';
+import type { FeltKey } from '../../table/table';
 import type { GameCtx } from '../types';
 import { CATEGORIES, categoryOf, Duel, RARITIES, rarityOf, TRUMPS, type DuelEvent, type Side, type TrumpId } from './rules';
 import { CAT_ICON, catInfo, rarityShare } from './categories';
@@ -410,7 +411,7 @@ type TurnPick = 'hit' | 'stand' | { trump: TrumpId };
 export class Trump21View extends TableGame {
   readonly id: string = 'trump21';
   readonly title: string = 'Trump 21';
-  protected readonly felt = 'trump21' as const;
+  protected felt: FeltKey = 'trump21';
   protected duel = new Duel();
   /** Cards that stay face down until the end of the round (a run's boss conditions). */
   protected cover = { own: false, rival: false };

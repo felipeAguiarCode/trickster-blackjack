@@ -6,34 +6,10 @@ import { CARD_H, CARD_W } from './cardMesh';
 
 export const FELTS = {
   lobby: '#14583a',
-  blackjack: '#17703d',
-  threecard: '#0f5d66',
-  baccarat: '#6e1627',
-  uth: '#145a36',
-  caribbean: '#16467e',
-  videopoker: '#0e2150',
-  war: '#2d323d',
-  letitride: '#4b1d63',
-  reddog: '#7a2414',
-  paigow: '#6b4c10',
-  fourcard: '#1b5b4a',
-  holdem3: '#5a1f3e',
-  russian: '#7a1e1e',
-  doubledraw: '#1f3f78',
-  showdown: '#0f5f45',
-  abyss: '#231a4e',
-  dragontiger: '#5c1d10',
-  manilhadraw: '#1b5a3a',
-  manilhaholdem: '#1e3f6e',
-  pifeexpress: '#6a4a12',
-  videopife: '#2a2a6e',
-  canastradraw: '#6e1a3a',
-  trump21: '#26202e',
-  thb: '#0f5a52',
-  crazy4: '#7a3a12',
-  hcf: '#2a2f6e',
-  slot3: '#5e0f2c',
-  videobj: '#0c1d46',
+  /** The table: casino green. */
+  trump21: '#17703d',
+  /** A run's boss fight: red. */
+  boss: '#8e1622',
 } as const;
 export type FeltKey = keyof typeof FELTS;
 

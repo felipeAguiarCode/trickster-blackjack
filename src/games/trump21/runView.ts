@@ -73,6 +73,8 @@ export class RunView extends Trump21View {
     const d = this.duel;
     const rule = bossRule(run);
     d.aggression = aggression(run.world, run.stage);
+    // a boss fight is played on red felt
+    this.felt = rule ? 'boss' : 'trump21';
     d.maxTricks = rule === 'shortHands' ? SHORT_HANDS : MAX_TRUMPS;
     d.sealed = rule === 'sealed';
     d.baseTarget = rule === 'lowLine' ? 17 : 21;
