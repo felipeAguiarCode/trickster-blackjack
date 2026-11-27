@@ -135,8 +135,8 @@ export class RunView extends Trump21View {
       d.bonusChance = BONUS_ON_HIT;
       d.openHand = false;
     }
-    // a boss fight is played on red felt
-    this.felt = rule ? 'boss' : 'trump21';
+    // the felt matches the table's banner on the map: the First Table green, the Second Table blue, the Royal Table red
+    this.felt = this.mode === 'run' && run.stage === BOSS ? 'boss' : this.mode === 'run' && run.stage === 1 ? 'second' : 'trump21';
     d.maxTricks = rule === 'shortHands' ? SHORT_HANDS : MAX_TRUMPS;
     d.sealed = rule === 'sealed';
     d.baseTarget = rule === 'lowLine' ? 17 : 21;

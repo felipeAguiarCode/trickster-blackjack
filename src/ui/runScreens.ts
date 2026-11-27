@@ -65,7 +65,10 @@ function avatar(nameStr: string, boss: boolean) {
   return `<span class="rm-avatar${boss ? ' boss' : ''}" style="--hue:${hue}">${boss ? ICONS.crown : `<b>${ini}</b>`}</span>`;
 }
 
-/** The Trump 21 cards fanned behind each stage's rival, and the felt the stage's banner is cut from (the last: the boss's). */
+/**
+ * The Trump 21 cards fanned behind each stage's rival, and the felt the stage's banner is cut from
+ * (the last: the boss's). The table's felt at the duel matches: green, blue, red (FELTS).
+ */
 const STAGE_ART = [
   ['n4', 'n7'],
   ['n9', 'n2'],

@@ -6,9 +6,11 @@ import { CARD_H, CARD_W } from './cardMesh';
 
 export const FELTS = {
   lobby: '#14583a',
-  /** The table: casino green. */
+  /** The table: casino green (a run's First Table, and the Free Battle). */
   trump21: '#17703d',
-  /** A run's boss fight: red. */
+  /** A run's Second Table: casino blue. */
+  second: '#1b4f96',
+  /** A run's Royal Table: red. */
   boss: '#8e1622',
 } as const;
 export type FeltKey = keyof typeof FELTS;
