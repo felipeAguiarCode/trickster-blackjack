@@ -25,6 +25,7 @@ import {
   loadRun,
   MIN_BET,
   recordBest,
+  bossText,
   bossTitle,
   TRICKSTER_TABLE,
   purePool,
@@ -33,6 +34,8 @@ import {
   SHORT_HANDS,
   type RunState,
 } from './run';
+import type { ShuffleOpts } from '../../table/shuffle';
+import { bossTitleCard } from '../../ui/bossIntro';
 import { Trump21View } from './view';
 
 /**
@@ -86,18 +89,37 @@ export class RunView extends Trump21View {
     if (!run) return;
     this.run = run;
     this.configure();
-    const { hud, sfx } = this.g;
+    const { hud } = this.g;
     this.bank.stack = run.player;
     this.bank.onChange = (n) => hud.setBalance(n);
     hud.setRunMode(true);
     hud.setBalance(run.player, false);
     this.last = {};
-    const rule = bossRule(run);
-    if (rule) {
-      sfx.bossIntro();
-      void hud.banner(t('run.bossFight'), `${this.foe} · ${TRICKSTER_TABLE}: ${bossTitle(run)}`, 'lose', 2600);
-    } else void hud.banner(this.mode === 'free' ? t('free.battle') : this.label(), this.foe, 'small', 1500);
+    // a boss's table makes its own entrance (see showOpts); any other names itself in a banner
+    if (!bossRule(run)) void hud.banner(this.mode === 'free' ? t('free.battle') : this.label(), this.foe, 'small', 1500);
     await super.enter();
+  }
+
+  /**
+   * A boss's table opens with the dragons: the deck flies over the table as two dragons of cards,
+   * and as they dive back into it the boss's title card strikes: the name, and under it the
+   * Trickster Table's condition.
+   */
+  protected showOpts(): ShuffleOpts {
+    const run = this.run;
+    if (this.mode !== 'run' || !run || !bossRule(run)) return {};
+    const { hud, stage, sfx } = this.g;
+    return {
+      boss: {
+        climax: () =>
+          bossTitleCard(
+            hud.root,
+            stage.renderer.domElement,
+            { kicker: t('run.bossKicker', { w: String(run.world).padStart(2, '0') }), name: this.foe, ruleLabel: TRICKSTER_TABLE, rule: bossTitle(run), ruleText: bossText(run) },
+            sfx,
+          ),
+      },
+    };
   }
 
   async exit() {

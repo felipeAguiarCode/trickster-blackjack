@@ -471,4 +471,58 @@ export class Sfx {
     for (let i = 0; i < 10; i++) this.noise(t + Math.random() * 0.6, 0.025, 0.07, 'highpass', 3600, 1);
     this.tone(140, t + 0.1, 0.6, 'triangle', 0.05);
   }
+
+  // ---------------------------------------------------------------- a boss's entrance (original, synthesized)
+  /** A dragon wakes: a growl rising out of a rumble, then sinking. */
+  dragonRoar() {
+    if (!this.ready()) return;
+    const ctx = this.ctx!;
+    const t = ctx.currentTime;
+    this.noise(t, 1.5, 0.12, 'lowpass', 200, 0.8, 650);
+    const o = ctx.createOscillator();
+    o.type = 'sawtooth';
+    o.frequency.setValueAtTime(68, t);
+    o.frequency.linearRampToValueAtTime(112, t + 0.5);
+    o.frequency.exponentialRampToValueAtTime(46, t + 1.45);
+    // a rough flutter in the throat
+    const lfo = ctx.createOscillator();
+    lfo.frequency.value = 23;
+    const depth = ctx.createGain();
+    depth.gain.value = 16;
+    lfo.connect(depth).connect(o.frequency);
+    const f = ctx.createBiquadFilter();
+    f.type = 'lowpass';
+    f.frequency.setValueAtTime(280, t);
+    f.frequency.linearRampToValueAtTime(950, t + 0.5);
+    f.frequency.exponentialRampToValueAtTime(190, t + 1.45);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.17, t + 0.35);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 1.55);
+    o.connect(f).connect(g).connect(this.master!);
+    o.start(t);
+    lfo.start(t);
+    o.stop(t + 1.6);
+    lfo.stop(t + 1.6);
+  }
+
+  /** Something big rushing past: a sweep of noise over a low thud. */
+  whoosh(vol = 0.1) {
+    if (!this.ready()) return;
+    const t = this.ctx!.currentTime;
+    this.noise(t, 0.45, vol, 'bandpass', 280, 1.1, 2600);
+    this.tone(58, t, 0.35, 'sine', vol * 1.2);
+  }
+
+  /** A boss's name strikes the screen: a great drum, a crack, a dark chord and a hiss of cymbal. */
+  bossTitle() {
+    if (!this.ready()) return;
+    const t = this.ctx!.currentTime;
+    this.tone(56, t, 1.2, 'sine', 0.3);
+    this.tone(84, t, 0.6, 'triangle', 0.1);
+    this.noise(t, 0.55, 0.2, 'lowpass', 760, 0.7, 90);
+    this.noise(t, 0.12, 0.12, 'highpass', 3000, 0.7);
+    [110, 130.81, 164.81, 207.65].forEach((f) => this.tone(f, t + 0.02, 1.9, 'sawtooth', 0.016));
+    this.noise(t + 0.04, 1.3, 0.03, 'highpass', 6500, 0.5);
+  }
 }

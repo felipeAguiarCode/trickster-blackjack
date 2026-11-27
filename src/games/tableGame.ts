@@ -3,7 +3,7 @@ import { t } from '../core/i18n';
 import { Shoe } from '../core/cards';
 import { money } from '../core/wallet';
 import { wait } from '../table/anim';
-import { shuffleShow } from '../table/shuffle';
+import { shuffleShow, type ShuffleOpts } from '../table/shuffle';
 import type { FeltKey } from '../table/table';
 import type { BtnSpec, Pin } from '../ui/hud';
 import type { Paytable } from '../ui/paytable';
@@ -68,6 +68,11 @@ export abstract class TableGame implements GameView {
   /** Extra per-frame HUD work. */
   protected onSync() {}
 
+  /** How the table's opening show plays (a boss's table: the dragons and the boss's entrance). */
+  protected showOpts(): ShuffleOpts {
+    return {};
+  }
+
   async enter() {
     const { stage, table } = this.g;
     stage.setZoom(1);
@@ -79,7 +84,7 @@ export abstract class TableGame implements GameView {
     table.setShoeFill(0);
     table.setTrayFill(0);
     this.paytable?.show(false);
-    await shuffleShow(this.g);
+    await shuffleShow(this.g, this.showOpts());
     if (this.phase !== 'shuffling') return;
     this.shoe.shuffle();
     this.discards = 0;

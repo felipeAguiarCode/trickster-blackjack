@@ -1,0 +1,173 @@
+/* ---------------------------------------------------------------- a boss's entrance: the title card */
+.boss-card {
+  position: absolute;
+  inset: 0;
+  z-index: 60;
+  overflow: hidden;
+  pointer-events: auto;
+}
+
+.bc-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+
+.bc-flash {
+  position: absolute;
+  inset: 0;
+  background: #fff;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* the boss's initial, huge, in red ink behind the stroke */
+.bc-glyph {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: calc(100 * var(--u));
+  margin-left: calc(-50 * var(--u));
+  translate: 0 -55%;
+  text-align: center;
+  font: 900 calc(92 * var(--u)) / 1 'Cinzel';
+  color: rgba(150, 8, 20, 0.28);
+  -webkit-text-stroke: calc(0.8 * var(--u)) rgba(222, 30, 48, 0.85);
+  text-shadow: 0 0 calc(6 * var(--u)) rgba(200, 20, 30, 0.45);
+  filter: url(#bc-ink);
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* the red brush stroke across the screen */
+.bc-band {
+  position: absolute;
+  left: calc(-10 * var(--u));
+  right: calc(-10 * var(--u));
+  top: 46%;
+  height: calc(40 * var(--u));
+  translate: 0 -50%;
+  filter: drop-shadow(0 calc(1 * var(--u)) calc(3 * var(--u)) rgba(0, 0, 0, 0.65));
+}
+
+.bc-band svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  filter: url(#bc-ink);
+}
+
+.bc-splats {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.bc-splat {
+  position: absolute;
+  border-radius: 50%;
+  background: #b3121f;
+  filter: url(#bc-ink);
+}
+
+.bc-splat:nth-child(3n) {
+  background: #12030a;
+}
+
+/* the name on the stroke */
+.bc-text {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 46%;
+  translate: 0 -50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(0.6 * var(--u));
+}
+
+.bc-kicker {
+  display: flex;
+  align-items: center;
+  gap: calc(2 * var(--u));
+  font: 800 calc(3.2 * var(--u)) / 1 'Barlow Condensed';
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  color: #ffd9d2;
+  text-shadow: 0 calc(0.3 * var(--u)) 0 rgba(0, 0, 0, 0.7);
+}
+
+.bc-kicker::before,
+.bc-kicker::after {
+  content: '';
+  width: calc(9 * var(--u));
+  height: calc(0.35 * var(--u));
+  background: linear-gradient(90deg, transparent, #ffd9d2);
+}
+
+.bc-kicker::after {
+  background: linear-gradient(90deg, #ffd9d2, transparent);
+}
+
+.bc-lead {
+  align-self: flex-start;
+  margin: calc(0.8 * var(--u)) 0 calc(-1.4 * var(--u)) calc(11 * var(--u));
+  font: 900 calc(5.2 * var(--u)) / 1 'Cinzel';
+  letter-spacing: 0.22em;
+  color: #fff1e8;
+  filter: url(#bc-ink) drop-shadow(0 calc(0.4 * var(--u)) 0 #1a0204);
+}
+
+.bc-name {
+  font-family: 'Cinzel';
+  font-weight: 900;
+  line-height: 0.95;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: #fff8ef;
+  filter: url(#bc-ink) drop-shadow(0 calc(0.7 * var(--u)) 0 #1a0204) drop-shadow(0 0 calc(2.4 * var(--u)) rgba(0, 0, 0, 0.7));
+}
+
+/* under it: the Trickster Table's condition, stamped */
+.bc-rule {
+  position: absolute;
+  left: calc(7 * var(--u));
+  right: calc(7 * var(--u));
+  top: 66%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(1.4 * var(--u));
+  padding: calc(3 * var(--u)) calc(4 * var(--u)) calc(3.4 * var(--u));
+  text-align: center;
+  background: linear-gradient(180deg, rgba(12, 4, 6, 0.9), rgba(24, 4, 9, 0.94));
+  border-top: calc(0.5 * var(--u)) solid #c8172a;
+  border-bottom: calc(0.5 * var(--u)) solid #c8172a;
+  box-shadow: 0 calc(1 * var(--u)) calc(4 * var(--u)) rgba(0, 0, 0, 0.6);
+}
+
+.bc-rule i {
+  padding: calc(0.9 * var(--u)) calc(2.6 * var(--u));
+  font: italic 900 calc(3 * var(--u)) / 1 'Barlow Condensed';
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: #fff;
+  background: #c8172a;
+  border: calc(0.4 * var(--u)) solid #ffd9d2;
+  box-shadow: 0 0 calc(3 * var(--u)) rgba(200, 23, 42, 0.7);
+}
+
+.bc-rule strong {
+  font: 900 calc(6 * var(--u)) / 1.05 'Cinzel';
+  color: #ffe39a;
+  text-shadow: 0 calc(0.4 * var(--u)) 0 #1a0204;
+}
+
+.bc-rule em {
+  max-width: calc(78 * var(--u));
+  font: 600 calc(3.5 * var(--u)) / 1.25 'Barlow Condensed';
+  font-style: normal;
+  color: #efe6da;
+}
