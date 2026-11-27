@@ -6,6 +6,7 @@ import { cardValue, Duel, MAX_TRUMPS, OPEN_TRUMPS, rarityOf, ROULETTE_TRICKS, TR
 import {
   advance,
   baseBet,
+  boosterPack,
   BOSS,
   BOSS_RULES,
   bossRule,
@@ -259,6 +260,24 @@ describe('Trick Cards: one a round, kept, five at most', () => {
     c.start();
     expect(c.trumps.player.slice(0, 2)).toEqual(['jackpot', 'mirror']);
     expect(c.trumps.player).toHaveLength(3);
+  });
+});
+
+describe('the booster pack after a Royal Table', () => {
+  it('three different Trick Cards, Rare or better; the odds climb with the world', () => {
+    const order = ['common', 'uncommon', 'rare', 'epic', 'legendary'];
+    const top = (w: number) => {
+      let n = 0;
+      for (let i = 0; i < 400; i++) {
+        const pack = boosterPack(w);
+        expect(pack).toHaveLength(3);
+        expect(new Set(pack).size).toBe(3);
+        for (const id of pack) expect(order.indexOf(rarityOf(id))).toBeGreaterThanOrEqual(2);
+        n += pack.filter((id) => rarityOf(id) !== 'rare').length;
+      }
+      return n;
+    };
+    expect(top(10)).toBeGreaterThan(top(2));
   });
 });
 

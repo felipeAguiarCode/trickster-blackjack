@@ -5,7 +5,8 @@ import { Wallet } from './core/wallet';
 import { setFavicon } from './ui/favicon';
 import { RunView } from './games/trump21/runView';
 import { progress as tracker } from './games/trump21/progress';
-import { advance, decided, deckDef, handCap, isBoss, loadRun, loadStakes, newRun, recordBest, rewardChoices, runMaxRarity, runMods, saveRun, stageIndex, winStake, type RunState } from './games/trump21/run';
+import { advance, boosterPack, decided, deckDef, handCap, isBoss, loadRun, loadStakes, newRun, recordBest, rewardChoices, runMaxRarity, runMods, saveRun, stageIndex, winStake, type RunState } from './games/trump21/run';
+import { showBooster } from './ui/booster';
 import { DEFAULT_BACK, WORLD_COUNT, type DeckId } from './games/trump21/progression';
 import { AchievementToast, openAchievements, openMuseum } from './ui/collection';
 import { showDuelResult, showReward, showRunMap, showRunOver, showRunSetup, showRunWon } from './ui/runScreens';
@@ -283,6 +284,15 @@ export class App {
       }
       recordBest(run.world, run.stage);
       saveRun(run);
+      if (boss) {
+        // a Royal Table leaves a booster pack: three high-rarity cards, one to keep (a full hand discards one for it)
+        showBooster(this.hud.root, run, title, boosterPack(run.world), this.sfx, (tricks) => {
+          run.tricks = tricks;
+          saveRun(run);
+          void this.openRunMap();
+        });
+        return;
+      }
       const m = runMods(run);
       // the card picked starts the next table, so it keeps to that table's rarest
       const cap = runMaxRarity(run);

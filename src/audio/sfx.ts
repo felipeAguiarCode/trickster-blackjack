@@ -267,13 +267,8 @@ export class Sfx {
   /** A burst of filtered white noise (one second of noise, made once). */
   private noise(at: number, dur: number, vol: number, filter: BiquadFilterType, freq: number, q = 1, freqTo?: number) {
     const ctx = this.ctx!;
-    if (!this.noiseBuf) {
-      this.noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
-      const d = this.noiseBuf.getChannelData(0);
-      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    }
     const src = ctx.createBufferSource();
-    src.buffer = this.noiseBuf;
+    src.buffer = this.noiseBuffer();
     src.loop = true;
     const f = ctx.createBiquadFilter();
     f.type = filter;
@@ -374,5 +369,106 @@ export class Sfx {
     this.noise(t, 0.06, 0.16, 'bandpass', 3400, 1.6);
     [[620, 0.09, 0.7], [1490, 0.05, 0.45], [2310, 0.03, 0.3]].forEach(([f, v, d]) => this.tone(f, t, d, 'sine', v));
     this.tone(180, t, 0.14, 'triangle', 0.08);
+  }
+
+  /** One second of white noise, made once. */
+  private noiseBuffer() {
+    const ctx = this.ctx!;
+    if (!this.noiseBuf) {
+      this.noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+      const d = this.noiseBuf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    }
+    return this.noiseBuf;
+  }
+
+  // ---------------------------------------------------------------- the booster pack (original, synthesized)
+  /** A booster pack lands: a soft thump and a glitter of high bells. */
+  boosterDrop() {
+    if (!this.ready()) return;
+    const t = this.ctx!.currentTime;
+    this.noise(t, 0.3, 0.07, 'lowpass', 420, 0.8);
+    this.tone(98, t, 0.45, 'sine', 0.16);
+    for (let i = 0; i < 6; i++) this.tone(1900 + i * 240 + Math.random() * 120, t + 0.1 + i * 0.05, 0.4, 'sine', 0.022);
+  }
+
+  /** A step of the swipe along the pack's seam: a dry little rip. */
+  tearTick() {
+    if (!this.ready()) return;
+    this.noise(this.ctx!.currentTime, 0.05, 0.045, 'bandpass', 2200 + Math.random() * 1600, 1.4);
+  }
+
+  /** The seam gives way: a long foil rip. */
+  boosterTear() {
+    if (!this.ready()) return;
+    const t = this.ctx!.currentTime;
+    this.noise(t, 0.34, 0.13, 'bandpass', 1500, 0.9, 5600);
+    this.noise(t + 0.04, 0.24, 0.06, 'highpass', 3200, 0.7);
+  }
+
+  /** Light gathering: a swell of rising noise, a climbing tone and a run of bells, `dur` seconds long. */
+  boosterCharge(dur = 0.75) {
+    if (!this.ready()) return;
+    const ctx = this.ctx!;
+    const t = ctx.currentTime;
+    const swell = (src: AudioScheduledSourceNode, f0: number, f1: number, vol: number) => {
+      const f = ctx.createBiquadFilter();
+      f.type = 'bandpass';
+      f.Q.value = 0.9;
+      f.frequency.setValueAtTime(f0, t);
+      f.frequency.exponentialRampToValueAtTime(f1, t + dur);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol, t + dur);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.1);
+      src.connect(f).connect(g).connect(this.master!);
+      src.start(t);
+      src.stop(t + dur + 0.15);
+    };
+    const n = ctx.createBufferSource();
+    n.buffer = this.noiseBuffer();
+    n.loop = true;
+    swell(n, 400, 5000, 0.09);
+    const o = ctx.createOscillator();
+    o.type = 'sawtooth';
+    o.frequency.setValueAtTime(110, t);
+    o.frequency.exponentialRampToValueAtTime(660, t + dur);
+    swell(o, 300, 2400, 0.035);
+    for (let i = 0; i < 8; i++) this.tone(880 * Math.pow(1.14, i), t + (dur * i) / 8, 0.22, 'sine', 0.016 + i * 0.003);
+  }
+
+  /** The pack bursts open: a deep boom, a bright crack and a shimmering chord. */
+  boosterBurst() {
+    if (!this.ready()) return;
+    const t = this.ctx!.currentTime;
+    this.noise(t, 0.7, 0.17, 'lowpass', 900, 0.7, 110);
+    this.tone(62, t, 1, 'sine', 0.24);
+    this.tone(124, t, 0.5, 'triangle', 0.07);
+    this.noise(t, 0.16, 0.08, 'highpass', 4200, 0.7);
+    [523.25, 659.25, 783.99, 1046.5, 1318.51].forEach((f, i) => {
+      this.tone(f, t + 0.05 + i * 0.03, 1.5, 'triangle', 0.045);
+      this.tone(f * 2, t + 0.05 + i * 0.03, 0.9, 'sine', 0.016);
+    });
+    for (let i = 0; i < 14; i++) this.tone(2400 + Math.random() * 2600, t + 0.18 + i * 0.045, 0.3, 'sine', 0.018);
+  }
+
+  /** A card locks into its slot in the hand: a click and three bells, higher for the rarer. */
+  cardSnap(rarity: 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary' = 'rare') {
+    if (!this.ready()) return;
+    const t = this.ctx!.currentTime;
+    this.play('place', { vol: 0.9 });
+    const f = { common: 880, uncommon: 987.77, rare: 1174.66, epic: 1318.51, legendary: 1567.98 }[rarity];
+    this.tone(f, t + 0.02, 0.5, 'triangle', 0.07);
+    this.tone(f * 1.5, t + 0.08, 0.6, 'sine', 0.045);
+    this.tone(f * 2, t + 0.14, 0.75, 'sine', 0.03);
+  }
+
+  /** A card burns away: a crackle over a falling hiss. */
+  cardBurn() {
+    if (!this.ready()) return;
+    const t = this.ctx!.currentTime;
+    this.noise(t, 0.85, 0.08, 'bandpass', 2800, 0.6, 420);
+    for (let i = 0; i < 10; i++) this.noise(t + Math.random() * 0.6, 0.025, 0.07, 'highpass', 3600, 1);
+    this.tone(140, t + 0.1, 0.6, 'triangle', 0.05);
   }
 }

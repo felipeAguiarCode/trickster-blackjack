@@ -1,6 +1,6 @@
 import { addStrings, t } from '../../core/i18n';
 import { money } from '../../core/wallet';
-import { BASE_STAKE, BOSS_EDGE, DECKS, ECONOMY, FOCUS, SPECIALTY_CARDS, STAKES, stakeMods, WORLD_COUNT, WORLDS, type DeckDef, type DeckId, type Specialty, type StakeMods, type WorldDef } from './progression';
+import { BASE_STAKE, BOOSTER, BOSS_EDGE, DECKS, ECONOMY, FOCUS, SPECIALTY_CARDS, STAKES, stakeMods, WORLD_COUNT, WORLDS, type DeckDef, type DeckId, type Specialty, type StakeMods, type WorldDef } from './progression';
 import { dealWeight, RARITIES, rarityOf, RIVAL_CARDS, TRUMPS, type Category, type Rarity, type TrumpId } from './rules';
 
 /**
@@ -295,6 +295,35 @@ export const stageLabel = (world: number, stage: number) =>
  * Three different Trick Cards to choose from after a table, dealt by rarity, none rarer than `cap`
  * (the next table's rarest). After a Royal Table: Rare or better, or the rarest the cap allows.
  */
+/**
+ * A booster pack, after a Royal Table: three different high-rarity Trick Cards (Rare or better), each
+ * slot rolled on BOOSTER's odds, which climb with the world. The boss's prize: it is not held to the
+ * next table's rarest.
+ */
+export function boosterPack(world: number): TrumpId[] {
+  const lift = BOOSTER.worldLift * (Math.min(Math.max(1, world), WORLD_COUNT) - 1);
+  const out: TrumpId[] = [];
+  for (const [rare, epic, legendary] of BOOSTER.slots) {
+    const odds: [Rarity, number][] = [
+      ['rare', Math.max(0, rare - lift)],
+      ['epic', epic + lift / 2],
+      ['legendary', legendary + lift / 2],
+    ];
+    let x = Math.random() * odds.reduce((a, [, w]) => a + w, 0);
+    let rarity: Rarity = 'legendary';
+    for (const [r, w] of odds) {
+      x -= w;
+      if (x < 0) {
+        rarity = r;
+        break;
+      }
+    }
+    const pool = TRUMPS.filter((tr) => tr.rarity === rarity && !out.includes(tr.id));
+    out.push(pool[rand(pool.length)].id);
+  }
+  return out;
+}
+
 /** A deck in words, aspect by aspect: what it does to your bankroll, your Trick Cards, the rival and the table. */
 export function deckLines(d: DeckDef) {
   const pct = (x: number) => Math.round(Math.abs(x - 1) * 100);
@@ -573,6 +602,20 @@ addStrings(
     'deck.table.ties': 'ties go to the rival',
     'deck.table.rarer': 'Trick Cards one rarity higher, for both sides',
     'deck.table.commoner': 'Trick Cards one rarity lower, for both sides',
+    'bp.title': 'Booster Pack',
+    'bp.booster': 'BOOSTER',
+    'bp.sub': '3 Rare+ Trick Cards',
+    'bp.swipe': 'Swipe across the top of the pack to open it',
+    'bp.choose': 'Choose one Trick Card for your hand',
+    'bp.take': 'Take it',
+    'bp.skip': 'Keep my hand as it is',
+    'bp.back': 'Choose another card',
+    'bp.discard': 'Your hand is full: tap one of your cards to discard it',
+    'bp.hand': 'Your hand',
+    'bp.room': '{name} goes into your hand',
+    'bp.full': 'Your hand is full: taking {name} discards one of yours',
+    'bp.added': '{name} joins your hand',
+    'bp.swapped': '{name} takes the place of {old}',
     'deck.vault.d': 'Your bankroll carries over from 5,000; you hold four Trick Cards, the rivals six; the minimum bet is doubled.',
     'deck.tight': 'Tight Deck',
     'deck.tight.d': 'Half again the chips; you hold three Trick Cards, from four choices; the rival gets one more a round; rarer cards.',
@@ -742,6 +785,20 @@ addStrings(
     'deck.table.ties': 'empates ficam com o rival',
     'deck.table.rarer': 'Trick Cards um nível mais raras, para os dois',
     'deck.table.commoner': 'Trick Cards um nível menos raras, para os dois',
+    'bp.title': 'Pacote Booster',
+    'bp.booster': 'BOOSTER',
+    'bp.sub': '3 Trick Cards Raras+',
+    'bp.swipe': 'Deslize pelo topo do pacote para abrir',
+    'bp.choose': 'Escolha uma Trick Card para a sua mão',
+    'bp.take': 'Pegar',
+    'bp.skip': 'Manter minha mão como está',
+    'bp.back': 'Escolher outra carta',
+    'bp.discard': 'Sua mão está cheia: toque numa das suas cartas para descartá-la',
+    'bp.hand': 'Sua mão',
+    'bp.room': '{name} vai para a sua mão',
+    'bp.full': 'Sua mão está cheia: pegar {name} descarta uma das suas',
+    'bp.added': '{name} entrou na sua mão',
+    'bp.swapped': '{name} entrou no lugar de {old}',
     'deck.vault.d': 'Seu banco passa de mesa em mesa, a partir de 5.000; você segura quatro Trick Cards, os rivais seis; a aposta mínima dobra.',
     'deck.tight': 'Baralho Apertado',
     'deck.tight.d': 'Metade a mais de fichas; você segura três Trick Cards, entre quatro opções; o rival ganha uma a mais por rodada; cartas mais raras.',

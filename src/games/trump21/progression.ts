@@ -158,6 +158,21 @@ export function deckChanges(d: DeckRules) {
   };
 }
 
+// ---------------------------------------------------------------- the booster pack (after a Royal Table)
+/**
+ * A Royal Table leaves a booster pack of three high-rarity Trick Cards. Each slot rolls its rarity
+ * on these odds of Rare / Epic / Legendary (the last slot the likeliest to be special), and every
+ * world past the first moves `worldLift` of a slot's Rare odds to Epic and Legendary, half each.
+ */
+export const BOOSTER = {
+  slots: [
+    [0.72, 0.24, 0.04],
+    [0.72, 0.24, 0.04],
+    [0.42, 0.42, 0.16],
+  ] as [number, number, number][],
+  worldLift: 0.03,
+};
+
 /** The deck the picker opens on: the vanilla game. */
 export const DEFAULT_DECK: DeckId = 'normal';
 /** The back the cards wear outside a run (the Free Battle). */
