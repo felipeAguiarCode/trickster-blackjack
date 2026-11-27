@@ -81,9 +81,9 @@ describe('Trump 21 — trump variations', () => {
     d.trumps.dealer = [];
     return d;
   };
-  it('has 49 trumps with unique ids', () => {
-    expect(TRUMPS.length).toBe(49);
-    expect(new Set(TRUMPS.map((t) => t.id)).size).toBe(49);
+  it('has 50 trumps with unique ids', () => {
+    expect(TRUMPS.length).toBe(50);
+    expect(new Set(TRUMPS.map((t) => t.id)).size).toBe(50);
   });
   it('draw control: feather, calls, twin, redraw', () => {
     const d = fresh(5, ['feather', 'twin', 'redraw']);
@@ -360,5 +360,72 @@ describe('Trump 21 — the swaps, Redeal, the new lines and the seven-trump hand
   it('the dealer rescues a bust with the lowest line that covers it, and pulls the target onto a made hand', () => {
     expect(dealerPlays(spot([2, 7], [11, 10, 1], { dealer: ['line27', 'line22', 'line24'] }))).toBe('line22');
     expect(dealerPlays(spot([2, 11, 9], [10, 8], { dealer: ['line19', 'line20'] }))).toBe('line19');
+  });
+});
+
+describe('Trickster Blackjack — Disarm, Forced Hit, Pickpocket and Safe Exit', () => {
+  const spot = (player: number[], dealer: number[], trumps: { player?: TrumpId[]; dealer?: TrumpId[] } = {}, seed = 1) => {
+    const d = new Duel(seededRng(seed));
+    d.start();
+    d.player = player.slice();
+    d.dealer = dealer.slice();
+    d.deck = Array.from({ length: 11 }, (_, i) => i + 1).filter((v) => !player.includes(v) && !dealer.includes(v));
+    d.trumps = { player: (trumps.player ?? []).slice(), dealer: (trumps.dealer ?? []).slice() };
+    return d;
+  };
+  const rarity = (id: TrumpId) => TRUMPS.find((t) => t.id === id)?.rarity;
+
+  it('keep the rarities asked for: Disarm and Forced Hit uncommon, Pickpocket and Safe Exit rare', () => {
+    // Disarm is the trump id 'shatter', Forced Hit is 'force'
+    expect(rarity('shatter')).toBe('uncommon');
+    expect(rarity('force')).toBe('uncommon');
+    expect(rarity('pickpocket')).toBe('rare');
+    expect(rarity('safeExit')).toBe('rare');
+    expect(DEALER_TRUMPS).not.toContain('safeExit');
+    expect(ATTACK_TRUMPS).not.toContain('safeExit');
+  });
+
+  it('Disarm discards a random Trick Card of the opponent; Pickpocket steals one', () => {
+    const d = spot([3, 9], [5, 8], { player: ['shatter', 'pickpocket'], dealer: ['barrier', 'line20', 'call4'] });
+    const ev = d.useTrump('player', 'shatter');
+    const lost = ev.find((e): e is Extract<DuelEvent, { t: 'lose' }> => e.t === 'lose')!;
+    expect(lost.side).toBe('dealer');
+    expect(d.trumps.dealer).toHaveLength(2);
+    expect(d.trumps.dealer).not.toContain(lost.id);
+    const ev2 = d.useTrump('player', 'pickpocket');
+    const got = ev2.find((e): e is Extract<DuelEvent, { t: 'gain' }> => e.t === 'gain')!;
+    expect(d.trumps.dealer).toHaveLength(1);
+    expect(d.trumps.player).toEqual([got.id]);
+    // nothing to take: neither can be played
+    const e = spot([3, 9], [5, 8], { player: ['shatter', 'pickpocket'] });
+    expect(e.canUse('player', 'shatter')).toBe(false);
+    expect(e.canUse('player', 'pickpocket')).toBe(false);
+  });
+
+  it('Forced Hit makes the opponent draw a card', () => {
+    const d = spot([3, 9], [5, 8], { player: ['force'] });
+    const top = d.deck[0];
+    d.useTrump('player', 'force');
+    expect(d.dealer).toEqual([5, 8, top]);
+  });
+
+  it('Safe Exit ends the round at once and returns half of every stake, whatever the hands', () => {
+    // a bust that would lose everything
+    const d = spot([10, 9, 8], [11, 9], { player: ['safeExit'] });
+    expect(d.canUse('player', 'safeExit')).toBe(true);
+    expect(d.useTrump('player', 'safeExit')).toContainEqual({ t: 'exit', side: 'player' });
+    expect(d.exited).toBe(true);
+    expect(d.over).toBe(true);
+    expect(d.payout(20)).toBe(10);
+    expect(d.payout(40)).toBe(20); // the Stakes Up stake too
+    // a winning hand still gets only half: you gave the round up
+    const w = spot([10, 11], [9, 8], { player: ['safeExit'] });
+    w.useTrump('player', 'safeExit');
+    expect(w.payout(20)).toBe(10);
+    // the dealer can't play it, and a new round clears it
+    expect(w.canUse('dealer', 'safeExit')).toBe(false);
+    w.start();
+    expect(w.exited).toBe(false);
+    expect(w.over).toBe(false);
   });
 });

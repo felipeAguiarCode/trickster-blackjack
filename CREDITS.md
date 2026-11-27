@@ -15,14 +15,14 @@ Jogo com **fichas fictícias**: sem dinheiro real, apostas reais ou compras (avi
 
 Splash "Made with CARD ENGINE": logo e animação originais, feitos para o jogo (não usa marca de nenhuma engine real).
 
-Trump 21 é um modo de blackjack original, inspirado na mecânica de "blackjack com trunfos". O baralho vai de 1 a 11, e as cartas de trunfo têm nomes, efeitos e arte próprios. Não usa personagens, nomes, arte ou marca de nenhum jogo existente.
-- Os ícones dos trunfos, como as setas das trocas e o baralho do Redistribuir, foram desenhados em SVG no código.
-- O som do trunfo bônus é sintetizado com WebAudio.
+Trump 21 é um modo de blackjack original, inspirado na mecânica de "blackjack com trunfos". O baralho vai de 1 a 11, e as Trick Cards têm nomes, efeitos e arte próprios. Não usa personagens, nomes, arte ou marca de nenhum jogo existente.
+- Os ícones das Trick Cards, como as setas das trocas, o baralho do Redistribuir e a porta da Saída Segura, foram desenhados em SVG no código.
+- O som da Trick Card bônus é sintetizado com WebAudio.
 
 Criados para o jogo, sem assets externos:
 - as cartas numeradas do Trump 21 e o layout delas;
 - os índices, os naipes e os ases;
 - o verso das cartas, um padrão de ondas com borda dourada **sem logo**;
 - o estojo do baralho, também sem logo;
-- as fichas, as impressões da mesa e os ícones da HUD;
+- as Trick Cards, as fichas, as impressões da mesa e os ícones da HUD;
 - os jingles sintetizados (vitória, empate, derrota, nível).

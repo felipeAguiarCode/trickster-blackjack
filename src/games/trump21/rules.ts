@@ -10,7 +10,10 @@ import { cryptoRng, shuffle, type Rng } from '../../core/rng';
  * along with the card (TRUMP_ON_HIT).
  *
  * A trump hand holds seven (MAX_TRUMPS); a new one that comes with the player's hand full is
- * discarded at once. Target cards set the line to 17, 18, 19, 20, 21, 22, 23, 24, 27 or 29; the
+ * discarded at once. Safe Exit (the player's, rare) ends the round at once and half of every
+ * stake comes back (`exited`, `payout`).
+ *
+ * The game calls the trumps "Trick Cards" (Trickster Blackjack); the code keeps the trump names. Target cards set the line to 17, 18, 19, 20, 21, 22, 23, 24, 27 or 29; the
  * family is dealt at a reduced weight (TARGET_DEAL_SCALE) so it doesn't crowd out the others.
  */
 
@@ -71,6 +74,7 @@ export type TrumpId =
   | 'stakes'
   | 'bounty'
   | 'bullseye'
+  | 'safeExit'
   // supply
   | 'reinforce';
 
@@ -133,6 +137,7 @@ export const TRUMPS: TrumpInfo[] = [
   { id: 'stakes', rarity: 'rare' },
   { id: 'bounty', rarity: 'rare' },
   { id: 'bullseye', rarity: 'rare' },
+  { id: 'safeExit', rarity: 'rare' },
   { id: 'reinforce', rarity: 'uncommon' },
 ];
 
@@ -219,6 +224,8 @@ export type DuelEvent =
   | { t: 'shuffle' }
   | { t: 'freeze'; side: Side }
   | { t: 'reveal' }
+  /** Safe Exit: the player leaves the round; half of every stake comes back. */
+  | { t: 'exit'; side: Side }
   | { t: 'stand'; side: Side };
 
 export class Duel {
@@ -244,6 +251,8 @@ export class Duel {
   barrier: Record<Side, boolean> = { player: false, dealer: false };
   /** Bullseye: a win exactly on the target pays BULLSEYE_EXTRA more. */
   bullseye = false;
+  /** Safe Exit: the player left the round (it is over; half of every stake comes back). */
+  exited = false;
   /** The player's last hit drew a bonus trump instead of a card: still the player's turn. */
   lastHitBonus = false;
   private sure = false;
@@ -357,6 +366,7 @@ export class Duel {
     this.blinded = false;
     this.barrier = { player: false, dealer: false };
     this.bullseye = false;
+    this.exited = false;
     this.lastHitBonus = false;
     this.sure = false;
     this.stood = { player: false, dealer: false };
@@ -433,6 +443,8 @@ export class Duel {
         return side === 'player' && !this.bullseye;
       case 'reinforce':
         return side === 'player';
+      case 'safeExit':
+        return side === 'player' && !this.over;
       case 'precision':
       case 'feather':
         return this.deck.length > 0;
@@ -689,6 +701,12 @@ export class Duel {
         this.grant(side, 1);
         this.grant(side, 1);
         break;
+      case 'safeExit':
+        // the round ends here: no more turns for either side
+        this.exited = true;
+        this.stood = { player: true, dealer: true };
+        this.emit({ t: 'exit', side });
+        break;
     }
     return this.flush();
   }
@@ -712,6 +730,7 @@ export class Duel {
 
   /** Amount returned on a stake (stake already includes the Stakes Up raise). */
   payout(stake: number): number {
+    if (this.exited) return stake / 2;
     const o = this.outcome();
     if (o > 0) return stake * (1 + this.winPays);
     if (this.fortress) return stake;

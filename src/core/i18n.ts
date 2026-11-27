@@ -89,7 +89,7 @@ const EN = {
     '<p>Pick a table in the lobby. Tap the chips to bet and use the big buttons to play. The gear opens the settings and <b>+</b> gives free chips when your balance runs low.</p><p>All chips are fictional.</p>',
   'credits.title': 'CREDITS',
 
-  'game.trump21.tag': 'Duel to 21 with trump cards',
+  'game.trump21.tag': 'Duel to 21 with Trick Cards',
 
 };
 
@@ -172,7 +172,7 @@ const PT: Partial<Record<Key, string>> = {
   'rules.general':
     '<p>Escolha uma mesa no lobby. Toque nas fichas para apostar e use os botões grandes para jogar. A engrenagem abre os ajustes e o <b>+</b> recarrega fichas grátis quando o saldo fica baixo.</p><p>Todas as fichas são fictícias.</p>',
   'credits.title': 'CRÉDITOS',
-  'game.trump21.tag': 'Duelo até 21 com trunfos',
+  'game.trump21.tag': 'Duelo até 21 com Trick Cards',
 };
 
 let lang: Lang = 'en';

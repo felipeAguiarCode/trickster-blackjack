@@ -13,22 +13,22 @@ import type { Rarity } from './rules';
 
 addStrings(
   {
-    'tu.bonus': 'BONUS TRUMP!',
+    'tu.bonus': 'BONUS TRICK CARD!',
     'tu.bonusSub': 'Hit again: your card is still yours',
     'tu.canPlay': 'Let go, then tap to play it',
     'tu.notNow': "Can't be played right now",
-    'tu.hold': 'Hold a trump card to see what it does',
+    'tu.hold': 'Hold a Trick Card to see what it does',
     'tu.full': 'HAND FULL',
-    'tu.fullSub': 'Seven trumps at most: this one is discarded',
+    'tu.fullSub': 'Seven Trick Cards at most: this one is discarded',
   },
   {
-    'tu.bonus': 'TRUNFO BÔNUS!',
+    'tu.bonus': 'TRICK CARD BÔNUS!',
     'tu.bonusSub': 'Peça de novo: sua carta continua garantida',
     'tu.canPlay': 'Solte e toque para usar',
-    'tu.notNow': 'Não pode ser usado agora',
-    'tu.hold': 'Segure um trunfo para ver o que ele faz',
+    'tu.notNow': 'Não pode ser usada agora',
+    'tu.hold': 'Segure uma Trick Card para ver o que ela faz',
     'tu.full': 'MÃO CHEIA',
-    'tu.fullSub': 'No máximo sete trunfos: este é descartado',
+    'tu.fullSub': 'No máximo sete Trick Cards: esta é descartada',
   },
 );
 

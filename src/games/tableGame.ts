@@ -309,7 +309,7 @@ export abstract class TableGame implements GameView {
    * Pays/collects every spot from a `ret` map (stake + winnings) and shows the banner.
    * `credited`: the game's rules engine already paid the wallet; only animate.
    */
-  protected async settle(ret: Record<string, number>, opts: { big?: string; folded?: boolean; credited?: boolean } = {}) {
+  protected async settle(ret: Record<string, number>, opts: { big?: string; folded?: boolean; credited?: boolean; title?: string } = {}) {
     const { wallet } = this.g;
     const jobs: Promise<void>[] = [];
     let wager = 0;

@@ -323,7 +323,7 @@ export function highlightCards(g: GameCtx, cards: Card3D[], color = '#ffd27a') {
 }
 
 /** Resolves a round's banner from net result. */
-export async function resultBanner(g: GameCtx, net: number, wager: number, opts: { big?: string; folded?: boolean } = {}) {
+export async function resultBanner(g: GameCtx, net: number, wager: number, opts: { big?: string; folded?: boolean; title?: string } = {}) {
   const { hud, sfx } = g;
   if (opts.big && net > 0) {
     sfx.win(true);
@@ -338,7 +338,7 @@ export async function resultBanner(g: GameCtx, net: number, wager: number, opts:
     return hud.banner(t('win.push'), t('win.pushSub'), 'small', 1200);
   }
   sfx.lose();
-  return hud.banner(opts.folded ? t('win.fold') : t('win.dealer'), net < 0 ? `-${money(-net)}` : '', 'lose small', 1200);
+  return hud.banner(opts.title ?? (opts.folded ? t('win.fold') : t('win.dealer')), net < 0 ? `-${money(-net)}` : '', 'lose small', 1200);
 }
 
 /** XP + level-up banner shared by every table. */

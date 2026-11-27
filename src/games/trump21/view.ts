@@ -22,12 +22,12 @@ addStrings(
     't21.target': 'TARGET',
     't21.needBet': 'Place a BET',
     't21.dealerTrump': 'Dealer plays {name}',
-    't21.gain': 'New trump: {name}',
+    't21.gain': 'New Trick Card: {name}',
     't21.dealerStands': 'Dealer stands',
     't21.dealerHits': 'Dealer draws',
     't21.noFunds': 'Not enough chips for Stakes Up',
     't21.bothBust': 'BOTH BUST',
-    't21.dealerCards': 'TRUMPS',
+    't21.dealerCards': 'TRICKS',
     'tr.glimpse': 'Glimpse',
     'tr.glimpse.d': "Reveal the dealer's hidden card",
     'tr.precision': 'Precision',
@@ -84,16 +84,16 @@ addStrings(
     'tr.line27.d': 'The target becomes 27 this round',
     'tr.reset21': 'Reset 21',
     'tr.reset21.d': 'The target goes back to 21',
-    'tr.force': 'Force Draw',
-    'tr.force.d': 'Your opponent must take the top card',
+    'tr.force': 'Forced Hit',
+    'tr.force.d': 'Your opponent must draw a card',
     'tr.freeze': 'Freeze',
     'tr.freeze.d': 'Your opponent must stand on the next turn',
-    'tr.shatter': 'Shatter',
-    'tr.shatter.d': "Destroy one of your opponent's trumps",
+    'tr.shatter': 'Disarm',
+    'tr.shatter.d': "Discard a random Trick Card from your opponent's hand",
     'tr.pickpocket': 'Pickpocket',
-    'tr.pickpocket.d': "Steal one of the dealer's trumps",
+    'tr.pickpocket.d': "Steal a random Trick Card from your opponent's hand",
     'tr.blindfold': 'Blindfold',
-    'tr.blindfold.d': "The dealer can't play trumps this round",
+    'tr.blindfold.d': "The dealer can't play Trick Cards this round",
     'tr.fortress': 'Fortress',
     'tr.fortress.d': 'If you lose this round, your whole bet comes back',
     'tr.bounty': 'Bounty',
@@ -113,11 +113,13 @@ addStrings(
     'tr.rewind': 'Rewind',
     'tr.rewind.d': 'You and the dealer each return your last card to the deck',
     'tr.barrier': 'Barrier',
-    'tr.barrier.d': "Blocks your opponent's next attack trump this round",
+    'tr.barrier.d': "Blocks your opponent's next attack Trick Card this round",
     'tr.bullseye': 'Bullseye',
     'tr.bullseye.d': 'Win right on the target this round and it pays 3 to 1',
     'tr.reinforce': 'Reinforce',
-    'tr.reinforce.d': 'Draw two new trump cards',
+    'tr.reinforce.d': 'Draw two new Trick Cards',
+    'tr.safeExit': 'Safe Exit',
+    'tr.safeExit.d': 'Leave the round now and lose only half your bet',
     'tr.swapLow': 'Low Swap',
     'tr.swapLow.d': "Swap your lowest card for the dealer's lowest card",
     'tr.swapHigh': 'High Swap',
@@ -128,31 +130,33 @@ addStrings(
     'tr.redeal.d': 'Both hands go back into the deck and each of you is dealt as many cards again, one at a time, taking turns (you first)',
     't21.overflow': 'Hand full: {name} was discarded',
     't21.redealt': 'Both hands dealt again',
-    't21.bonusToast': '{name}: bonus trump! HIT again for your card',
-    't21.dealerBonus': "A trump came out with the dealer's card",
+    't21.bonusToast': '{name}: bonus Trick Card! HIT again for your card',
+    't21.dealerBonus': "A Trick Card came out with the dealer's card",
     't21.blocked': 'Barrier! {name} was blocked',
     'rar.common': 'Common',
     'rar.uncommon': 'Uncommon',
     'rar.rare': 'Rare',
-    't21.codex': 'All trump cards',
+    't21.codex': 'All Trick Cards',
+    't21.exit': 'Safe Exit: half your bet comes back',
+    't21.exitBanner': 'SAFE EXIT',
     't21.dealerOnly': 'dealer can use it too',
     't21.next': 'Next card: {n}',
     't21.shuffled': 'The deck was reshuffled',
     't21.frozenYou': 'Frozen! You must stand this turn',
     't21.frozenDealer': 'The dealer is frozen',
-    't21.lostTrump': 'The dealer destroyed your {name}',
+    't21.lostTrump': 'The dealer discarded your {name}',
     't21.stole': 'You stole {name}',
-    't21.shattered': "Destroyed the dealer's {name}",
+    't21.shattered': "Discarded the dealer's {name}",
     't21.rules': `
       <p>An original duel version of blackjack. The deck has only <b>eleven cards, numbered 1 to 11</b> — one of each. You and the dealer each get two cards; the dealer's first card stays face down, and he can't see your first card either.</p>
       <h4>Turns</h4>
-      <p>Take turns to <b>hit</b> or <b>stand</b>. The round ends when you stand and the dealer stands right after. Going over the target is a bust, but the round goes on — a trump may still save you.</p>
+      <p>Take turns to <b>hit</b> or <b>stand</b>. The round ends when you stand and the dealer stands right after. Going over the target is a bust, but the round goes on — a Trick Card may still save you.</p>
       <h4>Winning</h4>
-      <p>Closest to the <b>target</b> (21 unless a trump changes it) without going over wins 1:1. If both bust, the lower total wins. <b>Ties go to you.</b></p>
-      <h4>Trump cards</h4>
-      <p>Each round you and the dealer get a trump card (up to <b>seven</b>, kept between rounds; one that comes with your hand full is discarded at once). Tap a trump to play it any time on your turn; <b>press and hold it to read what it does</b> without playing it. There are {n} of them, common, uncommon and rare (gold border).</p>
-      <p><b>Bonus trumps:</b> about one hit in five turns up a trump card instead of your card. It joins your hand with its own sound, the turn stays yours, and your next hit is a sure card, so the bonus never costs you your draw. The dealer's cards can bring a trump along too.</p>
-      <p>The dealer plays trumps too! A <b>Barrier</b> blocks the next attack trump played against its owner.</p>
+      <p>Closest to the <b>target</b> (21 unless a Trick Card changes it) without going over wins 1:1. If both bust, the lower total wins. <b>Ties go to you.</b> <b>Safe Exit</b> ends the round at once and half your bet comes back.</p>
+      <h4>Trick Cards</h4>
+      <p>Each round you and the dealer get a Trick Card (up to <b>seven</b>, kept between rounds; one that comes with your hand full is discarded at once). Tap a Trick Card to play it any time on your turn; <b>press and hold it to read what it does</b> without playing it. There are {n} of them, common, uncommon and rare (gold border).</p>
+      <p><b>Bonus Trick Cards:</b> about one hit in five turns up a Trick Card instead of your card. It joins your hand with its own sound, the turn stays yours, and your next hit is a sure card, so the bonus never costs you your draw. The dealer's cards can bring a Trick Card along too.</p>
+      <p>The dealer plays Trick Cards too! A <b>Barrier</b> blocks the next attack Trick Card played against its owner.</p>
       <p>Target cards set the line to 17, 18, 19, 20, 21, 22, 23, 24, 27 or 29.</p>`,
   },
   {
@@ -161,12 +165,12 @@ addStrings(
     't21.target': 'ALVO',
     't21.needBet': 'Faça uma APOSTA',
     't21.dealerTrump': 'Dealer usa {name}',
-    't21.gain': 'Novo trunfo: {name}',
+    't21.gain': 'Nova Trick Card: {name}',
     't21.dealerStands': 'Dealer para',
     't21.dealerHits': 'Dealer compra',
     't21.noFunds': 'Fichas insuficientes para o Dobro',
     't21.bothBust': 'OS DOIS ESTOURARAM',
-    't21.dealerCards': 'TRUNFOS',
+    't21.dealerCards': 'TRICKS',
     'tr.glimpse': 'Espiar',
     'tr.glimpse.d': 'Revela a carta escondida do dealer',
     'tr.precision': 'Precisão',
@@ -224,15 +228,15 @@ addStrings(
     'tr.reset21': 'Volta 21',
     'tr.reset21.d': 'O alvo volta para 21',
     'tr.force': 'Compra Forçada',
-    'tr.force.d': 'O oponente é obrigado a pegar a carta do topo',
+    'tr.force.d': 'Obriga o adversário a comprar uma carta',
     'tr.freeze': 'Congelar',
     'tr.freeze.d': 'O oponente é obrigado a parar no próximo turno',
-    'tr.shatter': 'Estilhaçar',
-    'tr.shatter.d': 'Destrói um trunfo do oponente',
+    'tr.shatter': 'Desarmar',
+    'tr.shatter.d': 'Descarta uma Trick Card aleatória do adversário',
     'tr.pickpocket': 'Batedor',
-    'tr.pickpocket.d': 'Rouba um trunfo do dealer',
+    'tr.pickpocket.d': 'Rouba uma Trick Card aleatória do adversário',
     'tr.blindfold': 'Venda',
-    'tr.blindfold.d': 'O dealer não pode usar trunfos nesta rodada',
+    'tr.blindfold.d': 'O dealer não pode usar Trick Cards nesta rodada',
     'tr.fortress': 'Fortaleza',
     'tr.fortress.d': 'Se perder a rodada, a aposta inteira volta',
     'tr.bounty': 'Recompensa',
@@ -252,11 +256,13 @@ addStrings(
     'tr.rewind': 'Rebobinar',
     'tr.rewind.d': 'Você e o dealer devolvem a última carta ao baralho',
     'tr.barrier': 'Barreira',
-    'tr.barrier.d': 'Bloqueia o próximo trunfo de ataque do oponente nesta rodada',
+    'tr.barrier.d': 'Bloqueia a próxima Trick Card de ataque do oponente nesta rodada',
     'tr.bullseye': 'Na Mosca',
     'tr.bullseye.d': 'Vencer cravando o alvo nesta rodada paga 3 para 1',
     'tr.reinforce': 'Reforço',
-    'tr.reinforce.d': 'Ganha dois trunfos novos',
+    'tr.reinforce.d': 'Ganha duas Trick Cards novas',
+    'tr.safeExit': 'Saída Segura',
+    'tr.safeExit.d': 'Encerra voluntariamente a participação, perdendo apenas 50% da aposta',
     'tr.swapLow': 'Troca Baixa',
     'tr.swapLow.d': 'Troca a sua carta mais baixa pela carta mais baixa do dealer',
     'tr.swapHigh': 'Troca Alta',
@@ -265,34 +271,36 @@ addStrings(
     'tr.swapHands.d': 'Troca a sua mão inteira pela mão do dealer',
     'tr.redeal': 'Redistribuir',
     'tr.redeal.d': 'As cartas das duas mãos voltam ao baralho e cada um recebe de novo a mesma quantidade, uma de cada vez, alternando (você primeiro)',
-    't21.overflow': 'Mão cheia: {name} foi descartado',
+    't21.overflow': 'Mão cheia: {name} foi descartada',
     't21.redealt': 'As duas mãos foram distribuídas de novo',
-    't21.bonusToast': '{name}: trunfo bônus! PEÇA de novo para receber sua carta',
-    't21.dealerBonus': 'Saiu um trunfo com a carta do dealer',
-    't21.blocked': 'Barreira! {name} foi bloqueado',
+    't21.bonusToast': '{name}: Trick Card bônus! PEÇA de novo para receber sua carta',
+    't21.dealerBonus': 'Saiu uma Trick Card com a carta do dealer',
+    't21.blocked': 'Barreira! {name} foi bloqueada',
     'rar.common': 'Comum',
     'rar.uncommon': 'Incomum',
-    'rar.rare': 'Raro',
-    't21.codex': 'Todos os trunfos',
+    'rar.rare': 'Rara',
+    't21.codex': 'Todas as Trick Cards',
+    't21.exit': 'Saída Segura: metade da aposta volta',
+    't21.exitBanner': 'SAÍDA SEGURA',
     't21.dealerOnly': 'o dealer também usa',
     't21.next': 'Próxima carta: {n}',
     't21.shuffled': 'O baralho foi reembaralhado',
     't21.frozenYou': 'Congelado! Você precisa parar neste turno',
     't21.frozenDealer': 'O dealer está congelado',
-    't21.lostTrump': 'O dealer destruiu seu {name}',
+    't21.lostTrump': 'O dealer descartou sua {name}',
     't21.stole': 'Você roubou {name}',
-    't21.shattered': 'Destruiu o {name} do dealer',
+    't21.shattered': 'Você descartou a {name} do dealer',
     't21.rules': `
       <p>Uma versão original de blackjack em duelo. O baralho tem só <b>onze cartas, numeradas de 1 a 11</b> — uma de cada. Você e o dealer recebem duas cartas; a primeira do dealer fica virada, e ele também não vê a sua primeira.</p>
       <h4>Turnos</h4>
-      <p>Revezem entre <b>pedir</b> e <b>parar</b>. A rodada acaba quando você para e o dealer para logo depois. Passar do alvo é estourar, mas a rodada continua — um trunfo ainda pode te salvar.</p>
+      <p>Revezem entre <b>pedir</b> e <b>parar</b>. A rodada acaba quando você para e o dealer para logo depois. Passar do alvo é estourar, mas a rodada continua — uma Trick Card ainda pode te salvar.</p>
       <h4>Vitória</h4>
-      <p>Quem chegar mais perto do <b>alvo</b> (21, a não ser que um trunfo mude) sem passar ganha 1:1. Se os dois estourarem, vence o total menor. <b>Empate é seu.</b></p>
-      <h4>Cartas trunfo</h4>
-      <p>A cada rodada você e o dealer ganham um trunfo (até <b>sete</b>, guardados entre rodadas; um que chega com a sua mão cheia é descartado na hora). Toque num trunfo para usá-lo no seu turno; <b>segure-o para ler o que ele faz</b> sem usá-lo. São {n}, entre comuns, incomuns e raros (borda dourada).</p>
-      <p><b>Trunfos bônus:</b> mais ou menos um pedido em cada cinco tira um trunfo no lugar da sua carta. Ele entra na sua mão com um som próprio, o turno continua seu e o próximo pedido é carta garantida, então o bônus nunca custa o seu saque. As cartas do dealer também podem trazer um trunfo junto.</p>
-      <p>O dealer também usa trunfos! A <b>Barreira</b> bloqueia o próximo trunfo de ataque usado contra quem a jogou.</p>
-      <p>Os trunfos de alvo levam a linha para 17, 18, 19, 20, 21, 22, 23, 24, 27 ou 29.</p>`,
+      <p>Quem chegar mais perto do <b>alvo</b> (21, a não ser que uma Trick Card mude) sem passar ganha 1:1. Se os dois estourarem, vence o total menor. <b>Empate é seu.</b> A <b>Saída Segura</b> encerra a rodada na hora e metade da aposta volta.</p>
+      <h4>Trick Cards</h4>
+      <p>A cada rodada você e o dealer ganham uma Trick Card (até <b>sete</b>, guardadas entre rodadas; uma que chega com a sua mão cheia é descartada na hora). Toque numa Trick Card para usá-la no seu turno; <b>segure-a para ler o que ela faz</b> sem usá-la. São {n}, entre comuns, incomuns e raras (borda dourada).</p>
+      <p><b>Trick Cards bônus:</b> mais ou menos um pedido em cada cinco tira uma Trick Card no lugar da sua carta. Ela entra na sua mão com um som próprio, o turno continua seu e o próximo pedido é carta garantida, então o bônus nunca custa o seu saque. As cartas do dealer também podem trazer uma Trick Card junto.</p>
+      <p>O dealer também usa Trick Cards! A <b>Barreira</b> bloqueia a próxima Trick Card de ataque usada contra quem a jogou.</p>
+      <p>As Trick Cards de alvo levam a linha para 17, 18, 19, 20, 21, 22, 23, 24, 27 ou 29.</p>`,
   },
 );
 
@@ -336,6 +344,9 @@ const NEW_ART = {
     '<rect x="1.3" y="11" width="7" height="11" rx="1.2" opacity=".55" transform="rotate(-12 4.8 16.5)"/><rect x="4.2" y="10.4" width="7" height="11" rx="1.2"/>' +
     '<rect x="15.7" y="11" width="7" height="11" rx="1.2" opacity=".55" transform="rotate(12 19.2 16.5)"/><rect x="12.8" y="10.4" width="7" height="11" rx="1.2"/></svg>',
   // the deck, dealing out to both sides again
+  safeExit:
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 1.8h11v5.6h-2.2V4H4.7v16h6.6v-3.4h2.2v5.6h-11z"/>' +
+    '<path d="M4.7 4l5.4 1.6v14.6L4.7 20z" opacity=".55"/><path d="M11.6 10.8h6.2V7.6l4.7 4.4-4.7 4.4v-3.2h-6.2z"/></svg>',
   redeal:
     '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8.5" y="1.5" width="7" height="10" rx="1.2" opacity=".5"/><rect x="8.5" y="3.8" width="7" height="10" rx="1.2" opacity=".75"/>' +
     '<rect x="8.5" y="6.1" width="7" height="10" rx="1.2"/><path d="M7.2 18.4H4.6v2.3L1 17.6l3.6-3.1v2.3h2.6zM16.8 18.4h2.6v2.3l3.6-3.1-3.6-3.1v2.3h-2.6z"/></svg>',
@@ -391,6 +402,7 @@ const TRUMP_ICON: Record<TrumpId, { icon?: IconName; text?: string; svg?: string
   swapHigh: { svg: NEW_ART.swapHigh },
   swapHands: { svg: NEW_ART.swapHands },
   redeal: { svg: NEW_ART.redeal },
+  safeExit: { svg: NEW_ART.safeExit },
 };
 
 const trumpFace = (id: TrumpId) => {
@@ -777,6 +789,13 @@ export class Trump21View extends TableGame {
           await wait(0.3);
           break;
         }
+        case 'exit': {
+          // Safe Exit: the player walks away from the round
+          sfx.play('chips', { vol: 0.5 });
+          hud.toast(t('t21.exit'), 1800);
+          await wait(0.4);
+          break;
+        }
         case 'overflow': {
           // a new trump with the hand full: it shows, then goes to the discard
           if (e.side !== 'player') break;
@@ -888,6 +907,15 @@ export class Trump21View extends TableGame {
     // reveal and score
     if (!this.shown.has(d.dealer[0])) await this.applyEvents([{ t: 'reveal' }]);
     await wait(0.3);
+    if (d.exited) {
+      // Safe Exit: no winner; half of every stake comes back
+      const ret = { bet: d.payout(this.spots.get('bet').amount), stakes: d.payout(this.spots.get('stakes').amount) };
+      await this.settle(ret, { title: t('t21.exitBanner') });
+      this.bubbles.player?.show(false);
+      this.bubbles.dealer?.show(false);
+      gsap.delayedCall(0.01, () => this.renderTrumps());
+      return;
+    }
     const o = d.outcome();
     const pz = this.g.stage.screenToTable(0.5, V.player).z;
     if (o > 0) {
