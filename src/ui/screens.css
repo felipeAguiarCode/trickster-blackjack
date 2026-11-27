@@ -3831,3 +3831,116 @@
   color: #c9d0da;
   max-width: calc(80 * var(--u));
 }
+
+/* ---------------- each deck in its colour, with its difficulty and its four effects */
+.dk-card {
+  border-color: color-mix(in srgb, var(--dc) 45%, transparent);
+}
+
+.dk-card b {
+  color: var(--dc);
+}
+
+.dk-card small {
+  font: 700 calc(2.8 * var(--u)) / 1 'Barlow Condensed';
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #e9e3d2;
+}
+
+.dk-card.on {
+  border-color: var(--dc);
+  box-shadow: 0 0 calc(3 * var(--u)) color-mix(in srgb, var(--dc) 70%, transparent);
+}
+
+.dk-pips {
+  display: inline-flex;
+  gap: calc(0.8 * var(--u));
+}
+
+.dk-pips i {
+  width: calc(1.8 * var(--u));
+  height: calc(1.8 * var(--u));
+  transform: rotate(45deg);
+  border: calc(0.3 * var(--u)) solid color-mix(in srgb, var(--dc) 70%, transparent);
+}
+
+.dk-pips i.on {
+  background: var(--dc);
+  box-shadow: 0 0 calc(0.8 * var(--u)) var(--dc);
+}
+
+.dk-detail {
+  margin-top: calc(3 * var(--u));
+  padding: calc(2.6 * var(--u)) calc(3 * var(--u));
+  border-radius: calc(3 * var(--u));
+  background: rgba(8, 7, 16, 0.85);
+  border: calc(0.4 * var(--u)) solid var(--dc);
+  box-shadow: 0 0 calc(3 * var(--u)) color-mix(in srgb, var(--dc) 35%, transparent);
+  display: flex;
+  flex-direction: column;
+  gap: calc(1.4 * var(--u));
+}
+
+.dk-head {
+  display: flex;
+  align-items: center;
+  gap: calc(2 * var(--u));
+  margin-bottom: calc(0.6 * var(--u));
+}
+
+.dk-head b {
+  font: 800 calc(4.4 * var(--u)) / 1 'Cinzel';
+  color: var(--dc);
+}
+
+.dk-head em {
+  margin-left: auto;
+  font: italic 800 calc(3.2 * var(--u)) / 1 'Barlow Condensed';
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #fff3cf;
+}
+
+.dk-row {
+  display: grid;
+  grid-template-columns: calc(6 * var(--u)) calc(18 * var(--u)) 1fr;
+  align-items: center;
+  gap: calc(1.4 * var(--u));
+  padding: calc(1 * var(--u)) calc(1.2 * var(--u));
+  border-radius: calc(1.6 * var(--u));
+  font: 500 calc(3.1 * var(--u)) / 1.2 'Barlow Condensed';
+  color: #c9d0da;
+}
+
+.dk-row b {
+  font: 800 calc(3 * var(--u)) / 1 'Barlow Condensed';
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #e6c27a;
+}
+
+.dk-ic {
+  width: calc(5 * var(--u));
+  height: calc(5 * var(--u));
+}
+
+.dk-ic svg {
+  width: 100%;
+  height: 100%;
+  fill: #8b93a1;
+}
+
+/* what this deck changes */
+.dk-row.on {
+  background: color-mix(in srgb, var(--dc) 18%, transparent);
+  color: #fff;
+}
+
+.dk-row.on b {
+  color: var(--dc);
+}
+
+.dk-row.on .dk-ic svg {
+  fill: var(--dc);
+}

@@ -5,7 +5,7 @@ import { money } from '../core/wallet';
 import { trumpFace } from '../games/trump21/cardArt';
 import { catInfo } from '../games/trump21/categories';
 import { TRUMPS, type TrumpId } from '../games/trump21/rules';
-import { DECKS, STAKES, WORLD_COUNT, type DeckId } from '../games/trump21/progression';
+import { DECKS, ECONOMY, STAKES, WORLD_COUNT, type DeckDef, type DeckId } from '../games/trump21/progression';
 import {
   baseBet,
   BOSS,
@@ -155,7 +155,7 @@ export function showRunMap(host: HTMLElement, run: RunState, sfx: Sfx, on: MapHa
   el.innerHTML =
     `<div class="rm-sky"></div><div class="rm-stars"></div><div class="rm-stars two"></div>` +
     `<div class="rm-head"><button class="sc-back rm-back">${ICONS.chevron}</button>` +
-    `<div class="rm-title"><small>${t(`deck.${deckDef(run).id}`)}${(run.stake ?? 1) > 1 ? ` · <i style="color:${stake.color}">${stake.name}</i>` : ''}</small>` +
+    `<div class="rm-title"><small style="color:${deckDef(run).color}">${t(`deck.${deckDef(run).id}`)}${(run.stake ?? 1) > 1 ? ` · <i style="color:${stake.color}">${stake.name}</i>` : ''}</small>` +
     `<b class="gold-text">${t('run.world', { n: String(run.world).padStart(2, '0') })}</b><em>${worldName(run.world)}</em>` +
     `<span class="rm-tags"><i class="rm-diff">${t(wd.difficulty)}</i><i>${t(`spec.${wd.specialty}`)}</i>${rarityTag(run.world)}</span><span class="rm-worlds">${worlds}</span></div>` +
     `<div class="rm-prog"><span>${t('run.progress', { i: battle, n: RUN_LENGTH })}</span><i style="--p:${((battle - 1) / RUN_LENGTH) * 100}%"></i>` +
@@ -457,20 +457,38 @@ export function showRunSetup(host: HTMLElement, st: StakesState, sfx: Sfx, on: {
   let stake = st.unlocked;
   el.innerHTML =
     `<div class="sc-head"><button class="sc-back sp-back">${ICONS.chevron}</button><h2 class="gold-text">${t('run.chooseDeck')}</h2></div>` +
-    `<div class="sp-body"><p class="sp-sub">${t('run.deckSub')}</p><div class="dk-grid"></div>` +
+    `<div class="sp-body"><p class="sp-sub">${t('run.deckSub')}</p><div class="dk-grid"></div><div class="dk-detail"></div>` +
     (st.unlocked > 1 ? `<div class="dk-stakes"><small>${t('run.stakes')}</small><div class="dk-chips"></div><b class="dk-stake-name"></b><em class="dk-stake-text"></em></div>` : '') +
     `</div><div class="sp-foot"><button class="vbtn green rs-start"><span class="face"><span class="txt">${t('run.start')}</span></span></button></div>`;
   const grid = el.querySelector('.dk-grid')!;
+  const detail = el.querySelector<HTMLElement>('.dk-detail')!;
+  const pips = (d: DeckDef) => Array.from({ length: 4 }, (_, i) => `<i class="${i < d.difficulty ? 'on' : ''}"></i>`).join('');
+  /** The chosen deck, aspect by aspect: your bankroll, your Trick Cards, the rival, the table (what it changes, lit). */
+  const describe = (d: DeckDef) => {
+    const row = (icon: string, label: string, text: string, changed: boolean) =>
+      `<div class="dk-row${changed ? ' on' : ''}"><span class="dk-ic">${icon}</span><b>${label}</b><span>${text}</span></div>`;
+    detail.style.setProperty('--dc', d.color);
+    detail.innerHTML =
+      `<div class="dk-head"><b>${t(`deck.${d.id}`)}</b><span class="dk-pips">${pips(d)}</span><em>${t(`deck.diff.${d.difficulty}`)}</em></div>` +
+      row(ICONS.chips, t('deck.aspect.bank'), d.carryBankroll ? t('deck.bank.carry', { n: money(ECONOMY.startBankroll) }) : t('deck.bank.level'), d.carryBankroll) +
+      row(ICONS.deal, t('deck.aspect.tricks'), t('deck.tricks.n', { n: d.playerMax }), d.playerMax !== 5) +
+      row(ICONS.crown, t('deck.aspect.rival'), t('deck.rival.n', { n: d.rivalMax }), d.rivalMax !== 5) +
+      row(ICONS.target, t('deck.aspect.table'), d.roulette ? t('deck.table.roulette') : t('deck.table.std'), d.roulette);
+  };
   for (const d of DECKS) {
     const b = h('button', `dk-card${d.id === deck ? ' on' : ''}`);
-    b.innerHTML = `<img alt="" src="${cardDataURL('back', 160, d.back, d.pattern)}"><b>${t(`deck.${d.id}`)}</b><small>${t(`deck.${d.id}.d`)}</small>`;
+    b.style.setProperty('--dc', d.color);
+    b.innerHTML = `<img alt="" src="${cardDataURL('back', 160, d.back, d.pattern)}"><b>${t(`deck.${d.id}`)}</b><span class="dk-pips">${pips(d)}</span><small>${t(`deck.diff.${d.difficulty}`)}</small>`;
     b.onclick = () => {
       sfx.click();
       deck = d.id;
       grid.querySelectorAll('.dk-card').forEach((x) => x.classList.toggle('on', x === b));
+      describe(d);
+      gsap.from(detail, { y: 10, opacity: 0, duration: 0.25 });
     };
     grid.appendChild(b);
   }
+  describe(DECKS[0]);
   const chips = el.querySelector('.dk-chips');
   if (chips) {
     const show = () => {

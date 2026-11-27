@@ -189,7 +189,9 @@ describe('the new boss conditions', () => {
 
 describe('the decks', () => {
   it('four decks: only the Vault carries the bankroll; the others start every table level with the rival', () => {
-    expect(DECKS.map((d) => d.id)).toEqual(['vault', 'tight', 'rival', 'roulette']);
+    // easiest first: the Vault, whose bankroll carries over
+    expect(DECKS.map((d) => d.id)).toEqual(['vault', 'roulette', 'tight', 'rival']);
+    expect(DECKS.map((d) => d.difficulty)).toEqual([1, 2, 3, 4]);
     const v = newRun(1, 'vault');
     expect([v.player, v.rival]).toEqual([5000, 250]);
     v.player = 5600;

@@ -100,6 +100,10 @@ export type DeckId = 'vault' | 'tight' | 'rival' | 'roulette';
 
 export interface DeckDef {
   id: DeckId;
+  /** The deck's colour on the picker. */
+  color: string;
+  /** How hard the run plays with it: 1 Easy … 4 Very Hard (the picker lists them in this order). */
+  difficulty: number;
   /** The deck's card back. */
   back: BackColor;
   pattern: BackPattern;
@@ -113,10 +117,10 @@ export interface DeckDef {
 }
 
 export const DECKS: DeckDef[] = [
-  { id: 'vault', back: 'dourado', pattern: 'ornate', carryBankroll: true, playerMax: 5, rivalMax: 5, roulette: false },
-  { id: 'tight', back: 'azul', pattern: 'pinstripe', carryBankroll: false, playerMax: 3, rivalMax: 5, roulette: false },
-  { id: 'rival', back: 'vermelho', pattern: 'diamond', carryBankroll: false, playerMax: 5, rivalMax: 10, roulette: false },
-  { id: 'roulette', back: 'roxo', pattern: 'deco', carryBankroll: false, playerMax: 5, rivalMax: 5, roulette: true },
+  { id: 'vault', color: '#e0b24e', difficulty: 1, back: 'dourado', pattern: 'ornate', carryBankroll: true, playerMax: 5, rivalMax: 5, roulette: false },
+  { id: 'roulette', color: '#a774f0', difficulty: 2, back: 'roxo', pattern: 'deco', carryBankroll: false, playerMax: 5, rivalMax: 5, roulette: true },
+  { id: 'tight', color: '#5b95f5', difficulty: 3, back: 'azul', pattern: 'pinstripe', carryBankroll: false, playerMax: 3, rivalMax: 5, roulette: false },
+  { id: 'rival', color: '#e2392c', difficulty: 4, back: 'vermelho', pattern: 'diamond', carryBankroll: false, playerMax: 5, rivalMax: 10, roulette: false },
 ];
 /** The back the cards wear outside a run (the Free Battle). */
 export const DEFAULT_BACK: { back: BackColor; pattern: BackPattern } = { back: 'bordo', pattern: 'lake' };
