@@ -3018,8 +3018,21 @@ input[type='range'] {
   }
 }
 
+/* the mode tiles sit in the middle of the room under the logo, the same gap on both sides */
 .gamelist {
-  padding-right: calc(3 * var(--u));
+  scrollbar-width: none;
+}
+
+.gamelist::-webkit-scrollbar {
+  display: none;
+}
+
+.gamelist > :first-child {
+  margin-top: auto;
+}
+
+.gamelist > :last-child {
+  margin-bottom: auto;
 }
 
 .panel {

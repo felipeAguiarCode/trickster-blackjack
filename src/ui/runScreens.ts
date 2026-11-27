@@ -5,12 +5,14 @@ import { money } from '../core/wallet';
 import { trumpFace } from '../games/trump21/cardArt';
 import { catInfo } from '../games/trump21/categories';
 import { MAX_TRUMPS, TRUMPS, type TrumpId } from '../games/trump21/rules';
-import { BOSS, bossRule, loadBest, rivalName, stageLabel, worldColor, worldName, type RunState } from '../games/trump21/run';
+import { BOSS, loadBest, rivalName, stageLabel, worldColor, worldName, type RunState } from '../games/trump21/run';
 import { trumpInner } from '../games/trump21/trumpUi';
+import { cardDataURL } from '../table/cardFaces';
 import { ICONS } from './icons';
+import { artCard } from './lobby';
 
 /**
- * The run's pages: the world map (where the next stage is chosen and started), the reward after a
+ * The run's pages: the world map (the world's four stages as banners, the next one to play lit up), the reward after a
  * stage (one Trick Card out of three) and the end of a run (the stage reached, the record).
  */
 
@@ -43,13 +45,25 @@ function avatar(nameStr: string, boss: boolean) {
   return `<span class="rm-avatar${boss ? ' boss' : ''}" style="--hue:${hue}">${boss ? ICONS.crown : `<b>${ini}</b>`}</span>`;
 }
 
-/** Where the four stages sit on the climb (percent of the path box), bottom to top. */
-const NODES = [
-  [28, 86],
-  [72, 63],
-  [30, 39],
-  [62, 13],
+/** The Trump 21 cards fanned behind each stage's rival, and the felt the stage's banner is cut from. */
+const STAGE_ART = [
+  ['n4', 'n7'],
+  ['n9', 'n2'],
+  ['n6', 'n10'],
+  ['n10', 'n11'],
 ];
+const STAGE_FELT = [
+  ['#23a058', '#06301a'],
+  ['#2c63b8', '#07173d'],
+  ['#7a3bb0', '#1c0a33'],
+  ['#d0303a', '#2a0408'],
+];
+const FELT_URL = `url("${import.meta.env.BASE_URL}assets/felt/felt_grey_1k.jpg")`;
+const artUrls = new Map<string, string>();
+const artUrl = (code: string) => {
+  if (!artUrls.has(code)) artUrls.set(code, cardDataURL(artCard(code), 96));
+  return artUrls.get(code)!;
+};
 
 export interface MapHandlers {
   onPlay: () => void;
@@ -57,64 +71,97 @@ export interface MapHandlers {
   onAbandon: () => void;
 }
 
+/** One stage of the world as a banner: the rival, the stacks and where the run stands. */
+function stageBanner(run: RunState, i: number) {
+  const boss = i === BOSS;
+  const state = i < run.stage ? 'done' : i === run.stage ? 'now' : 'locked';
+  const rival = rivalName(run.world, i);
+  const rule = boss ? run.bosses[run.world] : null;
+  const label = boss ? t('run.boss') : `${run.world}-${i + 1}`;
+  const sub = rule ? `${t('run.boss')} · ${t(`boss.${rule}`)}` : t('run.stage', { s: `${run.world}-${i + 1}` });
+  const info = rule ? t(`boss.${rule}.d`) : state === 'now' ? t('run.stacks', { a: money(run.player), b: money(run.rival) }) : t('run.win');
+  const stack = state === 'now' ? money(run.rival) : boss ? money(10000) : `${money(3000)}–${money(5000)}`;
+  let pills = '';
+  if (state === 'done') pills = `<span class="rs-pill ok">${ICONS.check}</span>`;
+  else {
+    pills = `<span class="rs-pill chips">${ICONS.chip}${stack}</span>`;
+    pills += state === 'now' ? `<span class="rs-pill go">${t(boss ? 'run.fight' : 'run.play')}${ICONS.play}</span>` : `<span class="rs-pill lock">${ICONS.lock}</span>`;
+  }
+  const [f1, f2] = STAGE_FELT[i];
+  return (
+    `<button class="rm-stage ${state}${boss ? ' boss' : ''}" data-i="${i}" style="--s1:${f1};--s2:${f2}">` +
+    `<span class="rs-bg"><span class="rs-mark">${label}</span></span>` +
+    `<span class="rs-art">${boss ? '<span class="rs-flame"></span>' : ''}${STAGE_ART[i].map((c) => `<img alt="" src="${artUrl(c)}">`).join('')}${avatar(rival, boss)}</span>` +
+    (state === 'done' ? `<span class="rs-stamp">${t('run.cleared')}</span>` : '') +
+    `<span class="rs-text"><b class="rs-title">${rival}</b><small class="rs-sub">${sub}</small><em class="rs-info">${info}</em></span>` +
+    `<span class="rs-pills">${pills}</span></button>`
+  );
+}
+
+/** Shrinks a banner's title until it fits on one line. */
+function fitTitles(root: HTMLElement) {
+  root.querySelectorAll<HTMLElement>('.rs-title').forEach((b) => {
+    let k = 6.6;
+    while (b.scrollWidth > b.clientWidth + 1 && k > 3.6) {
+      k -= 0.2;
+      b.style.fontSize = `calc(${k.toFixed(1)} * var(--u))`;
+    }
+  });
+}
+
 export function showRunMap(host: HTMLElement, run: RunState, sfx: Sfx, on: MapHandlers) {
   const best = loadBest();
-  const rule = bossRule({ ...run, stage: BOSS });
   const boss = run.stage === BOSS;
   const el = h('div', 'screen runmap live');
   el.style.setProperty('--wc', worldColor(run.world));
+  el.style.setProperty('--felt', FELT_URL);
   const worlds = Array.from({ length: 8 }, (_, i) => `<i class="${i + 1 < run.world ? 'done' : i + 1 === run.world ? 'now' : ''}"></i>`).join('');
-  const nodes = NODES.map(([x, y], i) => {
-    const state = i < run.stage ? 'done' : i === run.stage ? 'now' : 'locked';
-    const inner = i === BOSS ? ICONS.crown : `<b>${run.world}-${i + 1}</b>`;
-    return `<button class="rm-node ${state}${i === BOSS ? ' boss' : ''}" style="left:${x}%;top:${y}%" data-i="${i}">${inner}${state === 'done' ? `<span class="rm-check">${ICONS.check}</span>` : ''}</button>`;
-  }).join('');
-  const path = `M${NODES.map(([x, y]) => `${x} ${y}`).join(' L')}`;
-  const rival = rivalName(run.world, run.stage);
+  const stages = Array.from({ length: BOSS + 1 }, (_, i) => stageBanner(run, i)).join('');
   el.innerHTML =
     `<div class="rm-sky"></div><div class="rm-stars"></div><div class="rm-stars two"></div>` +
     `<div class="rm-head"><button class="sc-back rm-back">${ICONS.chevron}</button>` +
     `<div class="rm-title"><small>${t('run.title')}</small><b class="gold-text">${t('run.world', { n: run.world })}</b><em>${worldName(run.world)}</em><span class="rm-worlds">${worlds}</span></div>` +
     `<div class="rm-best">${best ? t('run.best', { s: stageLabel(best.world, best.stage) }) : t('run.noBest')}</div></div>` +
-    `<div class="rm-path"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><path class="rm-line-glow" d="${path}"/><path class="rm-line" d="${path}"/></svg>${nodes}` +
-    `<div class="rm-bossrule"><small>${t('run.boss')}</small><b>${t(`boss.${rule}`)}</b><span>${t(`boss.${rule}.d`)}</span></div></div>` +
-    `<div class="rm-card${boss ? ' boss' : ''}">${avatar(rival, boss)}<div class="rm-who"><small>${stageLabel(run.world, run.stage)} · ${t('run.rival')}</small><b>${rival}</b>` +
-    `<span>${t('run.stacks', { a: money(run.player), b: money(run.rival) })}</span><em>${t('run.win')}</em></div></div>` +
-    `<div class="rm-tricks"><small>${t('run.yourTricks')} (${run.tricks.length}/${MAX_TRUMPS})</small><div class="rm-hand"></div></div>` +
-    `<div class="rm-actions"><button class="vbtn ${boss ? 'red' : 'green'} rm-play"><span class="face"><span class="txt">${t(boss ? 'run.fight' : 'run.play')}</span></span></button><button class="rm-abandon">${t('run.abandon')}</button></div>`;
+    `<div class="rm-list">${stages}</div>` +
+    `<div class="rm-foot"><div class="rm-tricks"><small>${t('run.yourTricks')} <b>${run.tricks.length}/${MAX_TRUMPS}</b></small><div class="rm-hand"></div></div>` +
+    `<button class="vbtn ${boss ? 'red' : 'green'} rm-play"><span class="face"><span class="txt">${t(boss ? 'run.fight' : 'run.play')}</span></span></button><button class="rm-abandon">${t('run.abandon')}</button></div>`;
   const hand = el.querySelector('.rm-hand')!;
   if (run.tricks.length) for (const id of run.tricks) hand.appendChild(card(id));
   else hand.innerHTML = `<span class="rm-none">${t('run.none')}</span>`;
   host.appendChild(el);
+  fitTitles(el);
 
-  // the entrance: the title drops in, the path draws itself, the stages pop up one by one
+  // the stage being played sits in the middle of the list
+  const list = el.querySelector<HTMLElement>('.rm-list')!;
+  const now = list.querySelector<HTMLElement>('.rm-stage.now');
+  if (now) list.scrollTop = Math.max(0, now.offsetTop - (list.clientHeight - now.offsetHeight) / 2);
+
+  // the entrance: the title drops in, the banners slide in one by one, the footer rises
   const tl = gsap.timeline();
   tl.from(el.querySelector('.rm-title'), { y: -30, opacity: 0, duration: 0.5, ease: 'power3.out' });
-  const line = el.querySelector<SVGPathElement>('.rm-line')!;
-  tl.fromTo(line, { strokeDashoffset: 300 }, { strokeDashoffset: 0, duration: 1.1, ease: 'power2.out' }, 0.2);
-  tl.from(el.querySelectorAll('.rm-node'), { scale: 0, duration: 0.45, stagger: 0.14, ease: 'back.out(2)' }, 0.35);
-  tl.from(el.querySelectorAll('.rm-card, .rm-tricks, .rm-actions, .rm-bossrule'), { y: 30, opacity: 0, duration: 0.45, stagger: 0.08 }, 0.6);
+  tl.from(el.querySelectorAll('.rm-stage'), { x: 110, opacity: 0, duration: 0.55, stagger: 0.11, ease: 'back.out(1.3)', clearProps: 'transform,opacity' }, 0.15);
+  tl.from(el.querySelector('.rm-foot'), { y: 40, opacity: 0, duration: 0.45, clearProps: 'transform,opacity' }, 0.5);
   sfx.play('fan', { vol: 0.5 });
 
   const close = () => {
     gsap.to(el, { opacity: 0, duration: 0.25, onComplete: () => el.remove() });
+  };
+  const play = () => {
+    sfx.click();
+    close();
+    on.onPlay();
   };
   el.querySelector<HTMLButtonElement>('.rm-back')!.onclick = () => {
     sfx.click();
     close();
     on.onBack();
   };
-  el.querySelector<HTMLButtonElement>('.rm-play')!.onclick = () => {
-    sfx.click();
-    close();
-    on.onPlay();
-  };
-  el.querySelectorAll<HTMLButtonElement>('.rm-node').forEach((b) => {
+  el.querySelector<HTMLButtonElement>('.rm-play')!.onclick = play;
+  el.querySelectorAll<HTMLButtonElement>('.rm-stage').forEach((b) => {
     b.onclick = () => {
-      if (Number(b.dataset.i) !== run.stage) return;
-      sfx.click();
-      close();
-      on.onPlay();
+      if (Number(b.dataset.i) === run.stage) return play();
+      // a stage already won, or one still locked: the banner just shakes
+      gsap.fromTo(b, { x: -6 }, { x: 0, duration: 0.45, ease: 'elastic.out(3, 0.3)', clearProps: 'transform' });
     };
   });
   const ab = el.querySelector<HTMLButtonElement>('.rm-abandon')!;
