@@ -3,7 +3,35 @@ import { seededRng } from '../src/core/rng';
 import { StackBank } from '../src/core/wallet';
 import { ACHIEVEMENTS, discovered, progress } from '../src/games/trump21/progress';
 import { cardValue, Duel, MAX_TRUMPS, OPEN_TRUMPS, rarityOf, ROULETTE_TRICKS, TRUMPS, type DuelEvent, type TrumpId } from '../src/games/trump21/rules';
-import { advance, BOSS, BOSS_RULES, bossRule, decided, forfeit, freeDuel, loadBest, loadRun, newRun, pickBossRule, PURE_FILTERS, purePool, rewardChoices, rivalOf, stageIndex, stageStack, STAGES_PER_WORLD } from '../src/games/trump21/run';
+import {
+  advance,
+  baseBet,
+  BOSS,
+  BOSS_RULES,
+  bossRule,
+  decided,
+  forfeit,
+  freeDuel,
+  loadBest,
+  loadRun,
+  loadStakes,
+  newRun,
+  pickBossRule,
+  PURE_FILTERS,
+  purePool,
+  rewardChoices,
+  rivalAI,
+  rivalMaxRarity,
+  rivalOf,
+  rivalPool,
+  RUN_LENGTH,
+  stageIndex,
+  STAGES_PER_WORLD,
+  tableBankroll,
+  tableName,
+  winStake,
+} from '../src/games/trump21/run';
+import { STAKES, stakeMods, WORLDS } from '../src/games/trump21/progression';
 
 const spot = (player: number[], dealer: number[], trumps: { player?: TrumpId[]; dealer?: TrumpId[] } = {}, seed = 1) => {
   const d = new Duel(seededRng(seed));
@@ -157,27 +185,102 @@ describe('the new boss conditions', () => {
 });
 
 describe('Trickster Run', () => {
-  it('two stages and a boss on the third battle of every world, 3,000–5,000 chips a stage and 10,000 for a boss', () => {
-    expect([STAGES_PER_WORLD, BOSS]).toEqual([3, 2]);
-    for (let i = 0; i < 50; i++) {
-      const n = stageStack(i % 2);
-      expect(n).toBeGreaterThanOrEqual(3000);
-      expect(n).toBeLessThanOrEqual(5000);
-      expect(n % 500).toBe(0);
-    }
-    expect(stageStack(BOSS)).toBe(10000);
+  it('ten halls of three tables: Table 01–20 and a Royal Table each, 30 confrontations, then the run is won', () => {
+    expect([STAGES_PER_WORLD, BOSS, WORLDS.length, RUN_LENGTH]).toEqual([3, 2, 10, 30]);
+    expect([tableName(1, 0), tableName(1, 1), tableName(1, 2), tableName(10, 1)]).toEqual(['Table 01', 'Table 02', 'Royal Table', 'Table 20']);
+    expect(WORLDS.map((w) => w.hall)).toEqual([
+      'The Lounge',
+      'The Silver Room',
+      'The Crimson Room',
+      'The Emerald Club',
+      'The Golden Hall',
+      'The Obsidian Club',
+      'The Sapphire Suite',
+      'The Platinum Club',
+      'The Diamond Palace',
+      "The Joker's Court",
+    ]);
+    expect(WORLDS[9].boss).toBe('The Joker');
     const r = newRun();
-    expect([r.world, r.stage]).toEqual([1, 0]);
-    expect(r.player).toBe(r.rival);
+    expect([r.world, r.stage, r.stake]).toEqual([1, 0, 1]);
+    expect([r.player, r.rival]).toEqual([5000, 250]);
     expect(BOSS_RULES).toContain(r.bosses[1]);
-    for (let i = 0; i < STAGES_PER_WORLD - 1; i++) advance(r);
-    expect(r.stage).toBe(BOSS);
-    expect(r.player).toBe(10000);
-    expect(bossRule(r)).toBe(r.bosses[1]);
-    advance(r);
-    expect([r.world, r.stage]).toEqual([2, 0]);
-    expect(r.bosses[2]).toBeDefined();
+    let n = 1;
+    while (!r.done) {
+      // your bankroll carries over; the rival brings his table's
+      r.player += 100;
+      const before = r.player;
+      advance(r);
+      if (r.done) break;
+      n++;
+      expect(r.player).toBe(before);
+      expect(r.rival).toBe(tableBankroll(r.world, r.stage, 1));
+      if (r.stage === BOSS) expect(bossRule(r)).toBe(r.bosses[r.world]);
+    }
+    expect(n).toBe(30);
+    expect([r.world, r.stage]).toEqual([10, BOSS]);
     expect(stageIndex(2, 0)).toBe(3);
+  });
+
+  it('the chips: base bets 50 to 1,000; rivals bring 5, 7 and 10 base bets', () => {
+    expect(WORLDS.map((w) => w.baseBet)).toEqual([50, 75, 100, 150, 200, 300, 400, 500, 750, 1000]);
+    const table = WORLDS.map((w) => [0, 1, 2].map((st) => tableBankroll(w.n, st)));
+    expect(table[0]).toEqual([250, 350, 500]);
+    expect(table[3]).toEqual([750, 1050, 1500]);
+    expect(table[8]).toEqual([3750, 5250, 7500]);
+    expect(table[9]).toEqual([5000, 7000, 10000]);
+    // Gold Stakes and up raise them
+    expect(baseBet(1, 3)).toBe(75);
+    expect(tableBankroll(10, BOSS, 8)).toBe(40000);
+  });
+
+  it('the rivals: no card above their world’s rarest, sharper world by world, and a boss sharper still', () => {
+    const order = ['common', 'uncommon', 'rare', 'epic', 'legendary'];
+    for (const w of WORLDS) {
+      expect(rivalMaxRarity(w.n)).toBe(w.maxRarity);
+      for (const id of rivalPool(w.n)) expect(order.indexOf(TRUMPS.find((x) => x.id === id)!.rarity)).toBeLessThanOrEqual(order.indexOf(w.maxRarity));
+      expect(rivalPool(w.n).length).toBeGreaterThan(5);
+    }
+    expect(rivalMaxRarity(1, 5)).toBe('uncommon');
+    const ag = WORLDS.map((w) => rivalAI(w.n, 0).aggression);
+    expect([...ag].sort((a, b) => a - b)).toEqual(ag);
+    expect(rivalAI(4, BOSS).aggression).toBeGreaterThan(rivalAI(4, 0).aggression);
+    expect(rivalAI(10, 0).combo).toBeGreaterThan(rivalAI(1, 0).combo);
+  });
+
+  it('a rival’s bets: Guard halves your win, Stakes doubles the round, Bounty makes a loss cost more', () => {
+    const d = spot([10, 9], [8, 7], { dealer: ['guard', 'stakes', 'bounty'] });
+    d.openHand = true;
+    expect(d.canUse('dealer', 'guard')).toBe(true);
+    d.useTrump('dealer', 'guard');
+    expect(d.payout(100)).toBe(150);
+    d.useTrump('dealer', 'stakes');
+    d.useTrump('dealer', 'bounty');
+    expect([d.roundStakes, d.rivalBounty]).toEqual([2, true]);
+    const closed = spot([10, 9], [8, 7], { dealer: ['guard'] });
+    expect(closed.canUse('dealer', 'guard')).toBe(false);
+  });
+
+  it('the Stakes open one by one, each won opening the next', () => {
+    expect(STAKES.map((x) => x.name)).toEqual(['Bronze Stakes', 'Silver Stakes', 'Gold Stakes', 'Platinum Stakes', 'Diamond Stakes', 'Obsidian Stakes', 'Royal Stakes', "Joker's Stakes"]);
+    // each keeps the changes of those below it
+    expect(stakeMods(4)).toMatchObject({ betScale: 1.5, rewardChoices: 2, aggression: 0.1 });
+    expect(stakeMods(8)).toMatchObject({ betScale: 2, rarityUp: 1, startScale: 0.6, bossBankroll: 2 });
+    const store = new Map<string, string>();
+    const g = globalThis as { localStorage?: unknown };
+    const before = g.localStorage;
+    g.localStorage = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v), removeItem: (k: string) => void store.delete(k) };
+    try {
+      expect(loadStakes().unlocked).toBe(1);
+      expect(winStake(1)).toBe(true);
+      expect(loadStakes()).toEqual({ unlocked: 2, won: [1] });
+      expect(winStake(1)).toBe(false);
+      winStake(2);
+      expect(loadStakes().unlocked).toBe(3);
+      expect(newRun(7).player).toBe(3000);
+    } finally {
+      g.localStorage = before;
+    }
   });
 
   it('a run saved with three stages and a boss carries on: two stages cleared means the boss now', () => {
@@ -187,18 +290,18 @@ describe('Trickster Run', () => {
     const before = g.localStorage;
     g.localStorage = ls;
     try {
-      // on old 1-3 with a stage stack: the boss now, with the boss's 10,000
-      const old = { ...newRun(), stage: 2, player: 4200, rival: 3100, start: 4500, layout: undefined };
+      // on old 1-3 with a stage stack, saved before the ten halls: the Royal Table now, your chips kept (at least 5,000)
+      const old = { ...newRun(), stage: 2, player: 4200, rival: 3100, start: 4500, layout: undefined, stake: undefined };
       store.set('tbj.run.v1', JSON.stringify(old));
       store.set('tbj.runbest.v1', JSON.stringify({ world: 1, stage: 3 }));
       const r = loadRun()!;
       expect(r.stage).toBe(BOSS);
-      expect([r.player, r.rival]).toEqual([10000, 10000]);
+      expect([r.player, r.rival]).toEqual([5000, 500]);
       expect(r.layout).toBe(3);
       expect(loadBest()).toMatchObject({ world: 1, stage: BOSS });
       // on old 1-2: still 1-2, the stacks kept
-      store.set('tbj.run.v1', JSON.stringify({ ...old, stage: 1, player: 4200 }));
-      expect(loadRun()).toMatchObject({ stage: 1, player: 4200 });
+      store.set('tbj.run.v1', JSON.stringify({ ...old, stage: 1, player: 7200 }));
+      expect(loadRun()).toMatchObject({ stage: 1, player: 7200, rival: 350, stake: 1 });
     } finally {
       g.localStorage = before;
     }

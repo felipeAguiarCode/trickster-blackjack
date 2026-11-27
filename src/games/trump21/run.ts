@@ -1,14 +1,18 @@
 import { addStrings, t } from '../../core/i18n';
-import { dealWeight, RARITIES, TRUMPS, type Category, type Rarity, type TrumpId } from './rules';
+import { BOSS_EDGE, ECONOMY, FOCUS, SPECIALTY_CARDS, STAKES, stakeMods, WORLD_COUNT, WORLDS, type Specialty, type StakeMods, type WorldDef } from './progression';
+import { dealWeight, RARITIES, rarityOf, RIVAL_CARDS, TRUMPS, type Category, type Rarity, type TrumpId } from './rules';
 
 /**
- * Trickster Run: a roguelite climb. Every world is three battles: two stages and a boss on the
- * third (stage index 0, 1; 2 the boss): 1-1, 1-2, 1-BOSS, 2-1, 2-2, 2-BOSS…
- * A stage is a duel of chip stacks: both sides start with 3,000–5,000 chips (a boss, 10,000) and
- * the stage is over when one side can't bet any more (under 5 chips): take the rival's stack and
- * you go on, lose yours and the run is over, back to World 1. The Trick Cards in your hand go with
- * you from stage to stage, and every stage won lets you pick one more. Every boss fight has a
- * random condition, shown on the map before the fight. The best stage ever reached is kept.
+ * Trickster Run: a roguelite climb through the ten halls of the casino (progression.ts). Every
+ * world is three tables: the First Table, the Second Table and the Royal Table, its boss (stage
+ * index 0, 1; 2 the Royal Table). The ordinary tables are numbered across the run, Table 01 to 20.
+ *
+ * Chips are the run's only resource. Your bankroll starts at ECONOMY.startBankroll and carries over
+ * from table to table and world to world; a rival brings 5, 7 or 10 times his world's base bet. A
+ * table is won when you take all of the rival's chips; lose all of yours and the run is over, back
+ * to World 01. The Trick Cards in your hand go with you, and every table won lets you pick one more.
+ * Every Royal Table has a random condition, shown on the map before it. Beat The Joker on the tenth
+ * world's Royal Table and the run is won, which opens the next Stake (a harder way to play again).
  */
 
 const KEY = 'tbj.run.v1';
@@ -102,6 +106,12 @@ export interface RunState {
   rivals?: Record<number, string[]>;
   /** The world layout the run was saved with (see LAYOUT). */
   layout?: number;
+  /** The Stake the run is played at (1 Bronze … 8 Joker's). */
+  stake?: number;
+  /** The Joker is beaten: the run is won. */
+  done?: boolean;
+  /** The last world whose opening the map has shown. */
+  seenWorld?: number;
 }
 
 /** What a Pure Deck keeps to: a rarity, or a category the rival can play too. */
@@ -119,22 +129,80 @@ export interface Best {
 
 const rand = (n: number) => Math.floor(Math.random() * n);
 
-/** Chips both sides start a stage with: 3,000–5,000 (steps of 500), a boss 10,000. */
-export const stageStack = (stage: number) => (stage === BOSS ? 10000 : 3000 + 500 * rand(5));
+/** A Free Battle's stacks: 3,000–5,000 each (steps of 500). */
+export const freeStack = () => 3000 + 500 * rand(5);
 
 export const stageIndex = (world: number, stage: number) => (world - 1) * STAGES_PER_WORLD + stage;
 
-/** How readily the rival plays its Trick Cards: it grows world by world. */
-export const aggression = (world: number, stage: number) => Math.min(0.95, 0.5 + 0.07 * (world - 1) + 0.03 * stage + (stage === BOSS ? 0.08 : 0));
+/** A world's settings (worlds past the last count as the last). */
+export const worldDef = (w: number): WorldDef => WORLDS[Math.min(Math.max(1, w), WORLD_COUNT) - 1];
+/** A run's Stake changes. */
+export const runMods = (s: RunState): StakeMods => stakeMods(s.stake ?? 1);
+/** A world's base bet at a Stake. */
+export const baseBet = (world: number, stake = 1) => Math.round(worldDef(world).baseBet * stakeMods(stake).betScale);
+/** A rival's bankroll: 5, 7 or 10 base bets (a Royal Table's may be raised by the Stake). */
+export function tableBankroll(world: number, stage: number, stake = 1) {
+  const m = stakeMods(stake);
+  return Math.round(baseBet(world, stake) * ECONOMY.tableBets[stage] * (stage === BOSS ? m.bossBankroll : 1));
+}
+/** The table's number across the run (Table 01–20), or 0 for a Royal Table. */
+export const tableNo = (world: number, stage: number) => (stage === BOSS ? 0 : (world - 1) * (STAGES_PER_WORLD - 1) + stage + 1);
+/** A table's name, the same in every language: Table 01 … Table 20, or Royal Table. */
+export const tableName = (world: number, stage: number) => (stage === BOSS ? 'Royal Table' : `Table ${String(tableNo(world, stage)).padStart(2, '0')}`);
+/** The rarest Trick Card a world's rivals may be dealt, at a Stake. */
+export function rivalMaxRarity(world: number, stake = 1): Rarity {
+  const i = RARITIES.indexOf(worldDef(world).maxRarity) + stakeMods(stake).rarityUp;
+  return RARITIES[Math.min(RARITIES.length - 1, i)];
+}
+/** Every confrontation of a run: 30 (10 worlds × 3 tables). */
+export const RUN_LENGTH = WORLD_COUNT * STAGES_PER_WORLD;
 
-export function newRun(): RunState {
+/** How a rival plays: his world's ways, a boss's edge, the Stake's. */
+export function rivalAI(world: number, stage: number, stake = 1) {
+  const w = worldDef(world);
+  const m = stakeMods(stake);
+  const boss = stage === BOSS;
+  return {
+    aggression: Math.min(0.98, w.ai.aggression + m.aggression + (boss ? BOSS_EDGE.aggression : 0)),
+    peek: Math.min(1, w.ai.peek + m.peek + (boss ? BOSS_EDGE.peek : 0)),
+    combo: w.ai.combo + m.combo + (boss ? m.bossCombo : 0),
+    judgement: w.ai.judgement,
+    /** How much more often his specialty's cards come to him. */
+    focus: boss ? BOSS_EDGE.focus : FOCUS,
+  };
+}
+
+/** The Trick Cards a world's rivals may be dealt: those a rival can play, up to the world's rarest (raised by the Stake). */
+export function rivalPool(world: number, stake = 1): TrumpId[] {
+  const top = RARITIES.indexOf(rivalMaxRarity(world, stake));
+  return RIVAL_CARDS.filter((id) => RARITIES.indexOf(rarityOf(id)) <= top);
+}
+
+/** The cards a specialty leans to (Combinations and Every Specialty lean to none: everything goes). */
+export const focusCards = (sp: Specialty): TrumpId[] => (sp === 'all' || sp === 'combos' ? [] : SPECIALTY_CARDS[sp]);
+
+export function newRun(stake = 1): RunState {
   const b = loadBest();
-  const s: RunState = { world: 1, stage: 0, player: 0, rival: 0, start: 0, rounds: 0, tricks: [], stash: [], rivalTricks: [], bosses: {}, prevBest: b ? stageIndex(b.world, b.stage) : -1, layout: LAYOUT };
+  const s: RunState = {
+    world: 1,
+    stage: 0,
+    player: Math.round(ECONOMY.startBankroll * stakeMods(stake).startScale),
+    rival: 0,
+    start: 0,
+    rounds: 0,
+    tricks: [],
+    stash: [],
+    rivalTricks: [],
+    bosses: {},
+    prevBest: b ? stageIndex(b.world, b.stage) : -1,
+    layout: LAYOUT,
+    stake,
+  };
   enterStage(s);
   return s;
 }
 
-/** Sets the stacks of the stage the run is on (and draws the world's boss condition). */
+/** Sets the rival's bankroll for the table the run is on (yours carries over), and draws the world's Royal Table condition. */
 export function enterStage(s: RunState) {
   if (!s.bosses[s.world]) {
     const hist = loadHist();
@@ -142,8 +210,12 @@ export function enterStage(s: RunState) {
     s.bosses[s.world] = rule;
     hist[s.world] = rule;
     saveHist(hist);
-    // Pure Deck: which rarity or category, drawn too
-    if (rule === 'pureDeck') s.pure = { ...s.pure, [s.world]: PURE_FILTERS[rand(PURE_FILTERS.length)] };
+    // Pure Deck: which rarity or category, drawn too (no rarity above what the world's rivals may get)
+    if (rule === 'pureDeck') {
+      const top = RARITIES.indexOf(rivalMaxRarity(s.world, s.stake));
+      const fits = PURE_FILTERS.filter((f) => !isRarity(f) || RARITIES.indexOf(f) <= top);
+      s.pure = { ...s.pure, [s.world]: fits[rand(fits.length)] };
+    }
   }
   // the world's stage rivals, different every run
   if (!s.rivals?.[s.world]) {
@@ -152,8 +224,8 @@ export function enterStage(s: RunState) {
     while (three.length < STAGES_PER_WORLD - 1) three.push(pool.splice(rand(pool.length), 1)[0]);
     s.rivals = { ...s.rivals, [s.world]: three };
   }
-  s.start = stageStack(s.stage);
-  s.player = s.rival = s.start;
+  s.start = tableBankroll(s.world, s.stage, s.stake);
+  s.rival = s.start;
   s.rounds = 0;
   s.rivalTricks = [];
 }
@@ -170,8 +242,12 @@ export function forfeit(s: RunState, stack: number, wager: number, tricks: Trump
 /** A saved stage that was already decided (the page closed on its last round): won, lost, or still on. */
 export const decided = (s: RunState): 'won' | 'lost' | null => (s.player < MIN_BET ? 'lost' : s.rival < MIN_BET ? 'won' : null);
 
-/** Moves the run on after a stage was won. */
+/** Moves the run on after a table was won: the next table, the next world, or (The Joker beaten) the end. */
 export function advance(s: RunState) {
+  if (s.stage === BOSS && s.world >= WORLD_COUNT) {
+    s.done = true;
+    return;
+  }
   s.stage++;
   if (s.stage >= STAGES_PER_WORLD) {
     s.stage = 0;
@@ -182,7 +258,9 @@ export function advance(s: RunState) {
 
 export const isBoss = (s: RunState) => s.stage === BOSS;
 export const bossRule = (s: RunState): BossRule | null => (isBoss(s) ? s.bosses[s.world] : null);
-export const stageLabel = (world: number, stage: number) => (stage === BOSS ? `${world}-${t('run.boss')}` : `${world}-${stage + 1}`);
+/** A place in the run, for records: Table 07, or World 04's Royal Table, or the run won. */
+export const stageLabel = (world: number, stage: number) =>
+  world > WORLD_COUNT ? t('run.won') : stage === BOSS ? t('run.royalOf', { w: String(world).padStart(2, '0') }) : tableName(world, stage);
 
 /** Three different Trick Cards to choose from after a stage, dealt by rarity (a boss: Rare or better). */
 export function rewardChoices(boss: boolean, n = 3): TrumpId[] {
@@ -211,16 +289,37 @@ export function rewardChoices(boss: boolean, n = 3): TrumpId[] {
  * Trick Cards, like you.
  */
 export function freeDuel(): RunState {
-  const start = stageStack(0);
+  const start = freeStack();
   return { world: 1, stage: 0, player: start, rival: start, start, rounds: 0, tricks: [], stash: [], rivalTricks: [], bosses: {}, prevBest: -1, foe: RIVALS[rand(RIVALS.length)] };
 }
 
 // ---------------------------------------------------------------- the rivals and the worlds
-const RIVALS = ['Lucky Lou', 'Velvet Vera', 'Dice Dimitri', 'Slick Nico', 'Madame Rosa', 'Count Ferro', 'Jade Lin', 'Big Sal', 'Silent Otto', 'Ruby Fox', 'Ace Marlow', 'Nina Brava', 'Tex Calloway', 'Duchess Ivy', 'Ozzy Quill', 'Mara Sterling'];
-const BOSSES = ['The Velvet Baron', 'The Neon Empress', 'The Gilded Duke', 'Captain Marrow', 'The Crystal Queen', 'The Mirage', 'The Frost Warden', 'The Crimson King'];
-const WORLD_COLORS = ['#6b1a3a', '#1d2a6b', '#6b5113', '#123d4a', '#3f2a6b', '#6b3a14', '#1e4f63', '#5c0f14'];
-/** Hue of the world's sky on the map. */
-export const worldColor = (w: number) => WORLD_COLORS[(w - 1) % WORLD_COLORS.length];
+const RIVALS = [
+  'Lucky Lou',
+  'Velvet Vera',
+  'Dice Dimitri',
+  'Slick Nico',
+  'Madame Rosa',
+  'Count Ferro',
+  'Jade Lin',
+  'Big Sal',
+  'Silent Otto',
+  'Ruby Fox',
+  'Ace Marlow',
+  'Nina Brava',
+  'Tex Calloway',
+  'Duchess Ivy',
+  'Ozzy Quill',
+  'Mara Sterling',
+  'Rico Vance',
+  'Lady Margo',
+  'Felix Dorn',
+  'Sasha Blue',
+  'Vic Romano',
+  'Ines Faro',
+];
+/** Hue of the world's hall on the map. */
+export const worldColor = (w: number) => worldDef(w).color;
 
 /** A run's rival for a stage: drawn for the run (older saves fall back to the fixed lineup); a boss is the world's. */
 export function rivalOf(s: RunState, world: number, stage: number) {
@@ -243,14 +342,51 @@ export function bossText(s: RunState, world = s.world) {
     : t(`boss.${rule}.d`);
 }
 
+/** A rival's name: a Royal Table's is its world's boss; a table's (older saves) a fixed lineup. */
 export function rivalName(world: number, stage: number) {
-  if (stage === BOSS) return world <= BOSSES.length ? BOSSES[world - 1] : `${BOSSES[(world - 1) % BOSSES.length]} ${roman(Math.ceil(world / BOSSES.length))}`;
+  if (stage === BOSS) return worldDef(world).boss;
   return RIVALS[(world * 3 + stage * 5 + world * stage) % RIVALS.length];
 }
 
-const roman = (n: number) => ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'][n] ?? String(n);
+/** The world's hall, the same in every language. */
+export const worldName = (w: number) => worldDef(w).hall;
 
-export const worldName = (w: number) => (w <= 8 ? t(`run.world${w}`) : t('run.worldN', { n: w - 8 }));
+// ---------------------------------------------------------------- Stakes
+const STAKES_KEY = 'tbj.stakes.v1';
+
+export interface StakesState {
+  /** The highest Stake that can be chosen (1 Bronze … 8 Joker's). */
+  unlocked: number;
+  /** The Stakes a run has been won at. */
+  won: number[];
+}
+
+export function loadStakes(): StakesState {
+  try {
+    const raw = localStorage.getItem(STAKES_KEY);
+    if (raw) {
+      const p = JSON.parse(raw) as StakesState;
+      return { unlocked: Math.min(STAKES.length, Math.max(1, p.unlocked ?? 1)), won: p.won ?? [] };
+    }
+  } catch {
+    /* ignore */
+  }
+  return { unlocked: 1, won: [] };
+}
+
+/** A run is won at `stake`: it is marked, and the next Stake opens. True when a new Stake opened. */
+export function winStake(stake: number): boolean {
+  const st = loadStakes();
+  const opened = stake + 1 <= STAKES.length && stake + 1 > st.unlocked;
+  if (!st.won.includes(stake)) st.won.push(stake);
+  st.unlocked = Math.min(STAKES.length, Math.max(st.unlocked, stake + 1));
+  try {
+    localStorage.setItem(STAKES_KEY, JSON.stringify(st));
+  } catch {
+    /* ignore */
+  }
+  return opened;
+}
 
 // ---------------------------------------------------------------- storage
 export function loadRun(): RunState | null {
@@ -258,6 +394,17 @@ export function loadRun(): RunState | null {
     const raw = localStorage.getItem(KEY);
     if (!raw) return null;
     const s = JSON.parse(raw) as RunState;
+    if (s.stake === undefined) {
+      // saved before the ten halls: the run goes on at Bronze, your chips kept (at least the
+      // starting bankroll), and the table it was on starts again with its rival's new bankroll
+      s.stake = 1;
+      s.layout = LAYOUT;
+      s.world = Math.min(s.world, WORLD_COUNT);
+      s.stage = Math.min(s.stage, BOSS);
+      s.player = Math.max(s.player, ECONOMY.startBankroll);
+      enterStage(s);
+      saveRun(s);
+    }
     if (s.layout !== LAYOUT) {
       // saved with three stages and a boss: two stages cleared (or the boss reached) means the boss now
       const was = s.stage;
@@ -311,18 +458,54 @@ export function recordBest(world: number, stage: number): boolean {
 addStrings(
   {
     'run.title': 'TRICKSTER RUN',
-    'run.tag': 'Roguelite: two battles and a boss in every world',
+    'run.tag': 'Roguelite: ten halls of the casino, three tables each',
     'run.boss': 'BOSS',
     'run.world': 'WORLD {n}',
-    'run.world1': 'The Velvet Room',
-    'run.world2': 'Neon Alley',
-    'run.world3': 'The Golden Palace',
-    'run.world4': 'Midnight Riverboat',
-    'run.world5': 'The Crystal Casino',
-    'run.world6': 'Desert Mirage',
-    'run.world7': 'The Frozen Vault',
-    'run.world8': 'The Crimson Throne',
-    'run.worldN': 'The Endless Table {n}',
+    'run.royalOf': 'World {w} Royal Table',
+    'run.won': 'The Joker beaten',
+    'run.progress': 'Battle {i} of {n}',
+    'run.baseBet': 'Base bet {n}',
+    'run.minBet': 'The least you can bet at this table is {n}',
+    'run.wonTitle': 'RUN COMPLETE',
+    'run.wonSub': 'The Joker has fallen. The casino is yours.',
+    'run.wonStake': 'Won at {name}',
+    'run.newStake': 'New: {name} unlocked',
+    'run.chipsLeft': 'Chips left: {n}',
+    'run.chooseStake': 'CHOOSE YOUR STAKES',
+    'run.chooseSub': 'Win a run to open the next Stake. Each keeps everything of the Stakes below it.',
+    'run.start': 'START RUN',
+    'run.worldBoss': 'Royal Table: {boss}',
+    'run.tapGo': 'Tap to begin',
+    'run.rivalEdge': '{name} takes {n} more',
+    'run.yourEdge': 'You take {n} more',
+    'diff.beginner': 'Beginner',
+    'diff.easy': 'Easy',
+    'diff.normal': 'Normal',
+    'diff.intermediate': 'Intermediate',
+    'diff.challenging': 'Challenging',
+    'diff.hard': 'Hard',
+    'diff.veryHard': 'Very Hard',
+    'diff.expert': 'Expert',
+    'diff.master': 'Master',
+    'diff.nightmare': 'Nightmare',
+    'spec.manipulation': 'Basic manipulation',
+    'spec.defense': 'Defense and protection',
+    'spec.attack': 'Attacks and sabotage',
+    'spec.intel': 'Information and prediction',
+    'spec.betting': 'Bet manipulation',
+    'spec.theft': 'Theft and nullifying cards',
+    'spec.rules': 'Changing the rules',
+    'spec.combos': 'Trick Card combinations',
+    'spec.impact': 'High-impact effects',
+    'spec.all': 'Every specialty',
+    'stake.1': 'The standard run',
+    'stake.2': 'Smarter dealers: bolder, and they read the deck more often',
+    'stake.3': 'Higher stakes: base bets and bankrolls ×1.5',
+    'stake.4': 'Fewer rewards: two Trick Cards to choose from, no shuffling',
+    'stake.5': 'Stronger rival Trick Cards: one rarity higher',
+    'stake.6': 'Mightier bosses: bigger bankrolls, an extra Trick Card every round, one more a turn',
+    'stake.7': 'Scarce resources: 40% fewer starting chips, half the bonus Trick Cards',
+    'stake.8': 'Everything at its hardest: base bets ×2, bosses ×2, dealers at their sharpest',
     'run.stage': 'STAGE {s}',
     'run.play': 'PLAY',
     'run.fight': 'FIGHT',
@@ -336,9 +519,9 @@ addStrings(
     'run.yourTricks': 'Your Trick Cards',
     'run.none': 'none yet',
     'run.rival': 'RIVAL',
-    'run.clear': 'STAGE CLEAR',
+    'run.clear': 'TABLE WON',
     'run.cleared': 'CLEARED',
-    'run.bossDown': 'BOSS DEFEATED',
+    'run.bossDown': 'ROYAL TABLE WON',
     'run.pick': 'Pick a Trick Card to take with you',
     'run.handFull': 'Your hand is full (five Trick Cards): play some first',
     'run.skip': 'SKIP',
@@ -398,18 +581,54 @@ addStrings(
   },
   {
     'run.title': 'JORNADA TRICKSTER',
-    'run.tag': 'Roguelite: duas batalhas e um chefe em cada mundo',
+    'run.tag': 'Roguelite: dez salões do cassino, três mesas cada',
     'run.boss': 'CHEFE',
     'run.world': 'MUNDO {n}',
-    'run.world1': 'O Salão de Veludo',
-    'run.world2': 'Beco Neon',
-    'run.world3': 'O Palácio Dourado',
-    'run.world4': 'Barco da Meia-Noite',
-    'run.world5': 'O Cassino de Cristal',
-    'run.world6': 'Miragem do Deserto',
-    'run.world7': 'O Cofre Congelado',
-    'run.world8': 'O Trono Carmesim',
-    'run.worldN': 'A Mesa Sem Fim {n}',
+    'run.royalOf': 'Royal Table do Mundo {w}',
+    'run.won': 'O Joker vencido',
+    'run.progress': 'Batalha {i} de {n}',
+    'run.baseBet': 'Aposta-base {n}',
+    'run.minBet': 'A aposta mínima nesta mesa é {n}',
+    'run.wonTitle': 'JORNADA CONCLUÍDA',
+    'run.wonSub': 'O Joker caiu. O cassino é seu.',
+    'run.wonStake': 'Vencida em {name}',
+    'run.newStake': 'Novo: {name} desbloqueado',
+    'run.chipsLeft': 'Fichas restantes: {n}',
+    'run.chooseStake': 'ESCOLHA SEUS STAKES',
+    'run.chooseSub': 'Vença uma jornada para abrir o próximo Stake. Cada um mantém tudo dos Stakes abaixo dele.',
+    'run.start': 'COMEÇAR',
+    'run.worldBoss': 'Royal Table: {boss}',
+    'run.tapGo': 'Toque para começar',
+    'run.rivalEdge': '{name} leva {n} a mais',
+    'run.yourEdge': 'Você leva {n} a mais',
+    'diff.beginner': 'Iniciante',
+    'diff.easy': 'Fácil',
+    'diff.normal': 'Normal',
+    'diff.intermediate': 'Intermediário',
+    'diff.challenging': 'Desafiador',
+    'diff.hard': 'Difícil',
+    'diff.veryHard': 'Muito Difícil',
+    'diff.expert': 'Especialista',
+    'diff.master': 'Mestre',
+    'diff.nightmare': 'Pesadelo',
+    'spec.manipulation': 'Manipulação básica',
+    'spec.defense': 'Defesa e proteção',
+    'spec.attack': 'Ataques e sabotagem',
+    'spec.intel': 'Informações e previsão',
+    'spec.betting': 'Manipulação de apostas',
+    'spec.theft': 'Roubo e anulação de cartas',
+    'spec.rules': 'Alteração das regras',
+    'spec.combos': 'Combinações de Trick Cards',
+    'spec.impact': 'Efeitos de alto impacto',
+    'spec.all': 'Todas as especialidades',
+    'stake.1': 'A jornada padrão',
+    'stake.2': 'Dealers mais inteligentes: mais ousados, e leem o baralho mais vezes',
+    'stake.3': 'Apostas mais altas: apostas-base e bancas ×1,5',
+    'stake.4': 'Menos recompensas: duas Trick Cards para escolher, sem trocar',
+    'stake.5': 'Trick Cards rivais superiores: uma raridade acima',
+    'stake.6': 'Chefes mais poderosos: bancas maiores, uma Trick Card a mais por rodada, uma jogada a mais por turno',
+    'stake.7': 'Recursos escassos: 40% menos fichas iniciais, metade das Trick Cards bônus',
+    'stake.8': 'Tudo no máximo: apostas-base ×2, chefes ×2, dealers no auge',
     'run.stage': 'FASE {s}',
     'run.play': 'JOGAR',
     'run.fight': 'LUTAR',
@@ -423,9 +642,9 @@ addStrings(
     'run.yourTricks': 'Suas Trick Cards',
     'run.none': 'nenhuma ainda',
     'run.rival': 'RIVAL',
-    'run.clear': 'FASE VENCIDA',
+    'run.clear': 'MESA VENCIDA',
     'run.cleared': 'VENCIDA',
-    'run.bossDown': 'CHEFE DERROTADO',
+    'run.bossDown': 'ROYAL TABLE VENCIDA',
     'run.pick': 'Escolha uma Trick Card para levar com você',
     'run.handFull': 'Sua mão está cheia (cinco Trick Cards): use alguma antes',
     'run.skip': 'PULAR',

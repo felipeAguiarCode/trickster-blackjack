@@ -3,7 +3,8 @@ import { addStrings, tEn as tr } from '../core/i18n';
 import { trumpFace } from '../games/trump21/cardArt';
 import { ACHIEVEMENTS, discovered, progress } from '../games/trump21/progress';
 import { RARITIES, TRUMPS, type Rarity } from '../games/trump21/rules';
-import { BOSS, loadBest, loadRun, worldColor } from '../games/trump21/run';
+import { WORLD_COUNT } from '../games/trump21/progression';
+import { BOSS, loadBest, loadRun, tableName, worldColor, worldName } from '../games/trump21/run';
 import type { GameInfo } from '../games/types';
 import { cardDataURL } from '../table/cardFaces';
 import { chipFaceCanvas, DENOMS } from '../table/chips';
@@ -18,9 +19,9 @@ export function artCard(code: string): Card {
 
 type Filter = Rarity | 'all';
 
-/** The menu is always in English: the stage (1-2, 1-BOSS) and the world's name too. */
-const stageLabel = (w: number, s: number) => (s === BOSS ? `${w}-BOSS` : `${w}-${s + 1}`);
-const worldName = (w: number) => (w <= 8 ? tr(`run.world${w}`) : tr('run.worldN', { n: w - 8 }));
+/** The menu is always in English: a place in the run (Table 07, World 04 Royal Table, the run won). */
+const pad = (n: number) => String(n).padStart(2, '0');
+const stageLabel = (w: number, s: number) => (w > WORLD_COUNT ? 'The Joker beaten' : s === BOSS ? `World ${pad(w)} Royal Table` : tableName(w, s));
 
 const FELT_URL = `url("${import.meta.env.BASE_URL}assets/felt/felt_grey_1k.jpg")`;
 
@@ -116,7 +117,7 @@ export class Lobby {
     el.querySelector<HTMLElement>('.lb-hero')!.style.setProperty('--wc', worldColor(world));
     el.querySelector('.lb-best')!.innerHTML = `${ICONS.crown}${best ? tr('run.best', { s: stageLabel(best.world, best.stage) }) : tr('run.noBest')}`;
     el.querySelector('.lb-go-txt')!.textContent = tr(run ? 'lb.continue' : 'lb.play');
-    el.querySelector('.lb-go-sub')!.textContent = run ? `${tr('lb.runAt', { w: run.world, s: stageLabel(run.world, run.stage) })} · ${worldName(run.world)}` : tr('lb.noRun');
+    el.querySelector('.lb-go-sub')!.textContent = run ? `World ${pad(run.world)} · ${tableName(run.world, run.stage)} · ${worldName(run.world)}` : tr('lb.noRun');
     const got = Object.keys(progress.s.unlocked ?? {}).length;
     el.querySelector('.lb-ach-n')!.textContent = tr('lb.achN', { n: got, all: ACHIEVEMENTS.length });
     el.querySelector<HTMLElement>('.lb-bar i')!.style.width = `${(got / ACHIEVEMENTS.length) * 100}%`;
@@ -150,9 +151,9 @@ export class Lobby {
 
 addStrings(
   {
-    'lb.runSub': 'Two battles and a boss in every world',
+    'lb.runSub': 'Ten halls of the casino, three tables each',
     'lb.runAt': 'World {w} · Stage {s}',
-    'lb.noRun': 'A new run, from World 1',
+    'lb.noRun': 'A new run, from World 01',
     'lb.continue': 'CONTINUE',
     'lb.play': 'PLAY',
     'lb.freeSub': 'Free Battle: one duel against a rival',
@@ -166,7 +167,7 @@ addStrings(
     'nav.ach': 'Trophies',
   },
   {
-    'lb.runSub': 'Duas batalhas e um chefe em cada mundo',
+    'lb.runSub': 'Dez salões do cassino, três mesas cada',
     'lb.runAt': 'Mundo {w} · Fase {s}',
     'lb.noRun': 'Nova jornada, do Mundo 1',
     'lb.continue': 'CONTINUAR',

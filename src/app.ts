@@ -6,9 +6,10 @@ import { setFavicon } from './ui/favicon';
 import { RunView } from './games/trump21/runView';
 import { progress as tracker } from './games/trump21/progress';
 import { MAX_TRUMPS } from './games/trump21/rules';
-import { advance, decided, isBoss, loadRun, newRun, recordBest, rewardChoices, saveRun, stageIndex, type RunState } from './games/trump21/run';
+import { advance, decided, isBoss, loadRun, loadStakes, newRun, recordBest, rewardChoices, runMods, saveRun, stageIndex, winStake, type RunState } from './games/trump21/run';
+import { WORLD_COUNT } from './games/trump21/progression';
 import { AchievementToast, openAchievements, openMuseum } from './ui/collection';
-import { showDuelResult, showReward, showRunMap, showRunOver } from './ui/runScreens';
+import { showDuelResult, showReward, showRunMap, showRunOver, showRunWon, showStakePicker } from './ui/runScreens';
 import { GAMES } from './games/registry';
 import type { GameCtx, GameView } from './games/types';
 import { loadCourtArt } from './table/cardFaces';
@@ -200,8 +201,11 @@ export class App {
   }
 
   // ---------------------------------------------------------------- Trickster Run
-  /** Leaves whatever is open and shows the run's world map (a new run when there is none). */
-  async openRunMap() {
+  /**
+   * Leaves whatever is open and shows the run's world map. With no run on, a new one starts: at
+   * Bronze, or at the Stake picked (the Stakes picker comes first once a Stake above Bronze is open).
+   */
+  async openRunMap(stake?: number) {
     if (this.switching) return;
     this.switching = true;
     if (this.current) {
@@ -220,7 +224,12 @@ export class App {
     const done = run && decided(run);
     if (run && done) return this.afterStage(run, done === 'won');
     if (!run) {
-      run = newRun();
+      const st = loadStakes();
+      if (stake === undefined && st.unlocked > 1) {
+        showStakePicker(this.hud.root, st, this.sfx, { pick: (tier) => void this.openRunMap(tier), back: () => void this.showLobby() });
+        return;
+      }
+      run = newRun(stake ?? 1);
       saveRun(run);
       recordBest(run.world, run.stage);
       tracker.runStarted();
@@ -263,15 +272,24 @@ export class App {
       const boss = isBoss(run);
       const title = t(boss ? 'run.bossDown' : 'run.clear');
       advance(run);
+      if (run.done) {
+        // The Joker is beaten: the run is won, and the next Stake opens
+        recordBest(WORLD_COUNT + 1, 0);
+        const opened = winStake(run.stake ?? 1);
+        saveRun(null);
+        showRunWon(this.hud.root, run, opened, this.sfx, { again: () => void this.openRunMap(), title: () => void this.showLobby() });
+        return;
+      }
       recordBest(run.world, run.stage);
       saveRun(run);
-      showReward(this.hud.root, run, title, rewardChoices(boss), this.sfx, (id) => {
+      const m = runMods(run);
+      showReward(this.hud.root, run, title, rewardChoices(boss, m.rewardChoices), this.sfx, (id) => {
         if (id && run.tricks.length < MAX_TRUMPS) {
           run.tricks.push(id);
           saveRun(run);
         }
         void this.openRunMap();
-      }, () => rewardChoices(boss));
+      }, m.rewardShuffle ? () => rewardChoices(boss, m.rewardChoices) : undefined);
     } else {
       saveRun(null);
       recordBest(run.world, run.stage);

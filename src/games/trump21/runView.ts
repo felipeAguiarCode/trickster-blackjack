@@ -4,11 +4,18 @@ import type { SpotDef } from '../kit';
 import type { GameCtx } from '../types';
 import { progress } from './progress';
 import { spinLuckyRoulette } from './luckyRoulette';
-import { MAX_TRUMPS, ROULETTE_TRICKS, type DuelEvent, type Side } from './rules';
+import { BONUS_ON_HIT, MAX_TRUMPS, ROULETTE_TRICKS, type DuelEvent, type Side } from './rules';
 import {
-  aggression,
+  baseBet,
   BOSS,
   bossRule,
+  focusCards,
+  rivalAI,
+  rivalPool,
+  runMods,
+  tableName,
+  worldDef,
+  worldName,
   FEW_MOVES,
   forfeit,
   freeDuel,
@@ -21,17 +28,18 @@ import {
   rivalOf,
   saveRun,
   SHORT_HANDS,
-  stageLabel,
   type RunState,
 } from './run';
 import { Trump21View } from './view';
 
 /**
- * The duel table: Trump 21 played for two stacks that only live for this duel, a run's stage
- * (mode 'run') or a Free Battle (mode 'free', one duel outside any run). The stacks of a run's stage. Your stack is the HUD's chip pill (no
- * refill), the rival's sits under it; a win is paid out of the rival's stack, never more than it
- * holds. After every round the stacks are saved; when one side can't bet any more the stage is
- * decided and the app takes over (the reward, the map, or the end of the run).
+ * The duel table: a run's table (mode 'run') or a Free Battle (mode 'free', one duel outside any
+ * run, both stacks its own). In a run your stack is your bankroll, the HUD's chip pill, carried
+ * from table to table; the rival's bankroll sits under it, and a win is paid out of it, never more
+ * than it holds. A round is bet at least the world's base bet (or what is left to cover). The
+ * rival plays by his world (progression.ts): his Trick Cards, how boldly and how sharply. After
+ * every round the run is saved; when one side is out of chips the table is decided and the app
+ * takes over (the reward, the map, the end of the run).
  */
 export class RunView extends Trump21View {
   readonly id: string;
@@ -59,9 +67,14 @@ export class RunView extends Trump21View {
     return this.run.foe ?? rivalOf(this.run, this.run.world, this.run.stage);
   }
 
-  /** The tag of the duel: the stage (1-2, 1-BOSS) or FREE. */
+  /** The tag of the duel: the table (Table 07, Royal Table) or FREE. */
   private label() {
-    return this.mode === 'free' ? t('free.label') : stageLabel(this.run.world, this.run.stage);
+    return this.mode === 'free' ? t('free.label') : tableName(this.run.world, this.run.stage);
+  }
+
+  /** The least a round can be bet: the base bet, or what both stacks can still cover. */
+  private minBet() {
+    return this.mode === 'free' ? MIN_BET : Math.min(baseBet(this.run.world, this.run.stake), this.cap());
   }
 
   async enter() {
@@ -90,12 +103,37 @@ export class RunView extends Trump21View {
     this.g.hud.setRunMode(false);
   }
 
-  /** The stage's rules: the rival's aggression, and the boss condition. */
+  /** The table's rules: the rival (his cards and how he plays), and a Royal Table's condition. */
   private configure() {
     const run = this.run;
     const d = this.duel;
     const rule = bossRule(run);
-    d.aggression = aggression(run.world, run.stage);
+    if (this.mode === 'run') {
+      // the world's rival: his rarest cards, his specialty, how bold and how sharp (and the Stake's)
+      const ai = rivalAI(run.world, run.stage, run.stake);
+      const m = runMods(run);
+      d.aggression = ai.aggression;
+      d.peek = ai.peek;
+      d.combo = ai.combo;
+      d.judgement = ai.judgement;
+      d.dealerPool = rivalPool(run.world, run.stake);
+      d.dealerFocus = focusCards(worldDef(run.world).specialty);
+      d.focusWeight = ai.focus;
+      d.startTricks = run.stage === BOSS ? m.bossTricks : 0;
+      d.bonusChance = m.playerBonus;
+      d.openHand = true;
+    } else {
+      d.aggression = 0.5;
+      d.peek = 0;
+      d.combo = 1;
+      d.judgement = 0.6;
+      d.dealerPool = null;
+      d.dealerFocus = [];
+      d.focusWeight = 1;
+      d.startTricks = 0;
+      d.bonusChance = BONUS_ON_HIT;
+      d.openHand = false;
+    }
     // a boss fight is played on red felt
     this.felt = rule ? 'boss' : 'trump21';
     d.maxTricks = rule === 'shortHands' ? SHORT_HANDS : MAX_TRUMPS;
@@ -106,7 +144,6 @@ export class RunView extends Trump21View {
     // Pure Deck: only its rarity or category is dealt, and the rival may play every open card of it
     const pure = rule === 'pureDeck' ? run.pure?.[run.world] : undefined;
     d.pool = pure ? purePool(pure) : null;
-    d.openHand = !!pure;
     this.coverDraws = rule === 'darkDraw';
     this.cover = { own: rule === 'blind', rival: rule === 'blind' || rule === 'hiddenRival' };
     this.moveLimit = rule === 'fewMoves' ? FEW_MOVES : 0;
@@ -146,7 +183,14 @@ export class RunView extends Trump21View {
   }
 
   protected defaultBets() {
+    if (this.mode === 'run') return { bet: this.minBet() };
     return { bet: Math.min(this.cap(), Math.max(MIN_BET, Math.floor((this.run.start * 0.05) / 25) * 25)) };
+  }
+
+  protected validate() {
+    const bet = this.spots.amounts().bet ?? 0;
+    if (this.mode === 'run' && bet < this.minBet()) return t('run.minBet', { n: money(this.minBet()) });
+    return super.validate();
   }
 
   protected toBetting() {
@@ -155,6 +199,7 @@ export class RunView extends Trump21View {
     const spot = this.spots.get('bet');
     Object.assign(spot.def, { max: cap });
     if ((this.last.bet ?? 0) > cap) this.last.bet = cap;
+    if (this.mode === 'run' && (this.last.bet ?? 0) < this.minBet()) this.last.bet = this.minBet();
     super.toBetting();
   }
 
@@ -177,7 +222,9 @@ export class RunView extends Trump21View {
     const run = this.run;
     const rule = bossRule(run);
     this.info.classList.toggle('boss', run.stage === BOSS);
+    const where = this.mode === 'run' ? `<span class="ri-where">W${String(run.world).padStart(2, '0')} · ${worldName(run.world)} · ${t('run.baseBet', { n: money(baseBet(run.world, run.stake)) })}</span>` : '';
     this.info.innerHTML =
+      where +
       `<span class="ri-stage">${this.label()}</span>` +
       `<span class="ri-rival"><small>${t('run.rival')}</small><b>${this.foe}</b></span>` +
       `<span class="ri-stack">${money(Math.max(0, run.rival))}</span>` +
@@ -193,6 +240,26 @@ export class RunView extends Trump21View {
     if (back > most && back > 0) for (const id of Object.keys(ret)) ret[id] = Math.floor(((ret[id] * most) / back) * 100) / 100;
     const net = await super.settle(ret, opts);
     this.run.rival = Math.round((this.run.rival - net) * 100) / 100;
+    // a rival's bets: Stakes plays the round for double (both ways), Bounty makes a loss cost the bet once more
+    const d = this.duel;
+    let extra = 0;
+    if (d.roundStakes > 1) extra += net * (d.roundStakes - 1);
+    if (d.rivalBounty && net < 0) extra -= wager;
+    if (extra > 0) {
+      const x = Math.min(extra, Math.max(0, this.run.rival));
+      if (x > 0) {
+        this.bank.credit(x);
+        this.run.rival = Math.round((this.run.rival - x) * 100) / 100;
+        this.g.hud.toast(t('run.yourEdge', { n: money(x) }), 1800);
+      }
+    } else if (extra < 0) {
+      const x = Math.min(-extra, this.bank.stack);
+      if (x > 0) {
+        this.bank.debit(x);
+        this.run.rival = Math.round((this.run.rival + x) * 100) / 100;
+        this.g.hud.toast(t('run.rivalEdge', { name: this.foe, n: money(x) }), 1800);
+      }
+    }
     this.updateInfo();
     return net;
   }

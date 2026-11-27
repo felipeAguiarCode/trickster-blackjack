@@ -5,7 +5,26 @@ import { money } from '../core/wallet';
 import { trumpFace } from '../games/trump21/cardArt';
 import { catInfo } from '../games/trump21/categories';
 import { MAX_TRUMPS, RARITIES, TRUMPS, type TrumpId } from '../games/trump21/rules';
-import { BOSS, bossText, bossTitle, loadBest, rivalOf, stageLabel, worldColor, worldName, type RunState } from '../games/trump21/run';
+import { STAKES, WORLD_COUNT } from '../games/trump21/progression';
+import {
+  baseBet,
+  BOSS,
+  bossText,
+  bossTitle,
+  loadBest,
+  rivalOf,
+  RUN_LENGTH,
+  saveRun,
+  stageIndex,
+  stageLabel,
+  tableBankroll,
+  tableName,
+  worldColor,
+  worldDef,
+  worldName,
+  type RunState,
+  type StakesState,
+} from '../games/trump21/run';
 import { trumpInner } from '../games/trump21/trumpUi';
 import { cardDataURL } from '../table/cardFaces';
 import { ICONS } from './icons';
@@ -71,16 +90,18 @@ export interface MapHandlers {
   onAbandon: () => void;
 }
 
-/** One stage of the world as a banner: the rival, the stacks and where the run stands. */
+/** One table of the world as a banner: the rival, the bankrolls and where the run stands. */
 function stageBanner(run: RunState, i: number) {
   const boss = i === BOSS;
   const state = i < run.stage ? 'done' : i === run.stage ? 'now' : 'locked';
   const rival = rivalOf(run, run.world, i);
   const rule = boss ? run.bosses[run.world] : null;
-  const label = boss ? t('run.boss') : `${run.world}-${i + 1}`;
-  const sub = rule ? `${t('run.boss')} · ${bossTitle(run)}` : t('run.stage', { s: `${run.world}-${i + 1}` });
-  const info = rule ? bossText(run) : state === 'now' ? t('run.stacks', { a: money(run.player), b: money(run.rival) }) : t('run.win');
-  const stack = state === 'now' ? money(run.rival) : boss ? money(10000) : `${money(3000)}–${money(5000)}`;
+  const name = tableName(run.world, i);
+  const label = boss ? '♛' : name.replace('Table ', '');
+  const sub = rule ? `${name} · ${bossTitle(run)}` : name;
+  const bet = t('run.baseBet', { n: money(baseBet(run.world, run.stake)) });
+  const info = rule ? bossText(run) : state === 'now' ? t('run.stacks', { a: money(run.player), b: money(run.rival) }) : bet;
+  const stack = state === 'now' ? money(run.rival) : money(tableBankroll(run.world, i, run.stake));
   let pills = '';
   if (state === 'done') pills = `<span class="rs-pill ok">${ICONS.check}</span>`;
   else {
@@ -95,6 +116,7 @@ function stageBanner(run: RunState, i: number) {
     `<span class="rs-bg"><span class="rs-mark">${label}</span></span>` +
     `<span class="rs-art">${boss ? '<span class="rs-flame"></span>' : ''}${STAGE_ART[look].map((c) => `<img alt="" src="${artUrl(c)}">`).join('')}${avatar(rival, boss)}</span>` +
     (state === 'done' ? `<span class="rs-stamp">${t('run.cleared')}</span>` : '') +
+    (boss ? `<span class="rs-royal">ROYAL TABLE</span>` : '') +
     `<span class="rs-text"><b class="rs-title">${rival}</b><small class="rs-sub">${sub}</small><em class="rs-info">${info}</em></span>` +
     `<span class="rs-pills">${pills}</span></button>`
   );
@@ -117,13 +139,19 @@ export function showRunMap(host: HTMLElement, run: RunState, sfx: Sfx, on: MapHa
   const el = h('div', 'screen runmap live');
   el.style.setProperty('--wc', worldColor(run.world));
   el.style.setProperty('--felt', FELT_URL);
-  const worlds = Array.from({ length: 8 }, (_, i) => `<i class="${i + 1 < run.world ? 'done' : i + 1 === run.world ? 'now' : ''}"></i>`).join('');
+  const worlds = Array.from({ length: WORLD_COUNT }, (_, i) => `<i class="${i + 1 < run.world ? 'done' : i + 1 === run.world ? 'now' : ''}"></i>`).join('');
   const stages = Array.from({ length: BOSS + 1 }, (_, i) => stageBanner(run, i)).join('');
+  const wd = worldDef(run.world);
+  const stake = STAKES[(run.stake ?? 1) - 1];
+  const battle = stageIndex(run.world, run.stage) + 1;
   el.innerHTML =
     `<div class="rm-sky"></div><div class="rm-stars"></div><div class="rm-stars two"></div>` +
     `<div class="rm-head"><button class="sc-back rm-back">${ICONS.chevron}</button>` +
-    `<div class="rm-title"><small>${t('run.title')}</small><b class="gold-text">${t('run.world', { n: run.world })}</b><em>${worldName(run.world)}</em><span class="rm-worlds">${worlds}</span></div>` +
-    `<div class="rm-best">${best ? t('run.best', { s: stageLabel(best.world, best.stage) }) : t('run.noBest')}</div></div>` +
+    `<div class="rm-title"><small>${t('run.title')}${(run.stake ?? 1) > 1 ? ` · <i style="color:${stake.color}">${stake.name}</i>` : ''}</small>` +
+    `<b class="gold-text">${t('run.world', { n: String(run.world).padStart(2, '0') })}</b><em>${worldName(run.world)}</em>` +
+    `<span class="rm-tags"><i class="rm-diff">${t(wd.difficulty)}</i><i>${t(`spec.${wd.specialty}`)}</i></span><span class="rm-worlds">${worlds}</span></div>` +
+    `<div class="rm-prog"><span>${t('run.progress', { i: battle, n: RUN_LENGTH })}</span><i style="--p:${((battle - 1) / RUN_LENGTH) * 100}%"></i>` +
+    `<em>${best ? t('run.best', { s: stageLabel(best.world, best.stage) }) : t('run.noBest')}</em></div></div>` +
     `<div class="rm-list">${stages}</div>` +
     `<div class="rm-foot"><div class="rm-tricks"><small>${t('run.yourTricks')} <b>${run.tricks.length}/${MAX_TRUMPS}</b></small><div class="rm-hand"></div></div>` +
     `<button class="vbtn ${boss ? 'red' : 'green'} rm-play"><span class="face"><span class="txt">${t(boss ? 'run.fight' : 'run.play')}</span></span></button><button class="rm-abandon">${t('run.abandon')}</button></div>`;
@@ -132,6 +160,13 @@ export function showRunMap(host: HTMLElement, run: RunState, sfx: Sfx, on: MapHa
   else hand.innerHTML = `<span class="rm-none">${t('run.none')}</span>`;
   host.appendChild(el);
   fitTitles(el);
+
+  // World Start: a new hall opens with its name, its difficulty and its Royal Table's boss
+  if (run.stage === 0 && run.seenWorld !== run.world) {
+    run.seenWorld = run.world;
+    saveRun(run);
+    worldIntro(el, run, sfx);
+  }
 
   // the stage being played sits in the middle of the list
   const list = el.querySelector<HTMLElement>('.rm-list')!;
@@ -180,6 +215,31 @@ export function showRunMap(host: HTMLElement, run: RunState, sfx: Sfx, on: MapHa
     on.onAbandon();
   };
   return close;
+}
+
+/** World Start: the hall's opening card over the map (tap, or it goes by itself). */
+function worldIntro(map: HTMLElement, run: RunState, sfx: Sfx) {
+  const wd = worldDef(run.world);
+  const box = h('div', 'rm-intro');
+  box.style.setProperty('--wc', wd.color);
+  box.innerHTML =
+    `<div class="ri-card"><small>${t('run.world', { n: String(run.world).padStart(2, '0') })}</small><b class="gold-text">${wd.hall}</b>` +
+    `<span class="ri-tags"><i class="rm-diff">${t(wd.difficulty)}</i><i>${t(`spec.${wd.specialty}`)}</i></span>` +
+    `<em>${t('run.worldBoss', { boss: wd.boss })}</em><span class="ri-tap">${t('run.tapGo')}</span></div>`;
+  map.appendChild(box);
+  sfx.bossIntro();
+  gsap.from(box.querySelector('.ri-card'), { scale: 0.6, opacity: 0, duration: 0.5, ease: 'back.out(1.6)' });
+  let gone = false;
+  const go = () => {
+    if (gone) return;
+    gone = true;
+    gsap.to(box, { opacity: 0, duration: 0.35, onComplete: () => box.remove() });
+  };
+  box.onclick = () => {
+    sfx.click();
+    go();
+  };
+  setTimeout(go, 3600);
 }
 
 /** One Trick Card to choose, as a shield: the rarity's frame, ribbon and light, the art, the name. */
@@ -314,6 +374,77 @@ export function showDuelResult(host: HTMLElement, won: boolean, foe: string, sfx
     sfx.click();
     close();
     on.title();
+  };
+}
+
+/** The run won: The Joker beaten, the Stake it was won at, and the next Stake if one opened. */
+export function showRunWon(host: HTMLElement, run: RunState, opened: boolean, sfx: Sfx, on: { again: () => void; title: () => void }) {
+  const tier = run.stake ?? 1;
+  const st = STAKES[tier - 1];
+  const next = STAKES[tier];
+  const el = h('div', 'screen runover won runwon live');
+  el.innerHTML =
+    `<div class="rr-burst"></div>` +
+    `<div class="ro-title"><b>${t('run.wonTitle')}</b><small>${t('run.wonSub')}</small></div>` +
+    `<div class="rw-stake" style="--sc:${st.color}"><i>${st.roman}</i>${t('run.wonStake', { name: st.name })}</div>` +
+    `<div class="ro-best">${t('run.chipsLeft', { n: money(run.player) })}</div>` +
+    (opened && next ? `<div class="ro-best new">${t('run.newStake', { name: next.name })}</div>` : '') +
+    `<div class="ro-actions"><button class="vbtn green ro-again"><span class="face"><span class="txt">${t('run.again')}</span></span></button><button class="vbtn blue ro-title-btn"><span class="face"><span class="txt">${t('run.toTitle')}</span></span></button></div>`;
+  host.appendChild(el);
+  sfx.win(true);
+  gsap.from(el.querySelector('.ro-title'), { scale: 1.6, opacity: 0, duration: 0.6, ease: 'power3.out' });
+  const close = () => gsap.to(el, { opacity: 0, duration: 0.25, onComplete: () => el.remove() });
+  el.querySelector<HTMLButtonElement>('.ro-again')!.onclick = () => {
+    sfx.click();
+    close();
+    on.again();
+  };
+  el.querySelector<HTMLButtonElement>('.ro-title-btn')!.onclick = () => {
+    sfx.click();
+    close();
+    on.title();
+  };
+}
+
+/** The Stakes, before a new run once one above Bronze is open: each locked until the one below it is won. */
+export function showStakePicker(host: HTMLElement, st: StakesState, sfx: Sfx, on: { pick: (tier: number) => void; back: () => void }) {
+  const el = h('div', 'screen stakepick live');
+  let chosen = st.unlocked;
+  el.innerHTML =
+    `<div class="sc-head"><button class="sc-back sp-back">${ICONS.chevron}</button><h2 class="gold-text">${t('run.chooseStake')}</h2></div>` +
+    `<div class="sp-body"><p class="sp-sub">${t('run.chooseSub')}</p><div class="sp-list"></div></div>` +
+    `<div class="sp-foot"><button class="vbtn green sp-go"><span class="face"><span class="txt">${t('run.start')}</span></span></button></div>`;
+  const list = el.querySelector('.sp-list')!;
+  for (const s of STAKES) {
+    const open = s.tier <= st.unlocked;
+    const b = h('button', `sp-row${open ? '' : ' locked'}${s.tier === chosen ? ' on' : ''}`);
+    b.style.setProperty('--sc', s.color);
+    b.innerHTML =
+      `<span class="sp-chip"><i>${s.roman}</i></span><span class="sp-txt"><b>${s.name}</b><small>${t(s.text)}</small></span>` +
+      (st.won.includes(s.tier) ? `<span class="sp-won">${ICONS.check}</span>` : open ? '' : `<span class="sp-lock">${ICONS.lock}</span>`);
+    b.onclick = () => {
+      if (!open) {
+        gsap.fromTo(b, { x: -5 }, { x: 0, duration: 0.45, ease: 'elastic.out(3, 0.3)', clearProps: 'transform' });
+        return;
+      }
+      sfx.click();
+      chosen = s.tier;
+      list.querySelectorAll('.sp-row').forEach((x) => x.classList.toggle('on', x === b));
+    };
+    list.appendChild(b);
+  }
+  host.appendChild(el);
+  gsap.from(el.querySelectorAll('.sp-row'), { x: 60, opacity: 0, duration: 0.4, stagger: 0.05, ease: 'power2.out', clearProps: 'transform,opacity' });
+  const close = () => gsap.to(el, { opacity: 0, duration: 0.25, onComplete: () => el.remove() });
+  el.querySelector<HTMLButtonElement>('.sp-go')!.onclick = () => {
+    sfx.click();
+    close();
+    on.pick(chosen);
+  };
+  el.querySelector<HTMLButtonElement>('.sp-back')!.onclick = () => {
+    sfx.click();
+    close();
+    on.back();
   };
 }
 

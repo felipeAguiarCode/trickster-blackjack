@@ -498,6 +498,13 @@ export const OPEN_TRUMPS: TrumpId[] = [
   ...(['recycle', 'barter', 'cache', 'reroll', 'salvage', 'forge', 'duplicate', 'treasure', 'vault', 'mastermind'] as TrumpId[]),
   ...(['shave', 'shed', 'trim', 'softLanding', 'rescue', 'savingThrow', 'rollback'] as TrumpId[]),
 ];
+/**
+ * A rival's bets (a run's rival, whose hand is open): Guard halves what your win pays, Stakes plays
+ * the round for double (both ways), Bounty makes your loss cost the bet once more.
+ */
+export const RIVAL_BETS: TrumpId[] = ['guard', 'stakes', 'bounty'];
+/** Every Trick Card a rival can play: his own, the open ones and his bets. */
+export const RIVAL_CARDS: TrumpId[] = TRUMPS.filter((t) => t.dealer || OPEN_TRUMPS.includes(t.id) || RIVAL_BETS.includes(t.id)).map((t) => t.id);
 /** Grip: the dealer's Trick Cards that send back or take the player's cards. */
 const GRIP_BLOCKS: TrumpId[] = ['burn', 'heist', 'switch', 'rewind', 'swapLow', 'swapHigh', 'swapHands'];
 /** Every Trick Card of the given rarities. */
@@ -639,6 +646,27 @@ export class Duel {
   pool: TrumpId[] | null = null;
   /** The dealer may be dealt and play the open cards (OPEN_TRUMPS), not only his own. */
   openHand = false;
+
+  // ---- a run's rival (progression.ts): what he is dealt and how sharply he plays
+  /** The only Trick Cards the dealer is dealt (null: his usual ones). */
+  dealerPool: TrumpId[] | null = null;
+  /** The cards his specialty leans to, dealt `focusWeight` times as often. */
+  dealerFocus: TrumpId[] = [];
+  focusWeight = 1;
+  /** Chance (0–1) that he reads the next card of the deck before deciding to hit. */
+  peek = 0;
+  /** The most Trick Cards he plays in one turn. */
+  combo = 1;
+  /** How much better a card must make his table before he plays an open one. */
+  judgement = 0.6;
+  /** Extra Trick Cards he is dealt at the start of every round (a boss, by the Stake). */
+  startTricks = 0;
+  /** The chance a player's hit turns up a bonus Trick Card. */
+  bonusChance = BONUS_ON_HIT;
+  /** A rival's bets this round: Guard, Stakes (the round's multiplier), Bounty. */
+  rivalGuard = false;
+  roundStakes = 1;
+  rivalBounty = false;
 
   // ---- what the third wave of Trick Cards sets, for the round
   /** Plus One, Shave, Trim (yours), Dead Weight, Anchor (the dealer's): added to a side's total. */
@@ -796,14 +824,18 @@ export class Duel {
 
   /** A Trick Card for `side`, at the deal weights; Pure Deck keeps to its pool (null when none fits). */
   private pickTrump(side: Side): TrumpId | null {
+    const dp = side === 'dealer' ? this.dealerPool : null;
     const pool = TRUMPS.filter(
-      (t) => (side === 'player' || t.dealer || (this.openHand && OPEN_TRUMPS.includes(t.id))) && (!this.pool || this.pool.includes(t.id)),
+      (t) =>
+        (dp ? dp.includes(t.id) : side === 'player' || t.dealer || (this.openHand && OPEN_TRUMPS.includes(t.id))) && (!this.pool || this.pool.includes(t.id)),
     );
     if (!pool.length) return null;
-    const total = pool.reduce((a, t) => a + dealWeight(t.id), 0);
+    // a run's rival leans to his specialty's cards
+    const weight = (id: TrumpId) => dealWeight(id) * (side === 'dealer' && this.dealerFocus.includes(id) ? this.focusWeight : 1);
+    const total = pool.reduce((a, t) => a + weight(t.id), 0);
     let r = (this.rng(1_000_000) / 1_000_000) * total;
     for (const t of pool) {
-      r -= dealWeight(t.id);
+      r -= weight(t.id);
       if (r < 0) return t.id;
     }
     return pool[0].id;
@@ -869,6 +901,8 @@ export class Duel {
     this.softLine = this.lowWins = this.ceasefire = false;
     this.cushion = this.lifeline = false;
     this.played = { player: [], dealer: [] };
+    this.rivalGuard = this.rivalBounty = false;
+    this.roundStakes = 1;
     this.lastHitBonus = false;
     this.sure = false;
     this.stood = { player: false, dealer: false };
@@ -878,6 +912,8 @@ export class Duel {
     this.give('dealer');
     this.grant('player', 1);
     this.grant('dealer', 1);
+    // a mighty boss starts the round with more
+    for (let k = 0; k < this.startTricks; k++) this.grant('dealer', 1);
     return this.flush();
   }
 
@@ -891,7 +927,7 @@ export class Duel {
     if (this.frozen[side] || !this.canHit(side)) return this.stand(side);
     if (side === 'player' && this.deck.length) {
       if (this.sure) this.sure = false;
-      else if (this.grant('player', BONUS_ON_HIT, true)) {
+      else if (this.grant('player', this.bonusChance, true)) {
         this.lastHitBonus = true;
         this.sure = true;
         return this.flush();
@@ -930,6 +966,9 @@ export class Duel {
     const opp = this[other];
     // Ceasefire: no more Trick Cards this round, from anyone
     if (this.ceasefire) return false;
+    // a rival's bets (open hand): each once a round
+    if (side === 'dealer' && RIVAL_BETS.includes(id))
+      return this.openHand && (id === 'guard' ? !this.rivalGuard : id === 'stakes' ? this.roundStakes === 1 : !this.rivalBounty);
     if (CALLS[id] !== undefined) return this.deck.some((c) => cardValue(c) === CALLS[id]);
     if (LINES[id] !== undefined) return this.target !== LINES[id];
     switch (id) {
@@ -1459,16 +1498,19 @@ export class Duel {
         this.blinded = true;
         break;
       case 'guard':
-        this.guard = true;
+        if (side === 'dealer') this.rivalGuard = true;
+        else this.guard = true;
         break;
       case 'fortress':
         this.fortress = true;
         break;
       case 'stakes':
-        this.stakes = 2;
+        if (side === 'dealer') this.roundStakes = 2;
+        else this.stakes = 2;
         break;
       case 'bounty':
-        this.winMult = 2;
+        if (side === 'dealer') this.rivalBounty = true;
+        else this.winMult = 2;
         break;
       case 'lighten': {
         // the highest card goes back to the deck
@@ -2079,7 +2121,8 @@ export class Duel {
   payout(stake: number): number {
     if (this.exited) return stake / 2;
     const o = this.outcome();
-    if (o > 0) return stake * (1 + this.winPays);
+    // a rival's Guard halves what a win pays
+    if (o > 0) return stake * (1 + this.winPays * (this.rivalGuard ? 0.5 : 1));
     let back = this.fortress ? 1 : 0;
     if (this.guard || this.mother) back = Math.max(back, 0.5);
     if (this.safetyNet && this.final('player') > this.target) back = Math.max(back, 0.5);
@@ -2135,6 +2178,13 @@ export class Duel {
     }
     // a Barrier against the player's attacks when the player holds a few trumps
     if (this.trumps.player.length >= 2 && has('barrier')) return 'barrier';
+    // his bets (open hand): raise when he looks set to win, guard when he looks beaten
+    if (this.openHand && d <= T) {
+      const ahead = d >= T - 2 && est < d;
+      if (ahead && has('bounty')) return 'bounty';
+      if (ahead && has('stakes')) return 'stakes';
+      if (d < est - 2 && has('guard')) return 'guard';
+    }
     return this.openHand ? this.dealerOpenTrump() : null;
   }
 
@@ -2146,7 +2196,7 @@ export class Duel {
   private dealerOpenTrump(): TrumpId | null {
     const base = Duel.dealerView(this);
     let best: TrumpId | null = null;
-    let bestGain = 0.6;
+    let bestGain = this.judgement;
     for (const id of new Set(this.trumps.dealer)) {
       if (!OPEN_TRUMPS.includes(id) || !this.canUse('dealer', id)) continue;
       let gain = 0;
@@ -2205,10 +2255,16 @@ export class Duel {
         return out;
       }
     }
-    // Chill: no Trick Card this turn
-    const trump = this.chill ? null : this.dealerTrump();
+    // Chill: no Trick Card this turn; a sharp rival may chain a few (combo)
+    if (!this.chill) {
+      for (let k = 0; k < Math.max(1, this.combo); k++) {
+        const trump = this.dealerTrump();
+        if (!trump || this.rng(1000) >= this.aggression * 1000) break;
+        out.push(...this.useTrump('dealer', trump));
+        if (this.over) break;
+      }
+    }
     this.chill = false;
-    if (trump && this.rng(1000) < this.aggression * 1000) out.push(...this.useTrump('dealer', trump));
     out.push(...(this.dealerWantsHit() ? this.hit('dealer') : this.stand('dealer')));
     return out;
   }
@@ -2221,6 +2277,8 @@ export class Duel {
   /** Whether the dealer hits now (his AI; Read shows it to the player). */
   private dealerWantsHit() {
     const now = this.total('dealer');
+    // a sharp rival may read the next card first
+    if (this.peek > 0 && now < this.target && this.canHit('dealer') && this.rng(1000) < this.peek * 1000) return now + cardValue(this.deck[0]) <= this.target;
     const odds = this.safeOdds(now);
     const behind = now < Math.min(this.target, this.est());
     return this.canHit('dealer') && now < this.target && (now <= this.target - 6 || (behind && odds >= 0.45) || odds >= 0.75);

@@ -3525,3 +3525,330 @@
   color: #ffb3a6;
   text-shadow: 0 0 calc(3 * var(--u)) rgba(255, 70, 60, 0.9);
 }
+
+/* ---------------------------------------------------------------- the ten halls: map header, Royal Table, World Start, Stakes */
+.rm-tags,
+.ri-tags {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: calc(1.2 * var(--u));
+  margin-top: calc(0.6 * var(--u));
+}
+
+.rm-tags i,
+.ri-tags i {
+  padding: calc(0.6 * var(--u)) calc(1.8 * var(--u));
+  border-radius: calc(2 * var(--u));
+  background: rgba(5, 4, 11, 0.55);
+  border: calc(0.25 * var(--u)) solid rgba(240, 213, 143, 0.35);
+  font: 700 calc(2.7 * var(--u)) / 1 'Barlow Condensed';
+  font-style: normal;
+  letter-spacing: 0.06em;
+  color: #e9e3d2;
+}
+
+.rm-tags i.rm-diff,
+.ri-tags i.rm-diff {
+  background: linear-gradient(180deg, #fff1c4, #e0b24e 55%, #a8741c);
+  border-color: #fff3cf;
+  color: #2a1a04;
+  text-transform: uppercase;
+}
+
+.rm-title small i {
+  font-style: normal;
+}
+
+.rm-prog {
+  width: calc(70 * var(--u));
+  margin-top: calc(1.6 * var(--u));
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: calc(2 * var(--u));
+  row-gap: calc(0.8 * var(--u));
+}
+
+.rm-prog span {
+  font: 700 calc(3 * var(--u)) / 1 'Barlow Condensed';
+  letter-spacing: 0.06em;
+  color: #fff3cf;
+  white-space: nowrap;
+}
+
+.rm-prog i {
+  position: relative;
+  height: calc(1.6 * var(--u));
+  border-radius: calc(0.8 * var(--u));
+  background: rgba(0, 0, 0, 0.45);
+  border: calc(0.25 * var(--u)) solid rgba(240, 213, 143, 0.4);
+  overflow: hidden;
+}
+
+.rm-prog i::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--p);
+  background: linear-gradient(90deg, #fff1c4, #e0b24e);
+}
+
+.rm-prog em {
+  grid-column: 1 / 3;
+  font: 600 calc(2.8 * var(--u)) / 1 'Barlow Condensed';
+  font-style: normal;
+  letter-spacing: 0.06em;
+  color: #c9d0da;
+  text-align: center;
+}
+
+/* the Royal Table's gold ribbon over its banner */
+.rs-royal {
+  position: absolute;
+  top: calc(-2.4 * var(--u));
+  left: 50%;
+  z-index: 3;
+  transform: translateX(-50%);
+  padding: calc(0.9 * var(--u)) calc(4 * var(--u));
+  font: 900 calc(3 * var(--u)) / 1 'Cinzel';
+  letter-spacing: 0.2em;
+  color: #2a1a04;
+  background: linear-gradient(180deg, #fff1c4, #e0b24e 55%, #a8741c);
+  clip-path: polygon(0 0, 100% 0, 95% 50%, 100% 100%, 0 100%, 5% 50%);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.rm-stage.boss {
+  margin-top: calc(2 * var(--u));
+}
+
+/* World Start */
+.rm-intro {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--wc) 55%, transparent), rgba(3, 2, 8, 0.92) 70%);
+}
+
+.ri-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(2 * var(--u));
+  padding: calc(6 * var(--u)) calc(6 * var(--u));
+  text-align: center;
+}
+
+.ri-card small {
+  font: 800 calc(4 * var(--u)) / 1 'Cinzel';
+  letter-spacing: 0.4em;
+  color: #e6c27a;
+}
+
+.ri-card b {
+  font: 900 calc(9 * var(--u)) / 1.05 'Cinzel';
+  letter-spacing: 0.03em;
+  filter: drop-shadow(0 calc(0.5 * var(--u)) 0 #140b02) drop-shadow(0 0 calc(3 * var(--u)) rgba(255, 200, 100, 0.5));
+}
+
+.ri-card em {
+  margin-top: calc(1 * var(--u));
+  font: italic 700 calc(4.2 * var(--u)) / 1.1 'Barlow Condensed';
+  color: #ffd9cf;
+}
+
+.ri-tap {
+  margin-top: calc(3 * var(--u));
+  font: 600 calc(3 * var(--u)) / 1 'Barlow Condensed';
+  letter-spacing: 0.12em;
+  color: rgba(233, 227, 210, 0.6);
+  animation: rm-breathe 2s ease-in-out infinite;
+}
+
+/* the run won */
+.rw-stake {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(2 * var(--u));
+  padding: calc(1.4 * var(--u)) calc(3.4 * var(--u)) calc(1.4 * var(--u)) calc(1.4 * var(--u));
+  border-radius: calc(4 * var(--u));
+  background: rgba(5, 4, 11, 0.6);
+  border: calc(0.4 * var(--u)) solid var(--sc);
+  font: 800 calc(4.4 * var(--u)) / 1 'Cinzel';
+  color: #fff3cf;
+}
+
+.rw-stake i,
+.sp-chip i {
+  width: calc(8 * var(--u));
+  height: calc(8 * var(--u));
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff, var(--sc) 55%, color-mix(in srgb, var(--sc) 60%, #000));
+  border: calc(0.4 * var(--u)) solid #fff3cf;
+  font: 900 calc(3 * var(--u)) / 1 'Cinzel';
+  font-style: normal;
+  color: #140b02;
+}
+
+/* the Stakes picker */
+.stakepick {
+  background:
+    radial-gradient(120% 60% at 50% 0%, rgba(214, 180, 106, 0.18), transparent 60%),
+    linear-gradient(180deg, #0b0a16, #05040b);
+}
+
+.sp-body {
+  flex: 1;
+  padding: calc(3 * var(--u)) calc(4 * var(--u)) calc(2 * var(--u));
+}
+
+.sp-sub {
+  margin: 0 0 calc(3 * var(--u));
+  font: 500 calc(3.4 * var(--u)) / 1.3 'Barlow Condensed';
+  color: #c9d0da;
+  text-align: center;
+}
+
+.sp-list {
+  display: flex;
+  flex-direction: column;
+  gap: calc(2 * var(--u));
+}
+
+.sp-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: calc(3 * var(--u));
+  padding: calc(2 * var(--u)) calc(3 * var(--u));
+  border-radius: calc(3 * var(--u));
+  background: linear-gradient(135deg, rgba(30, 26, 46, 0.92), rgba(12, 10, 20, 0.92));
+  border: calc(0.4 * var(--u)) solid color-mix(in srgb, var(--sc) 55%, transparent);
+  text-align: left;
+}
+
+.sp-row.on {
+  border-color: var(--sc);
+  box-shadow: 0 0 calc(3 * var(--u)) color-mix(in srgb, var(--sc) 60%, transparent);
+  transform: scale(1.02);
+}
+
+.sp-row.locked {
+  opacity: 0.45;
+  filter: saturate(0.4);
+}
+
+.sp-chip {
+  flex: 0 0 auto;
+}
+
+.sp-txt {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: calc(0.8 * var(--u));
+}
+
+.sp-txt b {
+  font: 800 calc(4.4 * var(--u)) / 1 'Cinzel';
+  color: #fff3cf;
+}
+
+.sp-txt small {
+  font: 500 calc(3 * var(--u)) / 1.2 'Barlow Condensed';
+  color: #c9d0da;
+}
+
+.sp-won svg,
+.sp-lock svg {
+  width: calc(6 * var(--u));
+  height: calc(6 * var(--u));
+  fill: #8fe0a0;
+}
+
+.sp-lock svg {
+  fill: #8b93a1;
+}
+
+.sp-foot {
+  display: flex;
+  justify-content: center;
+  padding: calc(2 * var(--u)) 0 max(calc(5 * var(--u)), env(safe-area-inset-bottom));
+}
+
+.sp-go {
+  width: calc(56 * var(--u));
+  height: calc(14 * var(--u));
+}
+
+.sp-go .txt {
+  font: italic 800 calc(7 * var(--u)) / 1 'Barlow Condensed';
+  letter-spacing: 0.08em;
+}
+
+/* the run's table at the duel: world, hall and base bet over the rival's box */
+.ri-where {
+  font: 700 calc(2.4 * var(--u)) / 1 'Barlow Condensed';
+  letter-spacing: 0.06em;
+  color: #e6c27a;
+  white-space: nowrap;
+}
+
+/* ---------------- polish for the ten halls */
+.run-info {
+  flex-wrap: wrap;
+  justify-content: center;
+  row-gap: calc(0.6 * var(--u));
+}
+
+.ri-where {
+  flex-basis: 100%;
+  text-align: center;
+}
+
+.rm-intro {
+  background:
+    radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--wc) 45%, transparent), transparent 65%),
+    rgba(3, 2, 8, 0.93);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+}
+
+.rm-stage.boss {
+  height: calc(36 * var(--u));
+}
+
+.rs-info {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.runwon .ro-best.new {
+  max-width: calc(86 * var(--u));
+  font-size: calc(5.2 * var(--u));
+  line-height: 1.15;
+  text-align: center;
+}
+
+.stakepick .sc-head h2 {
+  font-size: calc(5.6 * var(--u));
+  white-space: nowrap;
+}
+
+.sp-foot .vbtn.sp-go {
+  width: calc(56 * var(--u));
+  height: calc(14 * var(--u));
+}
+
+/* the Stake's name fits beside TRICKSTER RUN */
+.rm-title small {
+  letter-spacing: 0.22em;
+}
