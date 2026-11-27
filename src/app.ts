@@ -293,7 +293,7 @@ export class App {
           saveRun(run);
         }
         void this.openRunMap();
-      });
+      }, () => rewardChoices(boss));
     } else {
       saveRun(null);
       recordBest(run.world, run.stage);

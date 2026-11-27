@@ -4,7 +4,7 @@ import { t } from '../core/i18n';
 import { money } from '../core/wallet';
 import { trumpFace } from '../games/trump21/cardArt';
 import { catInfo } from '../games/trump21/categories';
-import { MAX_TRUMPS, TRUMPS, type TrumpId } from '../games/trump21/rules';
+import { MAX_TRUMPS, RARITIES, TRUMPS, type TrumpId } from '../games/trump21/rules';
 import { BOSS, loadBest, rivalName, stageLabel, worldColor, worldName, type RunState } from '../games/trump21/run';
 import { trumpInner } from '../games/trump21/trumpUi';
 import { cardDataURL } from '../table/cardFaces';
@@ -180,38 +180,118 @@ export function showRunMap(host: HTMLElement, run: RunState, sfx: Sfx, on: MapHa
   return close;
 }
 
-/** After a stage: pick one of three Trick Cards (if the hand has room), or skip. */
-export function showReward(host: HTMLElement, run: RunState, title: string, choices: TrumpId[], sfx: Sfx, done: (id: TrumpId | null) => void) {
+/** One Trick Card to choose, as a shield: the rarity's frame, ribbon and light, the art, the name. */
+function rewardBadge(id: TrumpId) {
+  const tr = TRUMPS.find((x) => x.id === id)!;
+  const cat = catInfo(tr.category);
+  const level = RARITIES.indexOf(tr.rarity) + 1;
+  const pips = Array.from({ length: 5 }, (_, i) => `<i class="${i < level ? 'on' : ''}"></i>`).join('');
+  const b = h('button', 'rb');
+  b.dataset.rarity = tr.rarity;
+  b.dataset.id = id;
+  b.innerHTML =
+    `<span class="rb-beam"></span>` +
+    `<span class="rb-lift"><span class="rb-frame"><span class="rb-shield"><span class="rb-in">` +
+    `<span class="rb-art">${trumpFace(id)}</span>` +
+    `<span class="rb-pips">${pips}</span>` +
+    `<span class="rb-body"><span class="rb-cat" data-cat="${cat.id}">${cat.icon}${cat.name}</span><b class="rb-name">${t(`tr.${id}`)}</b><small class="rb-desc">${t(`tr.${id}.d`)}</small></span>` +
+    `</span></span></span>` +
+    `<span class="rb-ribbon">${t(`rar.${tr.rarity}`)}</span>` +
+    `<span class="rb-check">${ICONS.check}</span></span>`;
+  return b;
+}
+
+/**
+ * After a stage: three Trick Cards to choose from. Tap one to pick it (tap it again, or TAKE IT, to
+ * keep it), shuffle them once for three new ones, or skip. With a full hand they can only be looked at.
+ */
+export function showReward(host: HTMLElement, run: RunState, title: string, choices: TrumpId[], sfx: Sfx, done: (id: TrumpId | null) => void, reroll?: () => TrumpId[]) {
   const full = run.tricks.length >= MAX_TRUMPS;
+  let picked: TrumpId | null = null;
+  let shuffles = reroll && !full ? 1 : 0;
+  let over = false;
   const el = h('div', 'screen runreward live');
   el.style.setProperty('--wc', worldColor(run.world));
   el.innerHTML =
-    `<div class="rm-sky"></div><div class="rr-burst"></div>` +
-    `<div class="rr-title"><b class="gold-text">${title}</b><small>${full ? t('run.handFull') : t('run.pick')}</small></div><div class="rr-cards"></div>` +
-    `<button class="rr-skip">${t('run.skip')}</button>`;
-  const row = el.querySelector('.rr-cards')!;
-  for (const id of choices) {
-    const tr = TRUMPS.find((x) => x.id === id)!;
-    const b = h('button', `rr-choice${full ? ' off' : ''}`);
-    b.appendChild(card(id, true));
-    b.insertAdjacentHTML('beforeend', `<b>${t(`tr.${id}`)}</b><i data-rarity="${tr.rarity}">${t(`rar.${tr.rarity}`)}</i><span>${t(`tr.${id}.d`)}</span>`);
-    b.onclick = () => {
-      if (full) return;
-      sfx.trumpDraw(tr.rarity, false);
-      gsap.to(b, { y: -60, scale: 1.1, opacity: 0, duration: 0.5, ease: 'power2.in' });
-      gsap.to(el, { opacity: 0, duration: 0.3, delay: 0.45, onComplete: () => el.remove() });
-      setTimeout(() => done(id), 700);
-    };
-    row.appendChild(b);
-  }
+    `<div class="rm-sky"></div><div class="rm-stars"></div><div class="rr-burst"></div>` +
+    `<div class="rr-title"><span class="rr-ribbon">${title}</span><b class="gold-text">${t('run.pickTitle')}</b><small class="${full ? 'warn' : ''}">${full ? t('run.handFull') : t('run.pickHint')}</small></div>` +
+    `<div class="rr-cards${full ? ' full' : ''}"></div>` +
+    `<div class="rr-actions">` +
+    `<button class="vbtn gold rr-take" disabled><span class="face">${ICONS.deal}<span class="txt">${t('run.take')}</span></span></button>` +
+    `<div class="rr-row">` +
+    `<button class="vbtn gold rr-reroll"${shuffles ? '' : ' disabled'}><span class="face">${ICONS.dice}<span class="txt">${t('run.reroll')}</span></span><em class="rr-count">${shuffles}</em></button>` +
+    `<button class="vbtn blue rr-skip"><span class="face"><span class="txt">${t('run.skip')}</span></span></button>` +
+    `</div></div>`;
+  const row = el.querySelector<HTMLElement>('.rr-cards')!;
+  const take = el.querySelector<HTMLButtonElement>('.rr-take')!;
+  const shuffle = el.querySelector<HTMLButtonElement>('.rr-reroll')!;
+
+  const finish = (id: TrumpId | null) => {
+    if (over) return;
+    over = true;
+    const chosen = id ? row.querySelector<HTMLElement>(`.rb[data-id="${id}"]`) : null;
+    if (chosen) gsap.to(chosen, { y: -90, scale: 1.15, opacity: 0, duration: 0.5, ease: 'power2.in' });
+    gsap.to(el, { opacity: 0, duration: 0.3, delay: chosen ? 0.45 : 0, onComplete: () => el.remove() });
+    setTimeout(() => done(id), chosen ? 700 : 300);
+  };
+  const select = (id: TrumpId | null) => {
+    picked = id;
+    row.classList.toggle('has-sel', !!id);
+    row.querySelectorAll<HTMLElement>('.rb').forEach((b) => b.classList.toggle('sel', b.dataset.id === id));
+    take.disabled = !id;
+  };
+  const deal = (ids: TrumpId[]) => {
+    select(null);
+    row.replaceChildren(
+      ...ids.map((id) => {
+        const b = rewardBadge(id);
+        const tr = TRUMPS.find((x) => x.id === id)!;
+        b.onclick = () => {
+          if (over) return;
+          if (full) {
+            gsap.fromTo(b, { x: -5 }, { x: 0, duration: 0.45, ease: 'elastic.out(3, 0.3)', clearProps: 'transform' });
+            return;
+          }
+          if (picked === id) {
+            sfx.trumpDraw(tr.rarity, false);
+            return finish(id);
+          }
+          sfx.click();
+          select(id);
+        };
+        return b;
+      }),
+    );
+    gsap.from(row.children, { y: 80, rotationY: 180, opacity: 0, duration: 0.6, stagger: 0.15, ease: 'back.out(1.4)', clearProps: 'transform,opacity' });
+  };
+
+  take.onclick = () => {
+    if (!picked || over) return;
+    sfx.trumpDraw(TRUMPS.find((x) => x.id === picked)!.rarity, false);
+    finish(picked);
+  };
+  shuffle.onclick = () => {
+    if (!reroll || shuffles <= 0 || over) return;
+    shuffles--;
+    shuffle.disabled = true;
+    shuffle.querySelector('.rr-count')!.textContent = String(shuffles);
+    sfx.play('shuffle', { vol: 0.6 });
+    select(null);
+    // the three cards turn away and three new ones are dealt (never the same three)
+    let next = reroll();
+    for (let i = 0; i < 6 && next.every((id) => choices.includes(id)); i++) next = reroll();
+    choices = next;
+    gsap.to(row.children, { rotationY: -90, opacity: 0, duration: 0.25, stagger: 0.06, ease: 'power2.in', onComplete: () => deal(next) });
+  };
   el.querySelector<HTMLButtonElement>('.rr-skip')!.onclick = () => {
     sfx.click();
-    gsap.to(el, { opacity: 0, duration: 0.25, onComplete: () => el.remove() });
-    done(null);
+    finish(null);
   };
+
   host.appendChild(el);
+  deal(choices);
   gsap.from(el.querySelector('.rr-title'), { scale: 0.5, opacity: 0, duration: 0.5, ease: 'back.out(1.8)' });
-  gsap.from(el.querySelectorAll('.rr-choice'), { y: 80, rotationY: 180, opacity: 0, duration: 0.6, stagger: 0.15, delay: 0.3, ease: 'back.out(1.4)' });
+  gsap.from(el.querySelector('.rr-actions'), { y: 40, opacity: 0, duration: 0.45, delay: 0.6, clearProps: 'transform,opacity' });
 }
 
 /** The end of a Free Battle: victory or defeat, then another duel or the menu. */

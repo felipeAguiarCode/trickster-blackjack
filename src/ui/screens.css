@@ -1175,7 +1175,8 @@
 .runreward {
   align-items: center;
   justify-content: center;
-  gap: calc(4 * var(--u));
+  gap: calc(5 * var(--u));
+  padding: max(calc(4 * var(--u)), env(safe-area-inset-top)) 0 max(calc(5 * var(--u)), env(safe-area-inset-bottom));
   background: #05040b;
   perspective: calc(140 * var(--u));
 }
@@ -1183,11 +1184,11 @@
 .rr-burst {
   position: absolute;
   left: 50%;
-  top: 22%;
-  width: calc(160 * var(--u));
-  height: calc(160 * var(--u));
-  margin: calc(-80 * var(--u)) 0 0 calc(-80 * var(--u));
-  background: repeating-conic-gradient(rgba(255, 215, 120, 0.13) 0 8deg, transparent 8deg 20deg);
+  top: 34%;
+  width: calc(170 * var(--u));
+  height: calc(170 * var(--u));
+  margin: calc(-85 * var(--u)) 0 0 calc(-85 * var(--u));
+  background: repeating-conic-gradient(rgba(255, 215, 120, 0.12) 0 8deg, transparent 8deg 20deg);
   border-radius: 50%;
   mask: radial-gradient(circle, #000 20%, transparent 65%);
   animation: rr-spin 18s linear infinite;
@@ -1205,77 +1206,424 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: calc(1.6 * var(--u));
+  gap: calc(1.8 * var(--u));
   text-align: center;
+  padding: 0 calc(4 * var(--u));
+}
+
+/* STAGE CLEAR on a gold ribbon */
+.rr-ribbon {
+  position: relative;
+  padding: calc(1.2 * var(--u)) calc(5 * var(--u));
+  font: 800 calc(3.6 * var(--u)) / 1 'Cinzel';
+  letter-spacing: 0.14em;
+  color: #2a1a04;
+  background: linear-gradient(180deg, #fff1c4, #e0b24e 55%, #a8741c);
+  clip-path: polygon(0 0, 100% 0, 94% 50%, 100% 100%, 0 100%, 6% 50%);
 }
 
 .rr-title b {
-  font: 900 calc(10 * var(--u)) / 1 'Cinzel';
-  letter-spacing: 0.05em;
-  filter: drop-shadow(0 0 calc(3 * var(--u)) rgba(255, 200, 100, 0.6));
+  font: 900 calc(8.6 * var(--u)) / 1.05 'Cinzel';
+  letter-spacing: 0.03em;
+  filter: drop-shadow(0 calc(0.5 * var(--u)) 0 #140b02) drop-shadow(0 0 calc(0.35 * var(--u)) #140b02) drop-shadow(0 0 calc(3 * var(--u)) rgba(255, 200, 100, 0.5));
 }
 
 .rr-title small {
-  font: 600 calc(4.2 * var(--u)) / 1.2 'Barlow Condensed';
+  font: 600 calc(3.8 * var(--u)) / 1.2 'Barlow Condensed';
+  letter-spacing: 0.04em;
   color: #e9e3d2;
-  max-width: calc(80 * var(--u));
+  max-width: calc(84 * var(--u));
 }
 
+.rr-title small.warn {
+  color: #ff9d8a;
+}
+
+/* the three shields */
 .rr-cards {
   position: relative;
+  width: 100%;
   display: flex;
+  align-items: flex-start;
+  justify-content: center;
   gap: calc(2.4 * var(--u));
-  padding: 0 calc(3 * var(--u));
+  padding: calc(4 * var(--u)) calc(3 * var(--u)) 0;
 }
 
-.rr-choice {
-  flex: 1;
+.rb {
+  --rar: #a7afba;
+  --ink: #e9edf3;
+  --bg1: #3b404a;
+  --bg2: #16191f;
+  --hi: #d9dee6;
+  --lo: #5d6572;
+  position: relative;
+  flex: 0 0 calc(29.6 * var(--u));
+  padding: 0;
+  background: none;
+  text-align: center;
+}
+
+/* what lifts when the card is picked (the card itself is moved by the animations) */
+.rb-lift {
+  position: relative;
+  display: block;
+  transition:
+    transform 0.2s cubic-bezier(0.3, 1.4, 0.5, 1),
+    opacity 0.2s,
+    filter 0.2s;
+}
+
+.rb[data-rarity='uncommon'] {
+  --rar: #62c771;
+  --ink: #c8f3cf;
+  --bg1: #22452b;
+  --bg2: #0c1a10;
+  --hi: #a8f0b3;
+  --lo: #23753a;
+}
+
+.rb[data-rarity='rare'] {
+  --rar: #5b95f5;
+  --ink: #d2e2ff;
+  --bg1: #203a68;
+  --bg2: #0a1428;
+  --hi: #a9c8ff;
+  --lo: #1f4eae;
+}
+
+.rb[data-rarity='epic'] {
+  --rar: #ad78f2;
+  --ink: #e8d8ff;
+  --bg1: #44296e;
+  --bg2: #160c28;
+  --hi: #d4b6ff;
+  --lo: #5e28a8;
+}
+
+.rb[data-rarity='legendary'] {
+  --rar: #f2c14e;
+  --ink: #ffe39a;
+  --bg1: #5a4216;
+  --bg2: #1e1406;
+  --hi: #fff1c4;
+  --lo: #a8741c;
+}
+
+/* the light of the rarity, rising behind the card */
+.rb-beam {
+  position: absolute;
+  left: 14%;
+  right: 14%;
+  bottom: 45%;
+  height: calc(110 * var(--u));
+  background: linear-gradient(0deg, color-mix(in srgb, var(--rar) 75%, transparent), transparent 85%);
+  filter: blur(calc(1.6 * var(--u)));
+  opacity: 0.55;
+  pointer-events: none;
+  animation: rb-beam 2.4s ease-in-out infinite;
+}
+
+@keyframes rb-beam {
+  50% {
+    opacity: 0.85;
+  }
+}
+
+.rb[data-rarity='common'] .rb-beam {
+  opacity: 0.3;
+  animation: none;
+}
+
+/* the frame glows (a drop shadow follows the shield's outline) */
+.rb-frame {
+  position: relative;
+  display: block;
+  filter: drop-shadow(0 0 calc(1.6 * var(--u)) var(--rar)) drop-shadow(0 calc(1.2 * var(--u)) calc(1.6 * var(--u)) rgba(0, 0, 0, 0.6));
+}
+
+.rb-shield,
+.rb-in {
+  display: flex;
+  flex-direction: column;
+  clip-path: polygon(0 0, 100% 0, 100% 90%, 50% 100%, 0 90%);
+}
+
+.rb-shield {
+  padding: calc(0.9 * var(--u));
+  border-radius: calc(3 * var(--u)) calc(3 * var(--u)) 0 0;
+  background: linear-gradient(180deg, var(--hi), var(--rar) 40%, var(--lo));
+}
+
+.rb-in {
+  border-radius: calc(2.3 * var(--u)) calc(2.3 * var(--u)) 0 0;
+  background: linear-gradient(180deg, #121c36, #0a1226);
+}
+
+.rb-art {
+  position: relative;
+  height: calc(21 * var(--u));
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--rar) 45%, transparent), transparent 62%),
+    linear-gradient(165deg, var(--bg1) 0%, var(--bg2) 75%);
+  border-bottom: calc(0.4 * var(--u)) solid color-mix(in srgb, var(--rar) 70%, #000);
+}
+
+.rb-art svg {
+  width: calc(12.5 * var(--u));
+  height: calc(12.5 * var(--u));
+  fill: var(--ink);
+  color: var(--ink);
+  filter: drop-shadow(0 0 calc(1.6 * var(--u)) color-mix(in srgb, var(--rar) 80%, transparent));
+}
+
+.rb-art em {
+  font: 900 calc(9 * var(--u)) / 1 'Cinzel';
+  font-style: normal;
+  color: var(--ink);
+  text-shadow: 0 0 calc(1.6 * var(--u)) var(--rar);
+}
+
+/* a shine runs over the art of the rarer cards */
+.rb[data-rarity='epic'] .rb-art::after,
+.rb[data-rarity='legendary'] .rb-art::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -60%;
+  width: 40%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+  animation: rb-shine 2.8s ease-in-out infinite;
+}
+
+@keyframes rb-shine {
+  0%,
+  50% {
+    left: -60%;
+  }
+  100% {
+    left: 130%;
+  }
+}
+
+.rb-pips {
+  display: flex;
+  justify-content: center;
+  gap: calc(1.1 * var(--u));
+  padding: calc(1.4 * var(--u)) 0 calc(0.6 * var(--u));
+}
+
+.rb-pips i {
+  width: calc(1.6 * var(--u));
+  height: calc(1.6 * var(--u));
+  transform: rotate(45deg);
+  border: calc(0.3 * var(--u)) solid color-mix(in srgb, var(--rar) 60%, transparent);
+}
+
+.rb-pips i.on {
+  background: var(--rar);
+  border-color: var(--hi);
+  box-shadow: 0 0 calc(0.8 * var(--u)) var(--rar);
+}
+
+.rb-body {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: calc(1 * var(--u));
-  padding: calc(2 * var(--u)) calc(1.4 * var(--u));
-  border-radius: calc(2.4 * var(--u));
-  background: rgba(20, 24, 40, 0.85);
-  border: calc(0.3 * var(--u)) solid rgba(230, 194, 122, 0.35);
-  text-align: center;
+  min-height: calc(33 * var(--u));
+  padding: calc(0.6 * var(--u)) calc(1.6 * var(--u)) calc(7 * var(--u));
 }
 
-.rr-choice.off {
-  opacity: 0.45;
+.rb-cat {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(0.6 * var(--u));
+  font: 700 calc(2.4 * var(--u)) / 1 'Barlow Condensed';
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--cat);
 }
 
-.rr-choice .trump.big {
-  width: calc(22 * var(--u));
-  height: calc(29 * var(--u));
+.rb-cat svg {
+  width: calc(2.8 * var(--u));
+  height: calc(2.8 * var(--u));
+  fill: var(--cat);
 }
 
-.rr-choice b {
-  font: 800 calc(4 * var(--u)) / 1.05 'Cinzel';
+.rb-name {
+  font: 800 calc(3.7 * var(--u)) / 1.05 'Cinzel';
   color: #fff3cf;
 }
 
-.rr-choice i {
-  font: italic 700 calc(3 * var(--u)) / 1 'Barlow Condensed';
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--rar);
-}
-
-.rr-choice span {
-  font: 500 calc(3.2 * var(--u)) / 1.2 'Barlow Condensed';
+.rb-desc {
+  font: 500 calc(2.8 * var(--u)) / 1.18 'Barlow Condensed';
   color: #c9d0da;
 }
 
-.rr-skip {
+/* the rarity on a ribbon with two little gold wings */
+.rb-ribbon {
+  position: absolute;
+  top: calc(-2.6 * var(--u));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2;
+  height: calc(5.2 * var(--u));
+  display: grid;
+  place-items: center;
+  padding: 0 calc(2.4 * var(--u));
+  border-radius: calc(1.2 * var(--u));
+  border: calc(0.4 * var(--u)) solid #fff3cf;
+  background: linear-gradient(180deg, var(--hi), var(--rar) 45%, var(--lo));
+  font: italic 800 calc(2.8 * var(--u)) / 1 'Barlow Condensed';
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #fff;
+  text-shadow: 0 calc(0.3 * var(--u)) 0 rgba(0, 0, 0, 0.55);
+  white-space: nowrap;
+  box-shadow: 0 calc(0.6 * var(--u)) calc(1.2 * var(--u)) rgba(0, 0, 0, 0.5);
+}
+
+.rb-ribbon::before,
+.rb-ribbon::after {
+  content: '';
+  position: absolute;
+  top: calc(0.9 * var(--u));
+  width: calc(2.6 * var(--u));
+  height: calc(2.6 * var(--u));
+  background: linear-gradient(180deg, #fff1c4, #c8962e);
+}
+
+.rb-ribbon::before {
+  right: calc(100% + calc(0.3 * var(--u)));
+  clip-path: polygon(100% 0, 0 30%, 100% 100%);
+}
+
+.rb-ribbon::after {
+  left: calc(100% + calc(0.3 * var(--u)));
+  clip-path: polygon(0 0, 100% 30%, 0 100%);
+}
+
+/* the card picked: it rises, glows white and gets a tick; the others step back */
+.rb-check {
+  position: absolute;
+  left: 50%;
+  bottom: calc(-2.4 * var(--u));
+  z-index: 2;
+  width: calc(7.4 * var(--u));
+  height: calc(7.4 * var(--u));
+  margin-left: calc(-3.7 * var(--u));
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle at 38% 30%, #c6f78a 0%, #55bd22 45%, #23790b 100%);
+  border: calc(0.5 * var(--u)) solid #f0d58f;
+  box-shadow: 0 calc(0.6 * var(--u)) calc(1.2 * var(--u)) rgba(0, 0, 0, 0.5);
+  transform: scale(0);
+  transition: transform 0.2s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+.rb-check svg {
+  width: 64%;
+  height: 64%;
+  fill: #fff;
+}
+
+.rb.sel {
+  z-index: 1;
+}
+
+.rb.sel .rb-lift {
+  transform: translateY(calc(-2.6 * var(--u))) scale(1.05);
+}
+
+.rb.sel .rb-frame {
+  filter: drop-shadow(0 0 calc(0.8 * var(--u)) #fff) drop-shadow(0 0 calc(3 * var(--u)) var(--rar)) drop-shadow(0 calc(1.2 * var(--u)) calc(1.6 * var(--u)) rgba(0, 0, 0, 0.6));
+}
+
+.rb.sel .rb-check {
+  transform: scale(1);
+}
+
+.rr-cards.has-sel .rb:not(.sel) .rb-lift {
+  opacity: 0.6;
+  filter: saturate(0.6);
+}
+
+.rr-cards.full .rb-lift {
+  filter: saturate(0.5) brightness(0.75);
+}
+
+/* the buttons: TAKE IT, then SHUFFLE and SKIP */
+.rr-actions {
   position: relative;
-  font: 700 calc(4.4 * var(--u)) / 1 'Barlow Condensed';
-  letter-spacing: 0.08em;
-  color: #e6c27a;
-  padding: calc(2 * var(--u)) calc(6 * var(--u));
-  border-radius: calc(5 * var(--u));
-  border: calc(0.3 * var(--u)) solid rgba(230, 194, 122, 0.5);
-  background: rgba(20, 24, 40, 0.8);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(3.4 * var(--u));
+  margin-top: calc(2 * var(--u));
+}
+
+.rr-actions .vbtn .face {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(2 * var(--u));
+}
+
+.rr-actions .vbtn .txt {
+  font: italic 900 calc(6.4 * var(--u)) / 1 'Barlow Condensed';
+  letter-spacing: 0.06em;
+}
+
+.rr-actions .vbtn svg {
+  width: calc(7 * var(--u));
+  height: calc(7 * var(--u));
+}
+
+.rr-take {
+  width: calc(84 * var(--u));
+  height: calc(15 * var(--u));
+}
+
+.rr-row {
+  display: flex;
+  gap: calc(4 * var(--u));
+}
+
+.rr-row .vbtn {
+  width: calc(40 * var(--u));
+  height: calc(13 * var(--u));
+}
+
+.rr-row .vbtn .txt {
+  font-size: calc(5.2 * var(--u));
+}
+
+.rr-row .vbtn svg {
+  width: calc(5.6 * var(--u));
+  height: calc(5.6 * var(--u));
+}
+
+.rr-count {
+  position: absolute;
+  top: calc(-1.8 * var(--u));
+  right: calc(-1.8 * var(--u));
+  z-index: 1;
+  min-width: calc(6 * var(--u));
+  height: calc(6 * var(--u));
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 30%, #ff9a8a 0%, #e2392c 45%, #8a0d16 100%);
+  border: calc(0.4 * var(--u)) solid #fff3cf;
+  font: 800 calc(3.4 * var(--u)) / 1 'Barlow Condensed';
+  font-style: normal;
+  color: #fff;
 }
 
 /* ---------------------------------------------------------------- the end of a run */
