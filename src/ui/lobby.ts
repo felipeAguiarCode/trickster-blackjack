@@ -1,9 +1,9 @@
 import { parseCard, type Card } from '../core/cards';
-import { addStrings, t as tr } from '../core/i18n';
+import { addStrings, tEn as tr } from '../core/i18n';
 import { trumpFace } from '../games/trump21/cardArt';
 import { ACHIEVEMENTS, discovered, progress } from '../games/trump21/progress';
 import { RARITIES, TRUMPS, type Rarity } from '../games/trump21/rules';
-import { loadBest, loadRun, stageLabel, worldColor, worldName } from '../games/trump21/run';
+import { BOSS, loadBest, loadRun, worldColor } from '../games/trump21/run';
 import type { GameInfo } from '../games/types';
 import { cardDataURL } from '../table/cardFaces';
 import { chipFaceCanvas, DENOMS } from '../table/chips';
@@ -18,6 +18,10 @@ export function artCard(code: string): Card {
 
 type Filter = Rarity | 'all';
 
+/** The menu is always in English: the stage (1-2, 1-BOSS) and the world's name too. */
+const stageLabel = (w: number, s: number) => (s === BOSS ? `${w}-BOSS` : `${w}-${s + 1}`);
+const worldName = (w: number) => (w <= 8 ? tr(`run.world${w}`) : tr('run.worldN', { n: w - 8 }));
+
 const FELT_URL = `url("${import.meta.env.BASE_URL}assets/felt/felt_grey_1k.jpg")`;
 
 /**
@@ -25,7 +29,8 @@ const FELT_URL = `url("${import.meta.env.BASE_URL}assets/felt/felt_grey_1k.jpg")
  * its right, in the HUD); the Trickster Run as the big featured banner; the Free Battle and the
  * Achievements as two cards side by side; a rail of every Trick Card (found ones lit, the rest
  * locked) filtered by rarity, with a way into the Museum; and a bottom bar with every page.
- * Taps go to `onPick` with the page's id: run, free, museum, achievements.
+ * Taps go to `onPick` with the page's id: run, free, museum, achievements. Every text on it is in
+ * English, whatever the language set (the rest of the game follows the setting).
  */
 export class Lobby {
   readonly el: HTMLElement;

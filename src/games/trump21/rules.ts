@@ -14,6 +14,10 @@ import { cryptoRng, shuffle, type Rng } from '../../core/rng';
  * stake comes back (`exited`, `payout`). Target cards set the line to 17, 18, 19, 20, 21, 22, 23,
  * 24, 27 or 29.
  *
+ * A run's boss may deal two or three decks: every number then comes two or three times, and a
+ * card is its number plus 100 for each deck before its own (`cardValue`), so every card stays one
+ * of a kind while the totals count only the numbers.
+ *
  * The game calls the trumps "Trick Cards" (Trickster Blackjack); the code keeps the trump names.
  * Every card has a rarity and a category:
  * - Rarity sets how often it is dealt: of the cards dealt, 45% are Common, 30% Uncommon, 15% Rare,
@@ -231,6 +235,48 @@ export const BULLSEYE_EXTRA = 2;
 
 const CALLS: Partial<Record<TrumpId, number>> = { call1: 1, call2: 2, call3: 3, call4: 4, call5: 5, call6: 6, call7: 7, call8: 8 };
 
+/** A card's number: a card is its number plus 100 for every deck before its own (7, 107 and 207 are three sevens). */
+export const cardValue = (c: number) => c % 100;
+const lowest = (cs: number[]) => cs.reduce((a, b) => (cardValue(b) < cardValue(a) ? b : a));
+const highest = (cs: number[]) => cs.reduce((a, b) => (cardValue(b) > cardValue(a) ? b : a));
+
+/**
+ * Lucky Roulette (a run's boss condition): the Trick Card effects the table's slot machine can land
+ * on. Each works the same for either side, so the roulette may hand it to you or to the rival.
+ */
+export const ROULETTE_TRICKS: TrumpId[] = [
+  'call2',
+  'call3',
+  'call4',
+  'call5',
+  'call6',
+  'call7',
+  'precision',
+  'feather',
+  'twin',
+  'redraw',
+  'recall',
+  'lighten',
+  'burn',
+  'switch',
+  'force',
+  'freeze',
+  'shatter',
+  'pickpocket',
+  'heist',
+  'gift',
+  'overload',
+  'rewind',
+  'swapLow',
+  'swapHigh',
+  'swapHands',
+  'redeal',
+  'barrier',
+  'mulligan',
+  'restock',
+  'reinforce',
+];
+
 /** Trumps aimed at the opponent. A Barrier blocks the first one played against its owner in the round. */
 export const ATTACK_TRUMPS: TrumpId[] = [
   'burn',
@@ -362,6 +408,8 @@ export class Duel {
   baseTarget = 21;
   /** Ties go to the dealer instead of the player (a run's boss condition). */
   tiesToDealer = false;
+  /** How many decks every round is dealt from (a run's boss may deal two or three). */
+  decks = 1;
   /** The player's last hit drew a bonus trump instead of a card: still the player's turn. */
   lastHitBonus = false;
   private sure = false;
@@ -387,12 +435,12 @@ export class Duel {
   }
 
   total(side: Side) {
-    return this[side].reduce((a, b) => a + b, 0);
+    return this[side].reduce((a, b) => a + cardValue(b), 0);
   }
 
   /** Total the dealer can see of the player's hand (the first card is hidden from him). */
   visiblePlayerTotal() {
-    return this.player.slice(1).reduce((a, b) => a + b, 0);
+    return this.player.slice(1).reduce((a, b) => a + cardValue(b), 0);
   }
 
   get over() {
@@ -401,18 +449,19 @@ export class Duel {
 
   /** Value of the top card when the player has seen it with Foresight. */
   get nextCard(): number | null {
-    return this.knownTop && this.deck.length ? this.deck[0] : null;
+    return this.knownTop && this.deck.length ? cardValue(this.deck[0]) : null;
   }
 
-  private give(side: Side, value?: number): number | null {
-    if (value === undefined && side === 'dealer' && this.jinx && this.deck.length) {
+  /** Deals `card` (or the top card) of the deck to `side`. */
+  private give(side: Side, card?: number): number | null {
+    if (card === undefined && side === 'dealer' && this.jinx && this.deck.length) {
       // Jinx: the dealer's next card is the highest one left
       this.jinx = false;
-      value = Math.max(...this.deck);
+      card = highest(this.deck);
     }
     let v: number | undefined;
-    if (value !== undefined) {
-      const i = this.deck.indexOf(value);
+    if (card !== undefined) {
+      const i = this.deck.indexOf(card);
       if (i < 0) return null;
       v = this.deck.splice(i, 1)[0];
       if (i === 0) this.knownTop = false;
@@ -465,9 +514,12 @@ export class Duel {
     return true;
   }
 
-  /** New round: fresh 11-card deck, two cards each (dealer's first face down), one trump each. */
+  /** New round: a fresh deck (1–11, once for every deck), two cards each (dealer's first face down), one trump each. */
   start(): DuelEvent[] {
-    this.deck = shuffle(Array.from({ length: 11 }, (_, i) => i + 1), this.rng);
+    this.deck = shuffle(
+      Array.from({ length: 11 * this.decks }, (_, i) => (i % 11) + 1 + 100 * Math.floor(i / 11)),
+      this.rng,
+    );
     this.player = [];
     this.dealer = [];
     this.target = this.baseTarget;
@@ -539,7 +591,7 @@ export class Duel {
     const other: Side = side === 'player' ? 'dealer' : 'player';
     const me = this[side];
     const opp = this[other];
-    if (CALLS[id] !== undefined) return this.deck.includes(CALLS[id]!);
+    if (CALLS[id] !== undefined) return this.deck.some((c) => cardValue(c) === CALLS[id]);
     if (LINES[id] !== undefined) return this.target !== LINES[id];
     switch (id) {
       case 'lighten':
@@ -678,12 +730,26 @@ export class Duel {
     return this.flush();
   }
 
+  /** Lucky Roulette: whether Trick Card `id` would work right now, whichever side it falls to. */
+  rouletteCan(id: TrumpId): boolean {
+    if (!ROULETTE_TRICKS.includes(id)) return false;
+    if (id === 'restock' || id === 'reinforce') return !this.sealed;
+    return this.canUse('player', id) && this.canUse('dealer', id);
+  }
+
+  /** Lucky Roulette: the table plays Trick Card `id` for `side`. No card is spent and nothing blocks it. */
+  tableTrick(side: Side, id: TrumpId): DuelEvent[] {
+    this.effect(side, id);
+    return this.flush();
+  }
+
   /** What a Trick Card does, played by `side`. */
   private effect(side: Side, id: TrumpId) {
     const other: Side = side === 'player' ? 'dealer' : 'player';
     const drew = () => (this.stood = { player: false, dealer: false });
     if (CALLS[id] !== undefined) {
-      this.give(side, CALLS[id]);
+      const c = this.deck.find((x) => cardValue(x) === CALLS[id]);
+      if (c !== undefined) this.give(side, c);
       drew();
       return;
     }
@@ -695,13 +761,13 @@ export class Duel {
     switch (id) {
       case 'precision': {
         const room = this.target - this.total(side);
-        const fit = this.deck.filter((v) => v <= room);
-        this.give(side, fit.length ? Math.max(...fit) : Math.min(...this.deck));
+        const fit = this.deck.filter((c) => cardValue(c) <= room);
+        this.give(side, fit.length ? highest(fit) : lowest(this.deck));
         drew();
         break;
       }
       case 'feather':
-        this.give(side, Math.min(...this.deck));
+        this.give(side, lowest(this.deck));
         drew();
         break;
       case 'twin':
@@ -731,7 +797,7 @@ export class Duel {
         break;
       case 'foresight':
         this.knownTop = true;
-        this.emit({ t: 'foresee', value: this.deck[0] });
+        this.emit({ t: 'foresee', value: cardValue(this.deck[0]) });
         break;
       case 'reshuffle':
         this.deck = shuffle(this.deck, this.rng);
@@ -793,7 +859,7 @@ export class Duel {
       case 'lighten': {
         // the highest card goes back to the deck
         const h = this[side];
-        const [v] = h.splice(h.indexOf(Math.max(...h)), 1);
+        const [v] = h.splice(h.indexOf(highest(h)), 1);
         this.deck.push(v);
         this.deck = shuffle(this.deck, this.rng);
         this.knownTop = false;
@@ -831,8 +897,8 @@ export class Duel {
         const high = id === 'swapHigh';
         const mine = this[side];
         const theirs = this[other];
-        const i = mine.indexOf(high ? Math.max(...mine) : Math.min(...mine));
-        const j = theirs.indexOf(high ? Math.max(...theirs) : Math.min(...theirs));
+        const i = mine.indexOf(high ? highest(mine) : lowest(mine));
+        const j = theirs.indexOf(high ? highest(theirs) : lowest(theirs));
         const a = mine[i];
         const b = theirs[j];
         mine[i] = b;
@@ -901,12 +967,12 @@ export class Duel {
         // the cards the player can't see: the deck, and the dealer's face-down card unless glimpsed
         const unseen = [...this.deck, ...(this.glimpsed || !this.dealer.length ? [] : [this.dealer[0]])];
         const room = this.target - this.total(side);
-        this.emit({ t: 'count', safe: unseen.filter((v) => v <= room).length, of: unseen.length });
+        this.emit({ t: 'count', safe: unseen.filter((c) => cardValue(c) <= room).length, of: unseen.length });
         break;
       }
       case 'scout':
         this.knownTop = true;
-        this.emit({ t: 'scout', values: this.deck.slice(0, 3) });
+        this.emit({ t: 'scout', values: this.deck.slice(0, 3).map(cardValue) });
         break;
       case 'raise':
       case 'lower':
@@ -1038,7 +1104,7 @@ export class Duel {
     // cards unknown to the dealer: the deck plus the player's hidden first card
     const unknown = [...this.deck, ...(this.player.length ? [this.player[0]] : [])];
     if (!unknown.length) return 0;
-    return unknown.filter((v) => total + v <= this.target).length / unknown.length;
+    return unknown.filter((c) => total + cardValue(c) <= this.target).length / unknown.length;
   }
 
   /** Picks the dealer's trump for this turn (or null). */
@@ -1051,9 +1117,9 @@ export class Duel {
     const has = (id: TrumpId) => this.trumps.dealer.includes(id) && this.canUse('dealer', id);
     if (d > T) {
       // Recall (the last card) or Lighten (the highest), the one that brings him back under
-      const last = this.dealer[this.dealer.length - 1];
+      const last = cardValue(this.dealer[this.dealer.length - 1]);
       if (has('recall') && d - last <= T) return 'recall';
-      if (has('lighten') && d - Math.max(...this.dealer) <= T) return 'lighten';
+      if (has('lighten') && d - cardValue(highest(this.dealer)) <= T) return 'lighten';
       if (has('recall')) return 'recall';
     }
     // the target cards he holds, lowest line first
@@ -1068,10 +1134,10 @@ export class Duel {
     const pull = lines.find((id) => LINES[id]! < T && d <= LINES[id]! && LINES[id]! - d <= 3 && est > LINES[id]!);
     if (pull) return pull;
     if (est >= T - 3 && est <= T && has('force')) return 'force';
-    if (this.player.length >= 2 && this.player[this.player.length - 1] >= 6 && est >= T - 2 && has('burn')) return 'burn';
+    if (this.player.length >= 2 && cardValue(this.player[this.player.length - 1]) >= 6 && est >= T - 2 && has('burn')) return 'burn';
     if (est <= T - 7 && has('freeze')) return 'freeze';
     // Heist: the player's last card when it fits his own hand nicely
-    const pl = this.player[this.player.length - 1];
+    const pl = cardValue(this.player[this.player.length - 1] ?? 0);
     if (this.player.length >= 2 && d + pl <= T && d + pl >= T - 3 && has('heist')) return 'heist';
     if (d <= T - 4 && has('precision')) return 'precision';
     for (const c of ['call5', 'call4'] as const) {
@@ -1108,7 +1174,7 @@ export class Duel {
     const next = this.nextCard;
     if (next !== null) return p + next <= this.target ? 'hit' : 'stand';
     const unknown = [...this.deck, ...(this.glimpsed ? [] : [this.dealer[0]])];
-    const safe = unknown.filter((v) => p + v <= this.target).length / unknown.length;
+    const safe = unknown.filter((c) => p + cardValue(c) <= this.target).length / unknown.length;
     return safe >= 0.5 ? 'hit' : 'stand';
   }
 }

@@ -245,4 +245,11 @@ export function t(key: string, vars?: Record<string, string | number>): string {
   return s;
 }
 
+/** A string in English, whatever the language (the main menu always speaks English). */
+export function tEn(key: string, vars?: Record<string, string | number>): string {
+  let s: string = extra.en[key] ?? (EN as Record<string, string>)[key] ?? key;
+  if (vars) for (const [k, v] of Object.entries(vars)) s = s.split(`{${k}}`).join(String(v));
+  return s;
+}
+
 export const locale = () => (lang === 'pt' ? 'pt-BR' : 'en-US');

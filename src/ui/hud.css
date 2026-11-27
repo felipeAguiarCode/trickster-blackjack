@@ -450,7 +450,10 @@ button {
   font: 600 calc(4.6 * var(--u))/1.15 'Barlow Condensed';
   letter-spacing: 0.04em;
   text-align: center;
-  white-space: nowrap;
+  /* a long line wraps inside the screen instead of running off its sides */
+  width: max-content;
+  max-width: calc(88 * var(--u));
+  white-space: normal;
   opacity: 0;
   transition:
     opacity 0.25s,

@@ -18,8 +18,49 @@ export const BOSS = 3;
 /** Under this a stack can't bet any more. */
 export const MIN_BET = 5;
 
-export type BossRule = 'blind' | 'shortHands' | 'hiddenRival' | 'fewMoves' | 'sealed' | 'lowLine' | 'tiesToRival';
-export const BOSS_RULES: BossRule[] = ['blind', 'shortHands', 'hiddenRival', 'fewMoves', 'sealed', 'lowLine', 'tiesToRival'];
+export type BossRule =
+  | 'blind'
+  | 'shortHands'
+  | 'hiddenRival'
+  | 'fewMoves'
+  | 'sealed'
+  | 'lowLine'
+  | 'tiesToRival'
+  | 'twoDecks'
+  | 'threeDecks'
+  | 'darkDraw'
+  | 'luckyRoulette';
+export const BOSS_RULES: BossRule[] = ['blind', 'shortHands', 'hiddenRival', 'fewMoves', 'sealed', 'lowLine', 'tiesToRival', 'twoDecks', 'threeDecks', 'darkDraw', 'luckyRoulette'];
+const HIST_KEY = 'tbj.bosshist.v1';
+
+/**
+ * A boss condition, drawn at random: never one already met in this run (until every one has been)
+ * and never the one this boss had the last time it was met, in an earlier run. So the same boss
+ * fights under a different condition from run to run.
+ */
+export function pickBossRule(used: BossRule[], last?: BossRule, rand: () => number = Math.random): BossRule {
+  let pool = BOSS_RULES.filter((r) => !used.includes(r) && r !== last);
+  if (!pool.length) pool = BOSS_RULES.filter((r) => r !== last && r !== used[used.length - 1]);
+  if (!pool.length) pool = BOSS_RULES;
+  return pool[Math.floor(rand() * pool.length)];
+}
+
+/** The condition each world's boss had the last time it was met (whatever the run). */
+function loadHist(): Record<number, BossRule> {
+  try {
+    return JSON.parse(localStorage.getItem(HIST_KEY) ?? '{}') as Record<number, BossRule>;
+  } catch {
+    return {};
+  }
+}
+
+function saveHist(h: Record<number, BossRule>) {
+  try {
+    localStorage.setItem(HIST_KEY, JSON.stringify(h));
+  } catch {
+    /* ignore */
+  }
+}
 /** Counted Moves: hits and Trick Cards a round. */
 export const FEW_MOVES = 3;
 /** Short Hands: the most Trick Cards a hand holds. */
@@ -73,7 +114,13 @@ export function newRun(): RunState {
 
 /** Sets the stacks of the stage the run is on (and draws the world's boss condition). */
 export function enterStage(s: RunState) {
-  if (!s.bosses[s.world]) s.bosses[s.world] = BOSS_RULES[rand(BOSS_RULES.length)];
+  if (!s.bosses[s.world]) {
+    const hist = loadHist();
+    const rule = pickBossRule(Object.values(s.bosses), hist[s.world]);
+    s.bosses[s.world] = rule;
+    hist[s.world] = rule;
+    saveHist(hist);
+  }
   s.start = stageStack(s.stage);
   s.player = s.rival = s.start;
   s.rounds = 0;
@@ -268,6 +315,14 @@ addStrings(
     'boss.lowLine.d': 'Every round starts with the target at 17.',
     'boss.tiesToRival': "Rival's Favor",
     'boss.tiesToRival.d': 'Ties go to the rival.',
+    'boss.twoDecks': 'Two Decks',
+    'boss.twoDecks.d': 'Played with two decks: 22 cards, every number twice.',
+    'boss.threeDecks': 'Three Decks',
+    'boss.threeDecks.d': 'Played with three decks: 33 cards, every number three times.',
+    'boss.darkDraw': 'Dark Draw',
+    'boss.darkDraw.d': 'After the deal, every card you or the rival draw comes face down until the end of the round.',
+    'boss.luckyRoulette': 'Lucky Roulette',
+    'boss.luckyRoulette.d': 'Every round a slot machine picks a Trick Card effect, then a roulette decides whether it works for you or for the rival.',
   },
   {
     'run.title': 'JORNADA TRICKSTER',
@@ -343,5 +398,13 @@ addStrings(
     'boss.lowLine.d': 'Toda rodada começa com o alvo em 17.',
     'boss.tiesToRival': 'Favor do Rival',
     'boss.tiesToRival.d': 'Empates ficam com o rival.',
+    'boss.twoDecks': 'Dois Baralhos',
+    'boss.twoDecks.d': 'Jogada com dois baralhos: 22 cartas, cada número duas vezes.',
+    'boss.threeDecks': 'Três Baralhos',
+    'boss.threeDecks.d': 'Jogada com três baralhos: 33 cartas, cada número três vezes.',
+    'boss.darkDraw': 'Compra às Escuras',
+    'boss.darkDraw.d': 'Depois da distribuição, toda carta que você ou o rival compram vem virada para baixo até o fim da rodada.',
+    'boss.luckyRoulette': 'Lucky Roulette',
+    'boss.luckyRoulette.d': 'A cada rodada, uma slot machine sorteia o efeito de uma Trick Card e uma roleta decide se ele vale para você ou para o rival.',
   },
 );

@@ -3,7 +3,8 @@ import { money, StackBank } from '../../core/wallet';
 import type { SpotDef } from '../kit';
 import type { GameCtx } from '../types';
 import { progress } from './progress';
-import { MAX_TRUMPS, type DuelEvent } from './rules';
+import { spinLuckyRoulette } from './luckyRoulette';
+import { MAX_TRUMPS, ROULETTE_TRICKS, type DuelEvent, type Side } from './rules';
 import {
   aggression,
   BOSS,
@@ -99,6 +100,8 @@ export class RunView extends Trump21View {
     d.sealed = rule === 'sealed';
     d.baseTarget = rule === 'lowLine' ? 17 : 21;
     d.tiesToDealer = rule === 'tiesToRival';
+    d.decks = rule === 'twoDecks' ? 2 : rule === 'threeDecks' ? 3 : 1;
+    this.coverDraws = rule === 'darkDraw';
     this.cover = { own: rule === 'blind', rival: rule === 'blind' || rule === 'hiddenRival' };
     this.moveLimit = rule === 'fewMoves' ? FEW_MOVES : 0;
     if (rule === 'shortHands' && run.tricks.length > SHORT_HANDS) {
@@ -108,6 +111,22 @@ export class RunView extends Trump21View {
     }
     d.trumps.player = [...run.tricks];
     d.trumps.dealer = [...run.rivalTricks];
+  }
+
+  /**
+   * Lucky Roulette: after every deal a slot machine lands on a Trick Card effect and a roulette
+   * decides whose it is; the table then plays it for that side.
+   */
+  protected async afterDeal() {
+    if (!this.run || bossRule(this.run) !== 'luckyRoulette') return;
+    const d = this.duel;
+    const pool = ROULETTE_TRICKS.filter((id) => d.rouletteCan(id));
+    if (!pool.length) return;
+    const id = pool[Math.floor(Math.random() * pool.length)];
+    const side: Side = Math.random() < 0.5 ? 'player' : 'dealer';
+    await spinLuckyRoulette(this.g, id, side, pool);
+    this.g.hud.toast(t(side === 'player' ? 'lr.forYou' : 'lr.forRival', { name: t(`tr.${id}`) }), 2200);
+    await this.applyEvents(d.tableTrick(side, id));
   }
 
   /** The most a round can be bet: what both stacks can cover, in whole chips of 5. */

@@ -3337,3 +3337,163 @@
 .ro-hand .trump:nth-child(even) {
   transform: rotate(5deg);
 }
+
+/* ---------------------------------------------------------------- Lucky Roulette (a boss condition) */
+.lroul .sm-cab {
+  width: calc(86 * var(--u));
+}
+
+.sm-drum .lr-face {
+  position: absolute;
+  left: 8%;
+  width: 84%;
+  top: calc((var(--h) - var(--fh)) / 2);
+  height: var(--fh);
+  display: grid;
+  place-items: center;
+  border-radius: calc(1.2 * var(--u));
+  border: calc(0.4 * var(--u)) solid var(--rar);
+  background:
+    radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--rar) 45%, transparent), transparent 66%),
+    linear-gradient(165deg, #1b2440, #0a1020);
+  backface-visibility: hidden;
+  transform: rotateX(calc(var(--i) * 30deg)) translateZ(var(--R));
+}
+
+.sm-drum .lr-face svg {
+  width: 62%;
+  height: 62%;
+  fill: #fff3cf;
+  color: #fff3cf;
+}
+
+.sm-drum .lr-face em {
+  font: 900 calc(5 * var(--u)) / 1 'Cinzel';
+  font-style: normal;
+  color: #fff3cf;
+}
+
+.lr-pick {
+  display: none;
+  align-items: center;
+  gap: calc(2.4 * var(--u));
+  margin-top: calc(2 * var(--u));
+  padding: calc(1.8 * var(--u)) calc(2.4 * var(--u));
+  border-radius: calc(2.4 * var(--u));
+  background: rgba(10, 2, 4, 0.6);
+  border: calc(0.4 * var(--u)) solid var(--rar);
+  box-shadow: 0 0 calc(2.4 * var(--u)) color-mix(in srgb, var(--rar) 60%, transparent);
+}
+
+.lroul.picked .lr-pick {
+  display: flex;
+}
+
+.lr-pick-ic {
+  flex: 0 0 auto;
+  width: calc(10 * var(--u));
+  height: calc(10 * var(--u));
+  display: grid;
+  place-items: center;
+  border-radius: calc(2 * var(--u));
+  background: linear-gradient(165deg, #1b2440, #0a1020);
+  border: calc(0.35 * var(--u)) solid var(--rar);
+}
+
+.lr-pick-ic svg {
+  width: 66%;
+  height: 66%;
+  fill: #fff3cf;
+}
+
+.lr-pick-ic em {
+  font: 900 calc(4.6 * var(--u)) / 1 'Cinzel';
+  font-style: normal;
+  color: #fff3cf;
+}
+
+.lr-pick-txt {
+  display: flex;
+  flex-direction: column;
+  gap: calc(0.6 * var(--u));
+  text-align: left;
+}
+
+.lr-pick-txt b {
+  font: 800 calc(4.2 * var(--u)) / 1.05 'Cinzel';
+  color: #ffe39a;
+}
+
+.lr-pick-txt small {
+  font: 500 calc(3.1 * var(--u)) / 1.18 'Barlow Condensed';
+  color: #f0e3bd;
+}
+
+.lr-spin {
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(2 * var(--u));
+  margin-top: calc(2.6 * var(--u));
+}
+
+.lroul.wheel .lr-spin {
+  display: flex;
+}
+
+.lr-wheel-box {
+  position: relative;
+  width: calc(54 * var(--u));
+  height: calc(54 * var(--u));
+  filter: drop-shadow(0 calc(1.2 * var(--u)) calc(2 * var(--u)) rgba(0, 0, 0, 0.6));
+}
+
+.lr-wheel {
+  width: 100%;
+  height: 100%;
+}
+
+.lr-lbl {
+  font: 800 6.2px 'Barlow Condensed';
+  letter-spacing: 0.06em;
+  fill: #fff3cf;
+}
+
+.lr-hub {
+  font: 900 7px 'Cinzel';
+  fill: #f0d58f;
+}
+
+/* the pointer: a gold arrow over the top of the wheel */
+.lr-pointer {
+  position: absolute;
+  left: 50%;
+  top: calc(-2.6 * var(--u));
+  z-index: 1;
+  width: calc(6.4 * var(--u));
+  height: calc(7.6 * var(--u));
+  margin-left: calc(-3.2 * var(--u));
+  background: linear-gradient(180deg, #fff1c4, #c8962e 60%, #7a5212);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  filter: drop-shadow(0 calc(0.5 * var(--u)) calc(0.6 * var(--u)) rgba(0, 0, 0, 0.6));
+}
+
+.lr-result {
+  visibility: hidden;
+  font: 900 calc(6.4 * var(--u)) / 1 'Cinzel';
+  letter-spacing: 0.06em;
+}
+
+.lroul.landed .lr-result {
+  visibility: visible;
+}
+
+.lr-result.you {
+  color: #b8f5c4;
+  text-shadow: 0 0 calc(3 * var(--u)) rgba(90, 220, 120, 0.9);
+}
+
+.lr-result.rival {
+  color: #ffb3a6;
+  text-shadow: 0 0 calc(3 * var(--u)) rgba(255, 70, 60, 0.9);
+}

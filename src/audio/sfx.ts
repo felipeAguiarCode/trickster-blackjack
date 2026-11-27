@@ -160,6 +160,14 @@ export class Sfx {
     }
   }
 
+  /** The roulette's pointer clicking over a pin. */
+  rouletteTick() {
+    if (!this.ready()) return;
+    const t = this.ctx!.currentTime;
+    this.noise(t, 0.014, 0.07, 'bandpass', 4200, 3);
+    this.tone(2100, t, 0.03, 'square', 0.015);
+  }
+
   /** One reel stopping: a clunk, a little higher for every reel. */
   reelStop(i: number) {
     if (!this.ready()) return;

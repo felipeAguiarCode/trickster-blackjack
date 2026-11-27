@@ -9,7 +9,7 @@ import { highlightCards, type SpotDef } from '../kit';
 import { TableGame } from '../tableGame';
 import type { FeltKey } from '../../table/table';
 import type { GameCtx } from '../types';
-import { CATEGORIES, categoryOf, Duel, RARITIES, rarityOf, TRUMPS, type DuelEvent, type Side, type TrumpId } from './rules';
+import { cardValue, CATEGORIES, categoryOf, Duel, RARITIES, rarityOf, TRUMPS, type DuelEvent, type Side, type TrumpId } from './rules';
 import { CAT_ICON, catInfo, rarityShare } from './categories';
 import { trumpFace } from './cardArt';
 import { progress } from './progress';
@@ -415,6 +415,10 @@ export class Trump21View extends TableGame {
   protected duel = new Duel();
   /** Cards that stay face down until the end of the round (a run's boss conditions). */
   protected cover = { own: false, rival: false };
+  /** Dark Draw (a run's boss): after the opening deal every card drawn comes face down, for both sides. */
+  protected coverDraws = false;
+  /** The round's opening deal is down (Dark Draw covers what is drawn after it). */
+  private dealt = false;
   /** Hits and Trick Cards allowed a round (0: no limit; a run's boss condition). */
   protected moveLimit = 0;
   private movesLeft = 0;
@@ -640,12 +644,12 @@ export class Trump21View extends TableGame {
   private updateBubbles() {
     const d = this.duel;
     const down = (side: Side) => d[side].filter((v) => this.c3.has(v));
-    const sum = (vs: number[]) => vs.reduce((a, b) => a + b, 0);
+    const sum = (vs: number[]) => vs.reduce((a, b) => a + cardValue(b), 0);
     const mine = down('player');
     const p = sum(mine);
     const pb = this.bubbles.player;
     if (pb) {
-      if (this.cover.own && mine.some((v) => !this.shown.has(v))) pb.set(`? / ${d.target}`, 'bubble up');
+      if ((this.cover.own || this.coverDraws) && mine.some((v) => !this.shown.has(v))) pb.set(`? / ${d.target}`, 'bubble up');
       else pb.set(`${p} / ${d.target}`, `bubble up${p > d.target ? ' bust' : p === d.target ? ' bj' : ''}`);
       pb.show(mine.length > 0);
     }
@@ -653,7 +657,7 @@ export class Trump21View extends TableGame {
     if (db) {
       const his = down('dealer');
       const hidden = his.length > 0 && his[0] === d.dealer[0] && !this.shown.has(d.dealer[0]);
-      if (this.cover.rival && his.some((v) => !this.shown.has(v))) {
+      if ((this.cover.rival && his.some((v) => !this.shown.has(v))) || (this.coverDraws && his.slice(1).some((v) => !this.shown.has(v)))) {
         db.set(`? / ${d.target}`, 'bubble down');
         db.show(his.length > 0);
         return;
@@ -712,11 +716,11 @@ export class Trump21View extends TableGame {
     for (const e of evs) {
       switch (e.t) {
         case 'draw': {
-          const c = cards.create(100 + e.value);
+          const c = cards.create(100 + cardValue(e.value));
           c.obj.visible = false;
           this.c3.set(e.value, c);
           this.cardsT.all.push(c);
-          const covered = e.side === 'player' ? this.cover.own : this.cover.rival;
+          const covered = (e.side === 'player' ? this.cover.own : this.cover.rival) || (this.coverDraws && this.dealt);
           const faceUp = !covered && (e.side === 'player' || this.duel.dealer[0] !== e.value || this.duel.glimpsed);
           if (faceUp) this.shown.add(e.value);
           this.relayoutRow(e.side, e.value);
@@ -813,7 +817,7 @@ export class Trump21View extends TableGame {
           sfx.play('fan', { vol: 0.7 });
           await Promise.all([this.relayoutRow('player', undefined, true), this.relayoutRow('dealer', undefined, true)]);
           // what came over to your hand turns face up (the dealer's face-down card included)
-          if (!this.cover.own) {
+          if (!this.cover.own && !this.coverDraws) {
             const down = this.duel.player.map((v) => this.c3.get(v)).filter((c): c is Card3D => !!c && !c.faceUp);
             if (down.length) await Promise.all(down.map((c) => flipCard(c, { dur: 0.4 })));
             for (const v of this.duel.player) this.shown.add(v);
@@ -905,8 +909,8 @@ export class Trump21View extends TableGame {
           sfx.play('shove', { vol: 0.7 });
           await collectCards(all, table.shoeMouth(), table.shoeYaw, (c) => cards.destroy(c));
           await spinSlotMachine(this.g, [
-            { label: t('t21.slotsRival'), values: e.dealer.map((v, i) => (i === 0 || this.cover.rival ? null : v)) },
-            { label: t('t21.slotsYou'), values: e.player.map((v) => (this.cover.own ? null : v)) },
+            { label: t('t21.slotsRival'), values: e.dealer.map((v, i) => (i === 0 || this.cover.rival || this.coverDraws ? null : cardValue(v))) },
+            { label: t('t21.slotsYou'), values: e.player.map((v) => (this.cover.own || this.coverDraws ? null : cardValue(v))) },
           ]);
           break;
         }
@@ -972,6 +976,9 @@ export class Trump21View extends TableGame {
     });
   }
 
+  /** Called once the round's opening deal is down, before the first turn (a run's boss may add a show). */
+  protected async afterDeal() {}
+
   protected async playRound() {
     const { fx, sfx, hud } = this.g;
     const d = this.duel;
@@ -980,8 +987,11 @@ export class Trump21View extends TableGame {
     this.setTarget(d.baseTarget, false);
     this.movesLeft = this.moveLimit;
     this.showMoves();
+    this.dealt = false;
     await this.applyEvents(d.start());
+    this.dealt = true;
     this.updateBubbles();
+    await this.afterDeal();
     let guard = 0;
     while (!d.over && guard++ < 60) {
       const pick = await this.playerTurn();
@@ -1010,7 +1020,7 @@ export class Trump21View extends TableGame {
       this.updateBubbles();
     }
     // reveal and score: every covered card turns over first
-    if (this.cover.own || this.cover.rival) {
+    if (this.cover.own || this.cover.rival || this.coverDraws) {
       const down = [...d.player, ...d.dealer].filter((v) => v !== d.dealer[0]).map((v) => this.c3.get(v)).filter((c): c is Card3D => !!c && !c.faceUp);
       if (down.length) {
         sfx.play('fan', { vol: 0.6 });

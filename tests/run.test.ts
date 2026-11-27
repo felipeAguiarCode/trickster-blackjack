@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { seededRng } from '../src/core/rng';
 import { StackBank } from '../src/core/wallet';
 import { ACHIEVEMENTS, discovered, progress } from '../src/games/trump21/progress';
-import { Duel, MAX_TRUMPS, TRUMPS, type DuelEvent, type TrumpId } from '../src/games/trump21/rules';
-import { advance, BOSS, BOSS_RULES, bossRule, decided, forfeit, freeDuel, newRun, rewardChoices, stageIndex, stageStack, STAGES_PER_WORLD } from '../src/games/trump21/run';
+import { cardValue, Duel, MAX_TRUMPS, ROULETTE_TRICKS, TRUMPS, type DuelEvent, type TrumpId } from '../src/games/trump21/rules';
+import { advance, BOSS, BOSS_RULES, bossRule, decided, forfeit, freeDuel, newRun, pickBossRule, rewardChoices, stageIndex, stageStack, STAGES_PER_WORLD } from '../src/games/trump21/run';
 
 const spot = (player: number[], dealer: number[], trumps: { player?: TrumpId[]; dealer?: TrumpId[] } = {}, seed = 1) => {
   const d = new Duel(seededRng(seed));
@@ -52,6 +52,60 @@ describe("a fight's settings (the run's bosses)", () => {
     tie.tiesToDealer = true;
     expect(tie.outcome()).toBe(-1);
     expect(MAX_TRUMPS).toBe(5);
+  });
+});
+
+describe('the new boss conditions', () => {
+  it('Two and Three Decks: every number two or three times, every card one of a kind', () => {
+    for (const decks of [2, 3]) {
+      const d = new Duel(seededRng(5 + decks));
+      d.decks = decks;
+      d.start();
+      const all = [...d.deck, ...d.player, ...d.dealer];
+      expect(all).toHaveLength(11 * decks);
+      expect(new Set(all).size).toBe(11 * decks);
+      for (let v = 1; v <= 11; v++) expect(all.filter((c) => cardValue(c) === v)).toHaveLength(decks);
+      expect(d.total('player')).toBe(d.player.reduce((a, c) => a + cardValue(c), 0));
+    }
+    // a called number comes from whichever deck still has it
+    const d = new Duel(seededRng(2));
+    d.decks = 2;
+    d.start();
+    d.player = [7, 3];
+    d.dealer = [107, 5];
+    d.deck = [9, 2, 104, 10];
+    d.trumps.player = ['call4', 'feather'];
+    d.useTrump('player', 'call4');
+    expect(d.player).toEqual([7, 3, 104]);
+    expect(d.total('player')).toBe(14);
+    d.useTrump('player', 'feather');
+    expect(cardValue(d.player[3])).toBe(2);
+    expect(d.outcome()).toBe(1);
+  });
+
+  it('Lucky Roulette: the table plays an effect for either side, no card spent', () => {
+    const d = spot([3, 9], [5, 8], {}, 3);
+    expect(d.rouletteCan('force')).toBe(true);
+    expect(d.rouletteCan('jackpot')).toBe(false);
+    d.tableTrick('dealer', 'force');
+    expect(d.player).toHaveLength(3);
+    // every effect of the roulette works for both sides on a fresh deal
+    for (const id of ROULETTE_TRICKS)
+      for (const side of ['player', 'dealer'] as const) {
+        const x = spot([3, 9], [5, 8], { player: ['lock', 'mirror'], dealer: ['burn'] }, 7);
+        if (!x.rouletteCan(id)) continue;
+        expect(() => x.tableTrick(side, id)).not.toThrow();
+        expect(x.player.length + x.dealer.length + x.deck.length).toBe(11);
+      }
+  });
+
+  it('a boss never gets the condition it had last run, nor one already met in this run', () => {
+    expect(BOSS_RULES).toEqual(expect.arrayContaining(['twoDecks', 'threeDecks', 'darkDraw', 'luckyRoulette']));
+    for (let i = 0; i < 300; i++) expect(['blind', 'sealed', 'lowLine']).not.toContain(pickBossRule(['blind', 'sealed'], 'lowLine'));
+    for (let i = 0; i < 100; i++) expect(pickBossRule([...BOSS_RULES], 'blind')).not.toBe('blind');
+    // over many runs every condition turns up
+    const seen = new Set(Array.from({ length: 400 }, () => pickBossRule([], 'blind')));
+    expect(seen.size).toBe(BOSS_RULES.length - 1);
   });
 });
 

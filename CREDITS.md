@@ -27,4 +27,5 @@ Criados para o jogo, sem assets externos:
 - o menu principal (banner da Jornada com as cartas 3, 7 e 11, a coroa e as fichas, os cards, a vitrine de Trick Cards e a barra de navegação), em HTML/CSS;
 - as Trick Cards, as fichas, as impressões da mesa e os ícones da HUD;
 - a slot machine da Trick Card Slot Machine (gabinete, rolos 3D e alavanca em HTML/CSS) e a seleção de fases da Jornada (banners de feltro com as cartas do Trump 21 e o retrato do rival);
-- os sons sintetizados (vitória, empate, derrota, conquista, a alavanca e os rolos da slot machine, a entrada do chefe).
+- a Lucky Roulette (os rolos de Trick Cards e a roleta em SVG, com ponteiro e pinos), sem assets externos;
+- os sons sintetizados (vitória, empate, derrota, conquista, a alavanca e os rolos da slot machine, o clique da roleta, a entrada do chefe).
