@@ -173,11 +173,13 @@ export class Sfx {
 
   /**
    * A trump card coming out of the deck with a hit: a rising shimmer as it flies out, a soft snap
-   * as it turns over, then a quick run of glassy bells that lands on a chord. Uncommon cards ring
-   * brighter; a rare one climbs higher and sparkles. `faceDown`: the dealer's, a quieter shimmer
-   * and the landing only. Timed to the flight in trump21/trumpUi.ts. Original, synthesized.
+   * as it turns over, then a quick run of glassy bells that lands on a chord. Each rarity rings
+   * higher and longer: uncommon brighter, rare climbs and sparkles, epic adds a low swell under a
+   * longer run, legendary a fanfare chord with a shower of sparkles. `faceDown`: the dealer's, a
+   * quieter shimmer and the landing only. Timed to the flight in trump21/trumpUi.ts. Original,
+   * synthesized.
    */
-  trumpDraw(rarity: 'common' | 'uncommon' | 'rare' = 'common', faceDown = false, speed = 1) {
+  trumpDraw(rarity: 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary' = 'common', faceDown = false, speed = 1) {
     if (!this.ready()) return;
     const ctx = this.ctx!;
     const k = 1 / Math.max(0.25, speed);
@@ -206,7 +208,15 @@ export class Sfx {
       common: [784, 880, 1047, 1319, 1568],
       uncommon: [880, 1047, 1175, 1397, 1760],
       rare: [1047, 1175, 1397, 1568, 2093, 2637],
+      epic: [880, 1109, 1319, 1661, 1760, 2217, 2637],
+      legendary: [784, 988, 1175, 1568, 1976, 2349, 3136, 3951],
     };
+    if (rarity === 'epic' || rarity === 'legendary') {
+      // a low swell under the run
+      const sw = t + 0.48 * k;
+      this.tone(rarity === 'legendary' ? 98 : 110, sw, 1.4, 'triangle', 0.06);
+      this.tone(rarity === 'legendary' ? 147 : 165, sw, 1.4, 'sine', 0.04);
+    }
     const run = runs[rarity];
     const at0 = t + 0.53 * k;
     run.forEach((f, i) => {
@@ -215,12 +225,20 @@ export class Sfx {
       this.tone(f * 2.005, at, 0.16, 'triangle', 0.018);
     });
     const end = at0 + run.length * 0.05 * k;
-    const chord = rarity === 'rare' ? [1047, 1319, 1568, 2093] : [run[0], run[2], run[4]];
+    const chord =
+      rarity === 'legendary'
+        ? [784, 988, 1175, 1568, 1976, 2349]
+        : rarity === 'epic'
+          ? [880, 1109, 1319, 1760]
+          : rarity === 'rare'
+            ? [1047, 1319, 1568, 2093]
+            : [run[0], run[2], run[4]];
     chord.forEach((f) => {
       this.tone(f, end, 1.1, 'sine', 0.045);
       this.tone(f * 1.003, end, 1.1, 'sine', 0.025);
     });
-    if (rarity !== 'common') for (let i = 0; i < (rarity === 'rare' ? 10 : 4); i++) this.tone(2800 + Math.random() * 2400, end + 0.04 + i * 0.06, 0.3, 'sine', 0.018);
+    const sparkles = { common: 0, uncommon: 4, rare: 10, epic: 14, legendary: 22 }[rarity];
+    for (let i = 0; i < sparkles; i++) this.tone(2800 + Math.random() * 2400, end + 0.04 + i * 0.06, 0.3, 'sine', 0.018);
   }
 
   /** A trump card lifted to be read (held): a soft paper lift. */

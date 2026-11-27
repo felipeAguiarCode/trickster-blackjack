@@ -11,12 +11,15 @@ Trickster Blackjack is a fork of [Villa Lago Casino](https://github.com/felipeAg
 ## Trump 21
 
 - One deck of eleven cards, **1 to 11**. Get closer to the target than the dealer without going over; the target starts at 21.
-- **50 Trick Cards** in three rarities change the target, the draws and the stakes:
+- **50 Trick Cards** change the target, the draws and the stakes. Each has:
+  - a **rarity**, its colour, which sets how often it is dealt: of the cards dealt, 45% are Common (grey), 30% Uncommon (green), 15% Rare (blue), 8% Epic (purple) and 2% Legendary (gold);
+  - a **category**, the badge in its corner, which tells what it is for: Attack, Defense, Manipulation, Betting, Intelligence, Rule Breaker, Utility or Recovery. The codex in the rules lists the cards by category.
+- Among them:
   - target cards for 17, 18, 19, 20, 21, 22, 23, 24, 27 and 29;
   - Lighten, Heist, Gift, Overload, Rewind;
   - Barrier (blocks an attack), Bullseye (3:1 right on the target), Reinforce;
-  - **Disarm** (uncommon: discard a random Trick Card of your opponent), **Forced Hit** (uncommon: your opponent must draw a card), **Pickpocket** (rare: steal a random Trick Card of your opponent);
-  - **Safe Exit** (rare: leave the round at once and lose only half your bet);
+  - **Disarm** (Uncommon: discard a random Trick Card of your opponent), **Forced Hit** (Uncommon: your opponent must draw a card), **Pickpocket** (Rare: steal a random Trick Card of your opponent);
+  - **Safe Exit** (Rare: leave the round at once and lose only half your bet);
   - **Low Swap / High Swap** (your lowest or highest card for the dealer's);
   - **Hand Swap** (the whole hands change places);
   - **Redeal** (both hands back into the deck and dealt again, one card each in turn).

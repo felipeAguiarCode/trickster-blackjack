@@ -11,10 +11,17 @@ import { cryptoRng, shuffle, type Rng } from '../../core/rng';
  *
  * A trump hand holds seven (MAX_TRUMPS); a new one that comes with the player's hand full is
  * discarded at once. Safe Exit (the player's, rare) ends the round at once and half of every
- * stake comes back (`exited`, `payout`).
+ * stake comes back (`exited`, `payout`). Target cards set the line to 17, 18, 19, 20, 21, 22, 23,
+ * 24, 27 or 29.
  *
- * The game calls the trumps "Trick Cards" (Trickster Blackjack); the code keeps the trump names. Target cards set the line to 17, 18, 19, 20, 21, 22, 23, 24, 27 or 29; the
- * family is dealt at a reduced weight (TARGET_DEAL_SCALE) so it doesn't crowd out the others.
+ * The game calls the trumps "Trick Cards" (Trickster Blackjack); the code keeps the trump names.
+ * Every card has a rarity and a category:
+ * - Rarity sets how often it is dealt: of the cards dealt, 45% are Common, 30% Uncommon, 15% Rare,
+ *   8% Epic and 2% Legendary (RARITY_SHARE), shared evenly by the cards of each tier. The tiers are
+ *   sized so a card of a higher tier is always rarer than one of a lower tier. The dealer only
+ *   gets the cards marked `dealer`, at the same per-card weights (dealWeight).
+ * - Category tells the player what a card is for at a glance (CATEGORIES): Attack, Defense,
+ *   Manipulation, Betting, Intelligence, Rule Breaker, Utility, Recovery.
  */
 
 export type Side = 'player' | 'dealer';
@@ -78,71 +85,98 @@ export type TrumpId =
   // supply
   | 'reinforce';
 
-export type Rarity = 'common' | 'uncommon' | 'rare';
+export type Rarity = 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary';
+export const RARITIES: Rarity[] = ['common', 'uncommon', 'rare', 'epic', 'legendary'];
+
+/** What a card is for: */
+export type Category =
+  /** hurt the opponent directly */
+  | 'attack'
+  /** protect the hand and cancel attacks */
+  | 'defense'
+  /** change cards and hand values */
+  | 'manipulation'
+  /** change bets and rewards */
+  | 'betting'
+  /** reveal hidden information */
+  | 'intelligence'
+  /** change the table rules */
+  | 'ruleBreaker'
+  /** manage and replace Trick Cards */
+  | 'utility'
+  /** rescue a hand in trouble */
+  | 'recovery';
+export const CATEGORIES: Category[] = ['attack', 'defense', 'manipulation', 'betting', 'intelligence', 'ruleBreaker', 'utility', 'recovery'];
 
 export interface TrumpInfo {
   id: TrumpId;
   rarity: Rarity;
+  category: Category;
   /** Can the dealer receive it? */
   dealer?: boolean;
 }
 
-/** Every trump, in codex order. Rarity sets how often it is dealt. */
+/** Every trump: its rarity (how often it is dealt) and its category (what it is for). */
 export const TRUMPS: TrumpInfo[] = [
-  { id: 'precision', rarity: 'common', dealer: true },
-  { id: 'feather', rarity: 'common' },
-  { id: 'call1', rarity: 'common' },
-  { id: 'call2', rarity: 'common' },
-  { id: 'call3', rarity: 'common' },
-  { id: 'call4', rarity: 'common', dealer: true },
-  { id: 'call5', rarity: 'common', dealer: true },
-  { id: 'call6', rarity: 'common' },
-  { id: 'call7', rarity: 'common' },
-  { id: 'call8', rarity: 'uncommon' },
-  { id: 'twin', rarity: 'uncommon' },
-  { id: 'redraw', rarity: 'uncommon' },
-  { id: 'recall', rarity: 'common', dealer: true },
-  { id: 'lighten', rarity: 'uncommon', dealer: true },
-  { id: 'glimpse', rarity: 'common' },
-  { id: 'foresight', rarity: 'common' },
-  { id: 'reshuffle', rarity: 'common' },
-  { id: 'line17', rarity: 'uncommon', dealer: true },
-  { id: 'line18', rarity: 'uncommon', dealer: true },
-  { id: 'line19', rarity: 'uncommon', dealer: true },
-  { id: 'line20', rarity: 'common', dealer: true },
-  { id: 'reset21', rarity: 'uncommon', dealer: true },
-  { id: 'line22', rarity: 'common', dealer: true },
-  { id: 'line23', rarity: 'uncommon', dealer: true },
-  { id: 'line24', rarity: 'uncommon', dealer: true },
-  { id: 'line27', rarity: 'uncommon', dealer: true },
-  { id: 'line29', rarity: 'rare' },
-  { id: 'burn', rarity: 'uncommon', dealer: true },
-  { id: 'switch', rarity: 'uncommon' },
-  { id: 'force', rarity: 'uncommon', dealer: true },
-  { id: 'freeze', rarity: 'uncommon', dealer: true },
-  { id: 'shatter', rarity: 'uncommon', dealer: true },
-  { id: 'pickpocket', rarity: 'rare' },
-  { id: 'blindfold', rarity: 'rare' },
-  { id: 'heist', rarity: 'uncommon', dealer: true },
-  { id: 'gift', rarity: 'uncommon' },
-  { id: 'overload', rarity: 'rare' },
-  { id: 'rewind', rarity: 'uncommon' },
-  { id: 'swapLow', rarity: 'uncommon' },
-  { id: 'swapHigh', rarity: 'uncommon' },
-  { id: 'swapHands', rarity: 'rare' },
-  { id: 'redeal', rarity: 'uncommon' },
-  { id: 'barrier', rarity: 'uncommon', dealer: true },
-  { id: 'guard', rarity: 'common' },
-  { id: 'fortress', rarity: 'rare' },
-  { id: 'stakes', rarity: 'rare' },
-  { id: 'bounty', rarity: 'rare' },
-  { id: 'bullseye', rarity: 'rare' },
-  { id: 'safeExit', rarity: 'rare' },
-  { id: 'reinforce', rarity: 'uncommon' },
+  { id: 'precision', rarity: 'common', category: 'manipulation', dealer: true },
+  { id: 'feather', rarity: 'common', category: 'manipulation' },
+  { id: 'call1', rarity: 'common', category: 'manipulation' },
+  { id: 'call2', rarity: 'common', category: 'manipulation' },
+  { id: 'call3', rarity: 'common', category: 'manipulation' },
+  { id: 'call4', rarity: 'common', category: 'manipulation', dealer: true },
+  { id: 'call5', rarity: 'common', category: 'manipulation', dealer: true },
+  { id: 'call6', rarity: 'common', category: 'manipulation' },
+  { id: 'call7', rarity: 'common', category: 'manipulation' },
+  { id: 'call8', rarity: 'common', category: 'manipulation' },
+  { id: 'twin', rarity: 'uncommon', category: 'manipulation' },
+  { id: 'redraw', rarity: 'uncommon', category: 'recovery' },
+  { id: 'recall', rarity: 'common', category: 'recovery', dealer: true },
+  { id: 'lighten', rarity: 'uncommon', category: 'recovery', dealer: true },
+  { id: 'glimpse', rarity: 'common', category: 'intelligence' },
+  { id: 'foresight', rarity: 'common', category: 'intelligence' },
+  { id: 'reshuffle', rarity: 'common', category: 'manipulation' },
+  { id: 'line17', rarity: 'epic', category: 'ruleBreaker', dealer: true },
+  { id: 'line18', rarity: 'rare', category: 'ruleBreaker', dealer: true },
+  { id: 'line19', rarity: 'uncommon', category: 'ruleBreaker', dealer: true },
+  { id: 'line20', rarity: 'common', category: 'ruleBreaker', dealer: true },
+  { id: 'reset21', rarity: 'uncommon', category: 'ruleBreaker', dealer: true },
+  { id: 'line22', rarity: 'common', category: 'ruleBreaker', dealer: true },
+  { id: 'line23', rarity: 'uncommon', category: 'ruleBreaker', dealer: true },
+  { id: 'line24', rarity: 'rare', category: 'ruleBreaker', dealer: true },
+  { id: 'line27', rarity: 'rare', category: 'ruleBreaker', dealer: true },
+  { id: 'line29', rarity: 'epic', category: 'ruleBreaker' },
+  { id: 'burn', rarity: 'uncommon', category: 'attack', dealer: true },
+  { id: 'switch', rarity: 'uncommon', category: 'manipulation' },
+  { id: 'force', rarity: 'uncommon', category: 'attack', dealer: true },
+  { id: 'freeze', rarity: 'rare', category: 'attack', dealer: true },
+  { id: 'shatter', rarity: 'uncommon', category: 'attack', dealer: true },
+  { id: 'pickpocket', rarity: 'rare', category: 'utility' },
+  { id: 'blindfold', rarity: 'epic', category: 'defense' },
+  { id: 'heist', rarity: 'rare', category: 'attack', dealer: true },
+  { id: 'gift', rarity: 'rare', category: 'attack' },
+  { id: 'overload', rarity: 'legendary', category: 'attack' },
+  { id: 'rewind', rarity: 'uncommon', category: 'manipulation' },
+  { id: 'swapLow', rarity: 'uncommon', category: 'manipulation' },
+  { id: 'swapHigh', rarity: 'uncommon', category: 'manipulation' },
+  { id: 'swapHands', rarity: 'legendary', category: 'manipulation' },
+  { id: 'redeal', rarity: 'epic', category: 'manipulation' },
+  { id: 'barrier', rarity: 'uncommon', category: 'defense', dealer: true },
+  { id: 'guard', rarity: 'common', category: 'betting' },
+  { id: 'fortress', rarity: 'legendary', category: 'betting' },
+  { id: 'stakes', rarity: 'rare', category: 'betting' },
+  { id: 'bounty', rarity: 'epic', category: 'betting' },
+  { id: 'bullseye', rarity: 'epic', category: 'betting' },
+  { id: 'safeExit', rarity: 'rare', category: 'recovery' },
+  { id: 'reinforce', rarity: 'uncommon', category: 'utility' },
 ];
 
-export const RARITY_WEIGHT: Record<Rarity, number> = { common: 10, uncommon: 5, rare: 2 };
+/** Of the cards dealt to the player, the share of each rarity. */
+export const RARITY_SHARE: Record<Rarity, number> = { common: 0.45, uncommon: 0.3, rare: 0.15, epic: 0.08, legendary: 0.02 };
 export const rarityOf = (id: TrumpId) => TRUMPS.find((t) => t.id === id)!.rarity;
+export const categoryOf = (id: TrumpId) => TRUMPS.find((t) => t.id === id)!.category;
+const TIER_SIZE = Object.fromEntries(RARITIES.map((r) => [r, TRUMPS.filter((t) => t.rarity === r).length])) as Record<Rarity, number>;
+/** Chance of one card in a full deal: its rarity's share, split evenly in the tier. */
+export const dealWeight = (id: TrumpId): number => RARITY_SHARE[rarityOf(id)] / TIER_SIZE[rarityOf(id)];
 export const PLAYER_TRUMPS: TrumpId[] = TRUMPS.map((t) => t.id);
 export const DEALER_TRUMPS: TrumpId[] = TRUMPS.filter((t) => t.dealer).map((t) => t.id);
 /** A trump hand holds seven at most (the player's: a new one that comes with the hand full is discarded at once). */
@@ -190,13 +224,6 @@ const LINES: Partial<Record<TrumpId, number>> = {
 /** The target a line sets (Line 17…29, Reset 21); undefined for any other trump. */
 export const lineValue = (id: TrumpId): number | undefined => LINES[id];
 export const isTargetTrump = (id: TrumpId) => LINES[id] !== undefined;
-/**
- * The ten target cards are dealt at 4/10 of their rarity weight, so the family keeps about the
- * share the first four lines had (~8.6% of the player's trumps; it was 8.2%).
- */
-export const TARGET_DEAL_SCALE = 0.4;
-/** Integer dealing weight of a trump: its rarity weight ×10, or ×4 for a target card. */
-export const dealWeight = (id: TrumpId): number => RARITY_WEIGHT[rarityOf(id)] * Math.round((isTargetTrump(id) ? TARGET_DEAL_SCALE : 1) * 10);
 
 export type DuelEvent =
   | { t: 'draw'; side: Side; value: number }
@@ -324,7 +351,7 @@ export class Duel {
   private pickTrump(side: Side): TrumpId {
     const pool = TRUMPS.filter((t) => side === 'player' || t.dealer);
     const total = pool.reduce((a, t) => a + dealWeight(t.id), 0);
-    let r = this.rng(total);
+    let r = (this.rng(1_000_000) / 1_000_000) * total;
     for (const t of pool) {
       r -= dealWeight(t.id);
       if (r < 0) return t.id;

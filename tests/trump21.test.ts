@@ -71,7 +71,7 @@ describe('Trump 21', () => {
   });
 });
 
-import { ATTACK_TRUMPS, BONUS_ON_HIT, BULLSEYE_EXTRA, DEALER_TRUMPS, dealWeight, isTargetTrump, lineValue, MAX_TRUMPS, TRUMPS, type DuelEvent, type TrumpId } from '../src/games/trump21/rules';
+import { ATTACK_TRUMPS, BONUS_ON_HIT, BULLSEYE_EXTRA, CATEGORIES, DEALER_TRUMPS, dealWeight, isTargetTrump, lineValue, MAX_TRUMPS, RARITIES, RARITY_SHARE, TRUMPS, type DuelEvent, type TrumpId } from '../src/games/trump21/rules';
 
 describe('Trump 21 — trump variations', () => {
   const fresh = (seed: number, trumps: TrumpId[]) => {
@@ -170,7 +170,8 @@ describe('Trump 21 — trump variations', () => {
       d.start();
       for (const id of d.trumps.player) counts[id] = (counts[id] ?? 0) + 1;
     }
-    expect((counts.call5 ?? 0)).toBeGreaterThan((counts.bounty ?? 0) * 2.5);
+    expect((counts.call5 ?? 0)).toBeGreaterThan((counts.bounty ?? 0) * 1.5); // Common vs Epic
+    expect((counts.call5 ?? 0)).toBeGreaterThan((counts.fortress ?? 0) * 2.5); // Common vs Legendary
   });
 });
 
@@ -298,17 +299,6 @@ describe('Trump 21 — the swaps, Redeal, the new lines and the seven-trump hand
     }
   });
 
-  it('the target family keeps about its old share of the deal', () => {
-    const share = (dealer: boolean) => {
-      const pool = TRUMPS.filter((t) => !dealer || t.dealer).map((t) => t.id);
-      const all = pool.reduce((a, id) => a + dealWeight(id), 0);
-      return pool.filter(isTargetTrump).reduce((a, id) => a + dealWeight(id), 0) / all;
-    };
-    expect(share(false)).toBeGreaterThan(0.07);
-    expect(share(false)).toBeLessThan(0.11);
-    expect(share(true)).toBeLessThan(0.3);
-  });
-
   it('the new trumps are the player\'s; the swaps and Redeal are attacks', () => {
     for (const id of ['swapLow', 'swapHigh', 'swapHands', 'redeal', 'line29'] as TrumpId[]) expect(DEALER_TRUMPS).not.toContain(id);
     for (const id of ['swapLow', 'swapHigh', 'swapHands', 'redeal'] as TrumpId[]) expect(ATTACK_TRUMPS).toContain(id);
@@ -427,5 +417,62 @@ describe('Trickster Blackjack — Disarm, Forced Hit, Pickpocket and Safe Exit',
     w.start();
     expect(w.exited).toBe(false);
     expect(w.over).toBe(false);
+  });
+});
+
+describe('Trickster Blackjack — rarities and categories', () => {
+  it('every Trick Card has one of the five rarities and one of the eight categories', () => {
+    expect(RARITIES).toEqual(['common', 'uncommon', 'rare', 'epic', 'legendary']);
+    expect(CATEGORIES).toEqual(['attack', 'defense', 'manipulation', 'betting', 'intelligence', 'ruleBreaker', 'utility', 'recovery']);
+    for (const tr of TRUMPS) {
+      expect(RARITIES).toContain(tr.rarity);
+      expect(CATEGORIES).toContain(tr.category);
+    }
+    // every rarity and every category is used
+    for (const r of RARITIES) expect(TRUMPS.some((tr) => tr.rarity === r)).toBe(true);
+    for (const c of CATEGORIES) expect(TRUMPS.some((tr) => tr.category === c)).toBe(true);
+  });
+
+  it('deals 45% Common, 30% Uncommon, 15% Rare, 8% Epic and 2% Legendary', () => {
+    expect(RARITY_SHARE).toEqual({ common: 0.45, uncommon: 0.3, rare: 0.15, epic: 0.08, legendary: 0.02 });
+    const total = TRUMPS.reduce((a, tr) => a + dealWeight(tr.id), 0);
+    expect(total).toBeCloseTo(1, 9);
+    for (const r of RARITIES) {
+      const share = TRUMPS.filter((tr) => tr.rarity === r).reduce((a, tr) => a + dealWeight(tr.id), 0);
+      expect(share).toBeCloseTo(RARITY_SHARE[r], 9);
+    }
+    // one card of a higher tier is always rarer than one of a lower tier
+    const perCard = RARITIES.map((r) => dealWeight(TRUMPS.find((tr) => tr.rarity === r)!.id));
+    for (let i = 1; i < perCard.length; i++) expect(perCard[i]).toBeLessThan(perCard[i - 1]);
+  });
+
+  it('the cards dealt in play follow those shares', () => {
+    const n = 20000;
+    const got: Record<string, number> = {};
+    for (let i = 0; i < n; i++) {
+      const d = new Duel(seededRng(1000 + i));
+      d.start();
+      const r = TRUMPS.find((tr) => tr.id === d.trumps.player[0])!.rarity;
+      got[r] = (got[r] ?? 0) + 1;
+    }
+    for (const r of RARITIES) expect(Math.abs(got[r] / n - RARITY_SHARE[r])).toBeLessThan(0.012);
+  });
+
+  it('the dealer only gets its own cards, rarer ones still rarer', () => {
+    const pool = TRUMPS.filter((tr) => tr.dealer);
+    expect(pool.every((tr) => DEALER_TRUMPS.includes(tr.id))).toBe(true);
+    expect(pool.some((tr) => tr.id === 'safeExit' || tr.id === 'fortress')).toBe(false);
+  });
+
+  it('keeps the categories of the cards named so far', () => {
+    const cat = (id: TrumpId) => TRUMPS.find((tr) => tr.id === id)!.category;
+    expect(cat('shatter')).toBe('attack'); // Disarm
+    expect(cat('force')).toBe('attack'); // Forced Hit
+    expect(cat('pickpocket')).toBe('utility');
+    expect(cat('safeExit')).toBe('recovery');
+    expect(cat('barrier')).toBe('defense');
+    expect(cat('glimpse')).toBe('intelligence');
+    expect(cat('line17')).toBe('ruleBreaker');
+    expect(cat('stakes')).toBe('betting');
   });
 });

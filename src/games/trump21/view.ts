@@ -9,7 +9,8 @@ import { ICONS, type IconName } from '../../ui/icons';
 import { highlightCards, type SpotDef } from '../kit';
 import { TableGame } from '../tableGame';
 import type { GameCtx } from '../types';
-import { Duel, rarityOf, TRUMPS, type DuelEvent, type Side, type TrumpId } from './rules';
+import { CATEGORIES, categoryOf, Duel, RARITIES, rarityOf, TRUMPS, type DuelEvent, type Side, type TrumpId } from './rules';
+import { CAT_ICON, catInfo, rarityShare } from './categories';
 import { cardDataURL } from '../../table/cardFaces';
 import { bindTrump, centreIn, flyBonusTrump, trumpInner, type TrumpCardInfo } from './trumpUi';
 
@@ -133,9 +134,7 @@ addStrings(
     't21.bonusToast': '{name}: bonus Trick Card! HIT again for your card',
     't21.dealerBonus': "A Trick Card came out with the dealer's card",
     't21.blocked': 'Barrier! {name} was blocked',
-    'rar.common': 'Common',
-    'rar.uncommon': 'Uncommon',
-    'rar.rare': 'Rare',
+    't21.rarities': 'Rarities',
     't21.codex': 'All Trick Cards',
     't21.exit': 'Safe Exit: half your bet comes back',
     't21.exitBanner': 'SAFE EXIT',
@@ -154,7 +153,7 @@ addStrings(
       <h4>Winning</h4>
       <p>Closest to the <b>target</b> (21 unless a Trick Card changes it) without going over wins 1:1. If both bust, the lower total wins. <b>Ties go to you.</b> <b>Safe Exit</b> ends the round at once and half your bet comes back.</p>
       <h4>Trick Cards</h4>
-      <p>Each round you and the dealer get a Trick Card (up to <b>seven</b>, kept between rounds; one that comes with your hand full is discarded at once). Tap a Trick Card to play it any time on your turn; <b>press and hold it to read what it does</b> without playing it. There are {n} of them, common, uncommon and rare (gold border).</p>
+      <p>Each round you and the dealer get a Trick Card (up to <b>seven</b>, kept between rounds; one that comes with your hand full is discarded at once). Tap a Trick Card to play it any time on your turn; <b>press and hold it to read what it does</b> without playing it. There are {n} of them. Each has a <b>rarity</b>, its colour, which sets how often it is dealt, and a <b>category</b>, the badge in its corner, which tells what it is for.</p>
       <p><b>Bonus Trick Cards:</b> about one hit in five turns up a Trick Card instead of your card. It joins your hand with its own sound, the turn stays yours, and your next hit is a sure card, so the bonus never costs you your draw. The dealer's cards can bring a Trick Card along too.</p>
       <p>The dealer plays Trick Cards too! A <b>Barrier</b> blocks the next attack Trick Card played against its owner.</p>
       <p>Target cards set the line to 17, 18, 19, 20, 21, 22, 23, 24, 27 or 29.</p>`,
@@ -276,9 +275,7 @@ addStrings(
     't21.bonusToast': '{name}: Trick Card bônus! PEÇA de novo para receber sua carta',
     't21.dealerBonus': 'Saiu uma Trick Card com a carta do dealer',
     't21.blocked': 'Barreira! {name} foi bloqueada',
-    'rar.common': 'Comum',
-    'rar.uncommon': 'Incomum',
-    'rar.rare': 'Rara',
+    't21.rarities': 'Raridades',
     't21.codex': 'Todas as Trick Cards',
     't21.exit': 'Saída Segura: metade da aposta volta',
     't21.exitBanner': 'SAÍDA SEGURA',
@@ -297,7 +294,7 @@ addStrings(
       <h4>Vitória</h4>
       <p>Quem chegar mais perto do <b>alvo</b> (21, a não ser que uma Trick Card mude) sem passar ganha 1:1. Se os dois estourarem, vence o total menor. <b>Empate é seu.</b> A <b>Saída Segura</b> encerra a rodada na hora e metade da aposta volta.</p>
       <h4>Trick Cards</h4>
-      <p>A cada rodada você e o dealer ganham uma Trick Card (até <b>sete</b>, guardadas entre rodadas; uma que chega com a sua mão cheia é descartada na hora). Toque numa Trick Card para usá-la no seu turno; <b>segure-a para ler o que ela faz</b> sem usá-la. São {n}, entre comuns, incomuns e raras (borda dourada).</p>
+      <p>A cada rodada você e o dealer ganham uma Trick Card (até <b>sete</b>, guardadas entre rodadas; uma que chega com a sua mão cheia é descartada na hora). Toque numa Trick Card para usá-la no seu turno; <b>segure-a para ler o que ela faz</b> sem usá-la. São {n}. Cada uma tem uma <b>raridade</b>, a sua cor, que define com que frequência ela sai, e uma <b>categoria</b>, o selo no canto, que diz para que ela serve.</p>
       <p><b>Trick Cards bônus:</b> mais ou menos um pedido em cada cinco tira uma Trick Card no lugar da sua carta. Ela entra na sua mão com um som próprio, o turno continua seu e o próximo pedido é carta garantida, então o bônus nunca custa o seu saque. As cartas do dealer também podem trazer uma Trick Card junto.</p>
       <p>O dealer também usa Trick Cards! A <b>Barreira</b> bloqueia a próxima Trick Card de ataque usada contra quem a jogou.</p>
       <p>As Trick Cards de alvo levam a linha para 17, 18, 19, 20, 21, 22, 23, 24, 27 ou 29.</p>`,
@@ -432,12 +429,26 @@ export class Trump21View extends TableGame {
   }
 
   rules() {
-    const rows = TRUMPS.map(
-      (tr) =>
-        `<div class="codex-row" data-rarity="${tr.rarity}"><span class="trump mini" data-rarity="${tr.rarity}"><span class="tr-ic">${trumpFace(tr.id)}</span></span>` +
-        `<span><b>${this.trumpName(tr.id)}</b> <i>${t(`rar.${tr.rarity}`)}${tr.dealer ? ` · ${t('t21.dealerOnly')}` : ''}</i><br>${t(`tr.${tr.id}.d`)}</span></div>`,
+    // the five rarities, with their share of the deal
+    const legend = RARITIES.map(
+      (r) =>
+        `<div class="rar-row" data-rarity="${r}"><span class="rar-dot"></span><b>${t(`rar.${r}`)}</b><em>${rarityShare(r)}</em><small>${t(`rar.${r}.d`)}</small></div>`,
     ).join('');
-    return `${t('t21.rules', { n: TRUMPS.length })}<h4>${t('t21.codex')}</h4><p>${t('tu.hold')}</p><div class="codex">${rows}</div>`;
+    // the codex, by category, rarest last in each
+    const row = (tr: (typeof TRUMPS)[number]) =>
+      `<div class="codex-row" data-rarity="${tr.rarity}"><span class="trump mini" data-rarity="${tr.rarity}"><span class="tr-ic">${trumpFace(tr.id)}</span></span>` +
+      `<span><b>${this.trumpName(tr.id)}</b> <i>${t(`rar.${tr.rarity}`)}${tr.dealer ? ` · ${t('t21.dealerOnly')}` : ''}</i><br>${t(`tr.${tr.id}.d`)}</span></div>`;
+    const groups = CATEGORIES.map((c) => {
+      const cards = TRUMPS.filter((tr) => tr.category === c).sort((a, b) => RARITIES.indexOf(a.rarity) - RARITIES.indexOf(b.rarity));
+      return (
+        `<div class="codex-cat" data-cat="${c}"><span class="cc-ic">${CAT_ICON[c]}</span><b>${t(`cat.${c}`)}</b><small>${t(`cat.${c}.d`)}</small></div>` +
+        cards.map(row).join('')
+      );
+    }).join('');
+    return (
+      `${t('t21.rules', { n: TRUMPS.length })}<h4>${t('t21.rarities')}</h4><div class="rar-legend">${legend}</div>` +
+      `<h4>${t('t21.codex')}</h4><p>${t('tu.hold')}</p><div class="codex">${groups}</div>`
+    );
   }
 
   protected spotDefs(): SpotDef[] {
@@ -503,7 +514,7 @@ export class Trump21View extends TableGame {
   /** A trump's card and what it does (for the held card and the bonus flight). */
   private trumpInfo(id: TrumpId): TrumpCardInfo {
     const dealer = TRUMPS.find((x) => x.id === id)?.dealer;
-    return { face: trumpFace(id), name: this.trumpName(id), desc: t(`tr.${id}.d`), rarity: rarityOf(id), tag: dealer ? t('t21.dealerOnly') : undefined };
+    return { face: trumpFace(id), name: this.trumpName(id), desc: t(`tr.${id}.d`), rarity: rarityOf(id), cat: catInfo(categoryOf(id)), tag: dealer ? t('t21.dealerOnly') : undefined };
   }
 
   /** The player's trumps: a tap plays one on your turn, a press held shows what it does. */
@@ -521,7 +532,7 @@ export class Trump21View extends TableGame {
         b.dataset.id = id;
         b.dataset.rarity = rarityOf(id);
         b.dataset.i = String(i);
-        b.innerHTML = trumpInner({ face: trumpFace(id), name: this.trumpName(id) });
+        b.innerHTML = trumpInner({ face: trumpFace(id), name: this.trumpName(id), cat: catInfo(categoryOf(id)) });
         const usable = () => this.myTurn && !!this.resolveTurn && this.duel.canUse('player', id) && (id !== 'stakes' || this.g.wallet.canAfford(this.spots.get('bet').amount));
         bindTrump(b, {
           host: this.g.hud.root,

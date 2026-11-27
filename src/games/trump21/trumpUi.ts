@@ -38,12 +38,15 @@ export interface TrumpCardInfo {
   name: string;
   desc: string;
   rarity: Rarity;
+  /** Its category: the corner badge and, on the held card, its name. */
+  cat?: { id: string; icon: string; name: string };
   /** A line under the rarity (e.g. "the dealer can use it too"). */
   tag?: string;
 }
 
 /** The inside of a trump card, as in the hand. */
-export const trumpInner = (i: Pick<TrumpCardInfo, 'face' | 'name'>) => `<span class="tr-ic">${i.face}</span><span class="tr-name">${i.name}</span>`;
+export const trumpInner = (i: Pick<TrumpCardInfo, 'face' | 'name' | 'cat'>) =>
+  `${i.cat ? `<span class="tr-cat" data-cat="${i.cat.id}">${i.cat.icon}</span>` : ''}<span class="tr-ic">${i.face}</span><span class="tr-name">${i.name}</span>`;
 
 /** How long a press must last to read the card instead of playing it. */
 const HOLD_MS = 360;
@@ -66,7 +69,8 @@ export function showTrumpPeek(host: HTMLElement, anchor: HTMLElement, info: Trum
   el.dataset.rarity = info.rarity;
   el.innerHTML =
     `<div class="trump big" data-rarity="${info.rarity}">${trumpInner(info)}</div>` +
-    `<div class="tp-text"><b>${info.name}</b><i>${t(`rar.${info.rarity}`)}${info.tag ? ` · ${info.tag}` : ''}</i><p>${info.desc}</p>${note ? `<small>${note}</small>` : ''}</div>`;
+    `<div class="tp-text"><b>${info.name}</b><i>${t(`rar.${info.rarity}`)}${info.tag ? ` · ${info.tag}` : ''}</i>` +
+    `${info.cat ? `<span class="tp-cat" data-cat="${info.cat.id}">${info.cat.icon}${info.cat.name}</span>` : ''}<p>${info.desc}</p>${note ? `<small>${note}</small>` : ''}</div>`;
   host.appendChild(el);
   const hr = host.getBoundingClientRect();
   const ar = anchor.getBoundingClientRect();
