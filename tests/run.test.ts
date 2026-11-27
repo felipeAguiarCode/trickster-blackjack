@@ -3,7 +3,7 @@ import { seededRng } from '../src/core/rng';
 import { StackBank } from '../src/core/wallet';
 import { ACHIEVEMENTS, discovered, progress } from '../src/games/trump21/progress';
 import { Duel, MAX_TRUMPS, TRUMPS, type DuelEvent, type TrumpId } from '../src/games/trump21/rules';
-import { advance, BOSS, BOSS_RULES, bossRule, freeDuel, newRun, rewardChoices, stageIndex, stageStack, STAGES_PER_WORLD } from '../src/games/trump21/run';
+import { advance, BOSS, BOSS_RULES, bossRule, decided, forfeit, freeDuel, newRun, rewardChoices, stageIndex, stageStack, STAGES_PER_WORLD } from '../src/games/trump21/run';
 
 const spot = (player: number[], dealer: number[], trumps: { player?: TrumpId[]; dealer?: TrumpId[] } = {}, seed = 1) => {
   const d = new Duel(seededRng(seed));
@@ -76,6 +76,35 @@ describe('Trickster Run', () => {
     expect([r.world, r.stage]).toEqual([2, 0]);
     expect(r.bosses[2]).toBeDefined();
     expect(stageIndex(2, 0)).toBe(4);
+  });
+
+  it('a lost run starts over from scratch: 1-1, every stage locked, no Trick Cards', () => {
+    const r = newRun();
+    for (let i = 0; i < 6; i++) advance(r);
+    r.tricks = ['jackpot', 'mirror', 'scout'];
+    r.stash = ['lock'];
+    expect([r.world, r.stage]).toEqual([2, 2]);
+    // the run is lost: the next one is brand new
+    const next = newRun();
+    expect([next.world, next.stage]).toEqual([1, 0]);
+    expect(next.tricks).toEqual([]);
+    expect(next.stash).toEqual([]);
+    expect(next.rivalTricks).toEqual([]);
+    expect(Object.keys(next.bosses)).toEqual(['1']);
+  });
+
+  it('mid-round the saved run counts the wager as lost, so leaving the page undoes nothing', () => {
+    const r = newRun();
+    r.player = r.rival = 4000;
+    r.tricks = ['jackpot', 'mirror'];
+    // 200 bet: the stack shows 3,800; one of the two Trick Cards already played
+    const snap = forfeit(r, 3800, 200, ['mirror'], []);
+    expect([snap.player, snap.rival]).toEqual([3800, 4200]);
+    expect(snap.tricks).toEqual(['mirror']);
+    expect(r.rival).toBe(4000);
+    expect(decided(snap)).toBe(null);
+    expect(decided(forfeit(r, 0, 4000, [], []))).toBe('lost');
+    expect(decided({ ...r, rival: 3 })).toBe('won');
   });
 
   it('a Free Battle is one duel with stacks of its own and a rival drawn at random', () => {

@@ -3303,3 +3303,37 @@
 .lb-nav-it:active span {
   transform: scale(0.92);
 }
+
+/* the end of a run says what is lost: back to 1-1, and the hand */
+.ro-reset {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(1.4 * var(--u));
+  max-width: calc(84 * var(--u));
+  padding: calc(3 * var(--u)) calc(4 * var(--u));
+  border-radius: calc(3 * var(--u));
+  background: rgba(40, 6, 10, 0.6);
+  border: calc(0.3 * var(--u)) solid rgba(255, 120, 100, 0.45);
+  text-align: center;
+  font: 600 calc(3.8 * var(--u)) / 1.2 'Barlow Condensed';
+  color: #ffd9cf;
+}
+
+.ro-hand {
+  display: flex;
+  gap: calc(1.4 * var(--u));
+  height: calc(12 * var(--u));
+  margin-top: calc(0.8 * var(--u));
+}
+
+.ro-hand .trump {
+  width: calc(9 * var(--u));
+  height: 100%;
+  filter: grayscale(0.85) brightness(0.6);
+  transform: rotate(-4deg);
+}
+
+.ro-hand .trump:nth-child(even) {
+  transform: rotate(5deg);
+}

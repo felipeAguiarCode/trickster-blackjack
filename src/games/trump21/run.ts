@@ -80,6 +80,18 @@ export function enterStage(s: RunState) {
   s.rivalTricks = [];
 }
 
+/**
+ * The run as it stands if the round being played were lost: the stacks after the wager, and the
+ * wager already the rival's. It is what is saved while a round is on, so closing or reloading the
+ * page mid-round can't take a bad round back (nor the Trick Cards played in it).
+ */
+export function forfeit(s: RunState, stack: number, wager: number, tricks: TrumpId[], rivalTricks: TrumpId[]): RunState {
+  return { ...s, player: stack, rival: s.rival + wager, tricks: [...tricks], stash: [...s.stash], rivalTricks: [...rivalTricks] };
+}
+
+/** A saved stage that was already decided (the page closed on its last round): won, lost, or still on. */
+export const decided = (s: RunState): 'won' | 'lost' | null => (s.player < MIN_BET ? 'lost' : s.rival < MIN_BET ? 'won' : null);
+
 /** Moves the run on after a stage was won. */
 export function advance(s: RunState) {
   s.stage++;
@@ -222,6 +234,10 @@ addStrings(
     'run.over': 'RUN OVER',
     'run.reached': 'You reached {s}',
     'run.newBest': 'NEW RECORD!',
+    'run.reset': 'Back to the start: World 1, stage 1-1, every stage locked again.',
+    'run.lostHand': 'The {n} Trick Cards in your hand are lost.',
+    'run.lostOne': 'The Trick Card in your hand is lost.',
+    'run.lostNone': 'You start again with an empty hand.',
     'run.again': 'NEW RUN',
     'run.toTitle': 'TITLE',
     'run.bossFight': 'BOSS FIGHT',
@@ -293,6 +309,10 @@ addStrings(
     'run.over': 'FIM DA JORNADA',
     'run.reached': 'Você chegou a {s}',
     'run.newBest': 'NOVO RECORDE!',
+    'run.reset': 'De volta ao começo: Mundo 1, fase 1-1, todas as fases trancadas de novo.',
+    'run.lostHand': 'As {n} Trick Cards da sua mão foram perdidas.',
+    'run.lostOne': 'A Trick Card da sua mão foi perdida.',
+    'run.lostNone': 'Você recomeça com a mão vazia.',
     'run.again': 'NOVA JORNADA',
     'run.toTitle': 'INÍCIO',
     'run.bossFight': 'LUTA CONTRA O CHEFE',

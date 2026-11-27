@@ -318,10 +318,15 @@ export function showDuelResult(host: HTMLElement, won: boolean, foe: string, sfx
 /** The end of a run: how far it got, and the record. */
 export function showRunOver(host: HTMLElement, run: RunState, newBest: boolean, sfx: Sfx, on: { again: () => void; title: () => void }) {
   const best = loadBest();
+  // the Trick Cards the run carried (with any set aside for a Short Hands boss) are lost with it
+  const gone = [...run.tricks, ...run.stash];
+  const lost = gone.length;
+  const hand = lost ? `<div class="ro-hand">${gone.map((id) => card(id).outerHTML).join('')}</div>` : '';
   const el = h('div', 'screen runover live');
   el.innerHTML =
     `<div class="ro-title"><b>${t('run.over')}</b><small>${t('run.reached', { s: stageLabel(run.world, run.stage) })} · ${worldName(run.world)}</small></div>` +
     (newBest ? `<div class="ro-best new">${t('run.newBest')}</div>` : best ? `<div class="ro-best">${t('run.best', { s: stageLabel(best.world, best.stage) })}</div>` : '') +
+    `<div class="ro-reset"><span>${t('run.reset')}</span><span>${lost ? (lost === 1 ? t('run.lostOne') : t('run.lostHand', { n: lost })) : t('run.lostNone')}</span>${hand}</div>` +
     `<div class="ro-actions"><button class="vbtn green ro-again"><span class="face"><span class="txt">${t('run.again')}</span></span></button><button class="vbtn blue ro-title-btn"><span class="face"><span class="txt">${t('run.toTitle')}</span></span></button></div>`;
   host.appendChild(el);
   gsap.from(el.querySelector('.ro-title'), { scale: 1.6, opacity: 0, duration: 0.6, ease: 'power3.out' });

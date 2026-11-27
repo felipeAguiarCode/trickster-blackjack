@@ -6,7 +6,7 @@ import { setFavicon } from './ui/favicon';
 import { RunView } from './games/trump21/runView';
 import { progress as tracker } from './games/trump21/progress';
 import { MAX_TRUMPS } from './games/trump21/rules';
-import { advance, isBoss, loadRun, newRun, recordBest, rewardChoices, saveRun, stageIndex } from './games/trump21/run';
+import { advance, decided, isBoss, loadRun, newRun, recordBest, rewardChoices, saveRun, stageIndex, type RunState } from './games/trump21/run';
 import { AchievementToast, openAchievements, openMuseum } from './ui/collection';
 import { showDuelResult, showReward, showRunMap, showRunOver } from './ui/runScreens';
 import { GAMES } from './games/registry';
@@ -216,6 +216,9 @@ export class App {
     this.hud.setBetBar(null);
     this.switching = false;
     let run = loadRun();
+    // the page closed on a stage's last round: the stage is settled now (a lost run is over)
+    const done = run && decided(run);
+    if (run && done) return this.afterStage(run, done === 'won');
     if (!run) {
       run = newRun();
       saveRun(run);
@@ -247,6 +250,15 @@ export class App {
       showDuelResult(this.hud.root, won, view.foe, this.sfx, { again: () => void this.openGame('free'), title: () => void this.showLobby() });
       return;
     }
+    this.afterStage(run, won);
+  }
+
+  /**
+   * A stage of the run is decided. Won: the next stage, a Trick Card to pick, the map. Lost: the
+   * run is over for good. It is deleted, the record kept, and the next run starts from scratch at
+   * 1-1, every stage locked again and the hand of Trick Cards lost.
+   */
+  private afterStage(run: RunState, won: boolean) {
     if (won) {
       const boss = isBoss(run);
       const title = t(boss ? 'run.bossDown' : 'run.clear');

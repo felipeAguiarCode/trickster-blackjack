@@ -3,16 +3,18 @@ import { money, StackBank } from '../../core/wallet';
 import type { SpotDef } from '../kit';
 import type { GameCtx } from '../types';
 import { progress } from './progress';
-import { MAX_TRUMPS } from './rules';
+import { MAX_TRUMPS, type DuelEvent } from './rules';
 import {
   aggression,
   BOSS,
   bossRule,
   FEW_MOVES,
+  forfeit,
   freeDuel,
   isBoss,
   loadRun,
   MIN_BET,
+  recordBest,
   rivalName,
   saveRun,
   SHORT_HANDS,
@@ -170,13 +172,44 @@ export class RunView extends Trump21View {
     return net;
   }
 
+  /** What is on the table this round: the bet and any extra stake. */
+  private wager() {
+    let w = 0;
+    for (const s of this.spots.spots.values()) w += s.amount;
+    return w;
+  }
+
+  /**
+   * While a round of a run is played, the saved run counts its wager as lost and the Trick Cards
+   * played as gone (see `forfeit`): leaving the page mid-round never undoes a round.
+   */
+  private checkpoint() {
+    if (this.mode !== 'run' || !this.run) return;
+    saveRun(forfeit(this.run, this.bank.stack, this.wager(), this.duel.trumps.player, this.duel.trumps.dealer));
+  }
+
+  protected async playRound() {
+    this.checkpoint();
+    await super.playRound();
+  }
+
+  protected async place(id: string, amount: number) {
+    await super.place(id, amount);
+    this.checkpoint();
+  }
+
+  protected async applyEvents(evs: DuelEvent[]) {
+    await super.applyEvents(evs);
+    if (this.inRound) this.checkpoint();
+  }
+
   private save() {
     if (!this.run) return;
     this.run.tricks = [...this.duel.trumps.player];
     this.run.rivalTricks = [...this.duel.trumps.dealer];
     this.run.player = this.bank.stack;
-    // a Free Battle lives only while it is played
-    if (this.mode === 'run') saveRun(this.run);
+    // a Free Battle lives only while it is played; a lost run is never saved back
+    if (this.mode === 'run' && this.bank.stack >= MIN_BET) saveRun(this.run);
   }
 
   protected async afterRound() {
@@ -199,6 +232,11 @@ export class RunView extends Trump21View {
       this.g.sfx.win(true);
       await this.g.hud.banner(t(isBoss(run) ? 'run.bossDown' : 'run.clear'), this.label(), 'win', 1800);
     } else {
+      if (this.mode === 'run') {
+        // a lost run is gone at once: whatever happens next, the next run starts at 1-1, empty-handed
+        recordBest(run.world, run.stage);
+        saveRun(null);
+      }
       this.g.sfx.lose();
       await this.g.hud.banner(t('run.broke'), this.label(), 'lose', 1600);
     }

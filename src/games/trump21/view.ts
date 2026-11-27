@@ -707,7 +707,7 @@ export class Trump21View extends TableGame {
     );
   }
 
-  private async applyEvents(evs: DuelEvent[]) {
+  protected async applyEvents(evs: DuelEvent[]) {
     const { sfx, hud, cards, table, fx } = this.g;
     for (const e of evs) {
       switch (e.t) {
