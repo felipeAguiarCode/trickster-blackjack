@@ -11,7 +11,7 @@ Trickster Blackjack is a fork of [Villa Lago Casino](https://github.com/felipeAg
 ## Trump 21
 
 - One deck of eleven cards, **1 to 11**. Get closer to the target than the dealer without going over; the target starts at 21.
-- **50 Trick Cards** change the target, the draws and the stakes. Each has:
+- **69 Trick Cards** change the target, the draws and the stakes. Each has:
   - a **rarity**, its colour, which sets how often it is dealt: of the cards dealt, 45% are Common (grey), 30% Uncommon (green), 15% Rare (blue), 8% Epic (purple) and 2% Legendary (gold);
   - a **category**, the badge in its corner, which tells what it is for: Attack, Defense, Manipulation, Betting, Intelligence, Rule Breaker, Utility or Recovery. The codex in the rules lists the cards by category.
 - Among them:
@@ -22,12 +22,17 @@ Trickster Blackjack is a fork of [Villa Lago Casino](https://github.com/felipeAg
   - **Safe Exit** (Rare: leave the round at once and lose only half your bet);
   - **Low Swap / High Swap** (your lowest or highest card for the dealer's);
   - **Hand Swap** (the whole hands change places);
-  - **Redeal** (both hands back into the deck and dealt again, one card each in turn).
+  - **Redeal** (both hands back into the deck and dealt again, one card each in turn);
+  - the second wave, one or more in every category: Restock, Windfall, Trade, Copycat (Utility); Count, Scout (Intelligence); Raise / Lower the Bar, Wild Target, Sudden Death (Rule Breaker); Lock, Mirror, Immunity (Defense); Jinx, Purge (Attack); Bust Bounty, Jackpot (Betting); Undo, Mulligan (Recovery).
 - A hand holds up to **seven Trick Cards**. One that arrives when the hand is full shows on screen and is discarded.
 - About one hit in five turns up a **bonus Trick Card** instead of the card. It flies out of the deck with its own sound, the turn stays yours and the next hit is a sure card.
 - **Press and hold** a Trick Card to read what it does; a tap plays it.
 
-The table opens with a cardistry show picked at random, never the same one twice in a row. Cards are dealt from a sealed deck box with gold-foil print. Motion is physically modelled: cards fly low, land and slide on the felt with friction, and turn over by rolling on one edge; chips fly on ballistic arcs, bounce and wobble flat like coins. Levels follow an RPG curve (`src/core/progression.ts`). Text is in English by default with Portuguese available in the settings.
+The table opens with a cardistry show picked at random, never the same one twice in a row. Cards are dealt from a sealed deck box with gold-foil print. Motion is physically modelled: cards fly low, land and slide on the felt with friction, and turn over by rolling on one edge; chips fly on ballistic arcs, bounce and wobble flat like coins. The top bar holds the bankroll on the left and the settings gear and the menu (☰) on the right; there are no levels.
+
+**Card backs:** twelve original patterns in the styles of classic casino decks (Lake, Diamond, Fan, Ornate, Checker, Guilloché, Art Deco, Pinstripe, Honeycomb, Quatrefoil, Starlight, Casino Plain), each in any of twelve colours, picked in the settings. None carries a logo, a brand or a name (`src/table/cardBacks.ts`).
+
+Text is in English by default with Portuguese available in the settings.
 
 ## Run
 
@@ -35,7 +40,7 @@ The table opens with a cardistry show picked at random, never the same one twice
 npm install
 npm run dev            # http://127.0.0.1:5173
 npm run dev -- --host  # open from a phone on the same network
-npm run test           # Trump 21 rule tests and the level curve
+npm run test           # Trump 21 rule tests
 npm run build          # static site in dist/
 ```
 
@@ -53,6 +58,6 @@ All third-party assets are CC0 or open licensed; see [CREDITS.md](CREDITS.md). T
 
 ### Português
 
-Trickster Blackjack é um jogo de cartas 3D para celular em pé, feito com three.js. Ele é um fork do Villa Lago Casino e mantém só a mesa **Trump 21**: um duelo até 21 contra o dealer com um baralho de 1 a 11 e 50 Trick Cards. O verso das cartas e o estojo do baralho não têm logo.
+Trickster Blackjack é um jogo de cartas 3D para celular em pé, feito com three.js. Ele é um fork do Villa Lago Casino e mantém só a mesa **Trump 21**: um duelo até 21 contra o dealer com um baralho de 1 a 11 e 69 Trick Cards. Os versos têm 12 padrões e 12 cores. O verso das cartas e o estojo do baralho não têm logo.
 
 O jogo usa somente fichas fictícias, sem dinheiro real. Jogue no navegador em https://felipeaguiarcode.github.io/trickster-blackjack/ ou rode com `npm install` e `npm run dev`.

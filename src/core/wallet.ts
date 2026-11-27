@@ -1,5 +1,4 @@
 import { locale } from './i18n';
-import { levelBonus, xpForHand, xpForLevel } from './progression';
 
 /** Fictional chips only: no real money, no purchases. Persisted per browser. */
 
@@ -9,26 +8,24 @@ export const REFILL_BELOW = 1000;
 
 export interface WalletState {
   balance: number;
-  xp: number;
-  level: number;
   hands: number;
   biggestWin: number;
 }
 
 type Listener = (w: Wallet, delta: number) => void;
 
-export { xpForLevel };
 
 export class Wallet {
   s: WalletState;
   private listeners: Listener[] = [];
 
   constructor() {
-    this.s = { balance: START_BALANCE, xp: 0, level: 1, hands: 0, biggestWin: 0 };
+    this.s = { balance: START_BALANCE, hands: 0, biggestWin: 0 };
     try {
       const raw = localStorage.getItem(KEY);
       if (raw) {
-        const p = JSON.parse(raw);
+        // older saves also carried XP and a level; the game has no levels any more
+        const { xp: _xp, level: _level, ...p } = JSON.parse(raw);
         if (typeof p.balance === 'number' && isFinite(p.balance)) this.s = { ...this.s, ...p };
       }
     } catch {
@@ -71,26 +68,11 @@ export class Wallet {
     this.save(n);
   }
 
-  /** Records a finished hand; returns the new level when the player levelled up. */
-  addHand(wagered: number, net: number): { levelUp: number | null; bonus: number } {
+  /** Records a finished hand (hands played, biggest win). */
+  addHand(net: number) {
     this.s.hands++;
     if (net > this.s.biggestWin) this.s.biggestWin = net;
-    this.s.xp += xpForHand(wagered);
-    let levelUp: number | null = null;
-    let bonus = 0;
-    while (this.s.xp >= xpForLevel(this.s.level)) {
-      this.s.xp -= xpForLevel(this.s.level);
-      this.s.level++;
-      levelUp = this.s.level;
-      bonus += levelBonus(this.s.level);
-    }
-    if (bonus) this.s.balance += bonus;
-    this.save(bonus);
-    return { levelUp, bonus };
-  }
-
-  get xpFrac() {
-    return this.s.xp / xpForLevel(this.s.level);
+    this.save(0);
   }
 
   /** Free refill when the bankroll runs low. Returns the amount granted (0 if not eligible). */
@@ -103,7 +85,7 @@ export class Wallet {
   }
 
   reset() {
-    this.s = { balance: START_BALANCE, xp: 0, level: 1, hands: 0, biggestWin: 0 };
+    this.s = { balance: START_BALANCE, hands: 0, biggestWin: 0 };
     this.save(0);
   }
 }

@@ -82,9 +82,6 @@ export class Hud {
   readonly root: HTMLElement;
   private bankEl: HTMLElement;
   private bankVal: HTMLElement;
-  private xpFill: HTMLElement;
-  private lvA: HTMLElement;
-  private lvB: HTMLElement;
   readonly bubbles: HTMLElement;
   readonly labels: HTMLElement;
   private bannerEl: HTMLElement;
@@ -123,20 +120,20 @@ export class Hud {
       this.onPlus();
     };
     this.bankEl.append(this.bankVal, plus);
-    const xp = h('div', 'xp');
-    this.lvA = h('span', 'lv');
-    this.lvB = h('span', 'lv next');
-    const bar = h('div', 'bar');
-    this.xpFill = h('i');
-    bar.appendChild(this.xpFill);
-    xp.append(this.lvA, bar, this.lvB);
     const gear = h('button', 'round-btn live', ICONS.gear);
     gear.setAttribute('aria-label', t('aria.settings'));
     gear.onclick = () => {
       this.sfx.click();
       this.onGear();
     };
-    top.append(this.bankEl, xp, gear);
+    // the menu: a hamburger in the top right corner, next to the gear
+    const menu = h('button', 'round-btn menu-btn live', ICONS.menu);
+    menu.setAttribute('aria-label', t('aria.menu'));
+    menu.onclick = () => {
+      this.sfx.click();
+      this.openDrawer();
+    };
+    top.append(this.bankEl, h('span', 'top-gap'), gear, menu);
 
     this.bubbles = h('div');
     this.bubbles.id = 'bubbles';
@@ -152,8 +149,6 @@ export class Hud {
     this.betbarEl = h('div', 'betbar hidden');
 
 
-    const tab = h('button', 'sidetab live', ICONS.chevron);
-    tab.setAttribute('aria-label', t('aria.menu'));
     this.scrim = h('div', 'scrim');
     this.drawer = h('nav', 'drawer live');
     this.drawer.appendChild(h('h3', 'gold-text', 'TRICKSTER'));
@@ -172,13 +167,9 @@ export class Hud {
       };
       this.drawer.appendChild(b);
     }
-    tab.onclick = () => {
-      this.sfx.click();
-      this.openDrawer();
-    };
     this.scrim.onclick = () => this.closeDrawer();
 
-    root.append(this.labels, this.bubbles, top, this.bannerEl, this.toastEl, this.actionsEl, this.betbarEl, tab, this.scrim, this.drawer);
+    root.append(this.labels, this.bubbles, top, this.bannerEl, this.toastEl, this.actionsEl, this.betbarEl, this.scrim, this.drawer);
   }
 
   openDrawer() {
@@ -215,12 +206,6 @@ export class Hud {
       void this.bankEl.offsetWidth;
       this.bankEl.classList.add('flash');
     }
-  }
-
-  setXP(level: number, frac: number) {
-    this.lvA.textContent = String(level);
-    this.lvB.textContent = String(level + 1);
-    this.xpFill.style.width = `${Math.round(Math.min(1, frac) * 100)}%`;
   }
 
   pin(cls: string): Pin {

@@ -119,6 +119,52 @@ addStrings(
     'tr.bullseye.d': 'Win right on the target this round and it pays 3 to 1',
     'tr.reinforce': 'Reinforce',
     'tr.reinforce.d': 'Draw two new Trick Cards',
+    'tr.restock': 'Restock',
+    'tr.restock.d': 'Draw a new Trick Card',
+    'tr.count': 'Count',
+    'tr.count.d': 'See how many of the cards you can\'t see would keep you at or under the target',
+    'tr.raise': 'Raise the Bar',
+    'tr.raise.d': 'The target goes up by 1',
+    'tr.lower': 'Lower the Bar',
+    'tr.lower.d': 'The target goes down by 1',
+    'tr.scout': 'Scout',
+    'tr.scout.d': 'See the next three cards of the deck',
+    'tr.trade': 'Trade',
+    'tr.trade.d': 'Swap a random Trick Card of yours for a random one of the dealer\'s',
+    'tr.lock': 'Lock',
+    'tr.lock.d': 'Your Trick Cards can\'t be discarded or stolen this round',
+    'tr.bustBounty': 'Bust Bounty',
+    'tr.bustBounty.d': 'If the dealer goes over the target, your win pays one more',
+    'tr.undo': 'Undo',
+    'tr.undo.d': 'Return your last two cards to the deck',
+    'tr.mirror': 'Mirror',
+    'tr.mirror.d': 'Turns the dealer\'s next attack back on the dealer',
+    'tr.jinx': 'Jinx',
+    'tr.jinx.d': 'The dealer\'s next card is the highest one left in the deck',
+    'tr.copycat': 'Copycat',
+    'tr.copycat.d': 'Copy a random Trick Card from the dealer\'s hand',
+    'tr.mulligan': 'Mulligan',
+    'tr.mulligan.d': 'Your hand goes back to the deck and you are dealt two new cards',
+    'tr.wildTarget': 'Wild Target',
+    'tr.wildTarget.d': 'The target becomes a random number from 17 to 25',
+    'tr.purge': 'Purge',
+    'tr.purge.d': 'The dealer discards all its Trick Cards',
+    'tr.windfall': 'Windfall',
+    'tr.windfall.d': 'Draw three new Trick Cards',
+    'tr.suddenDeath': 'Sudden Death',
+    'tr.suddenDeath.d': 'The round ends now: no more cards for anyone',
+    'tr.jackpot': 'Jackpot',
+    'tr.jackpot.d': 'A win this round pays 5 to 1',
+    'tr.immunity': 'Immunity',
+    'tr.immunity.d': 'The dealer\'s attacks do nothing to you this round',
+    't21.count': '{safe} of the {of} cards you can\'t see keep you in',
+    't21.scout': 'Next cards: {list}',
+    't21.trade': 'You gave {gave} and got {got}',
+    't21.reflect': 'Mirror! {name} turns back on the dealer',
+    't21.purge': 'The dealer lost {n} Trick Cards',
+    't21.sudden': 'Sudden Death: the round ends now',
+    't21.immune': 'Immunity! {name} does nothing',
+    't21.locked': 'Lock! Your Trick Cards are safe from {name}',
     'tr.safeExit': 'Safe Exit',
     'tr.safeExit.d': 'Leave the round now and lose only half your bet',
     'tr.swapLow': 'Low Swap',
@@ -260,6 +306,52 @@ addStrings(
     'tr.bullseye.d': 'Vencer cravando o alvo nesta rodada paga 3 para 1',
     'tr.reinforce': 'Reforço',
     'tr.reinforce.d': 'Ganha duas Trick Cards novas',
+    'tr.restock': 'Reabastecer',
+    'tr.restock.d': 'Ganha uma Trick Card nova',
+    'tr.count': 'Contagem',
+    'tr.count.d': 'Mostra quantas das cartas que você não vê te manteriam dentro do alvo',
+    'tr.raise': 'Subir a Linha',
+    'tr.raise.d': 'O alvo sobe 1',
+    'tr.lower': 'Baixar a Linha',
+    'tr.lower.d': 'O alvo desce 1',
+    'tr.scout': 'Reconhecimento',
+    'tr.scout.d': 'Mostra as próximas três cartas do baralho',
+    'tr.trade': 'Escambo',
+    'tr.trade.d': 'Troca uma Trick Card sua, ao acaso, por uma do dealer',
+    'tr.lock': 'Cadeado',
+    'tr.lock.d': 'Suas Trick Cards não podem ser descartadas nem roubadas nesta rodada',
+    'tr.bustBounty': 'Prêmio de Estouro',
+    'tr.bustBounty.d': 'Se o dealer passar do alvo, sua vitória paga um a mais',
+    'tr.undo': 'Desfazer',
+    'tr.undo.d': 'Devolve suas duas últimas cartas ao baralho',
+    'tr.mirror': 'Espelho',
+    'tr.mirror.d': 'Devolve ao dealer o próximo ataque dele',
+    'tr.jinx': 'Azar',
+    'tr.jinx.d': 'A próxima carta do dealer é a mais alta que restou no baralho',
+    'tr.copycat': 'Imitador',
+    'tr.copycat.d': 'Copia uma Trick Card do dealer, ao acaso',
+    'tr.mulligan': 'Mão Nova',
+    'tr.mulligan.d': 'Sua mão volta ao baralho e você recebe duas cartas novas',
+    'tr.wildTarget': 'Alvo Surpresa',
+    'tr.wildTarget.d': 'O alvo vira um número ao acaso de 17 a 25',
+    'tr.purge': 'Expurgo',
+    'tr.purge.d': 'O dealer descarta todas as Trick Cards dele',
+    'tr.windfall': 'Bonança',
+    'tr.windfall.d': 'Ganha três Trick Cards novas',
+    'tr.suddenDeath': 'Morte Súbita',
+    'tr.suddenDeath.d': 'A rodada acaba agora: ninguém compra mais cartas',
+    'tr.jackpot': 'Jackpot',
+    'tr.jackpot.d': 'Uma vitória nesta rodada paga 5 para 1',
+    'tr.immunity': 'Imunidade',
+    'tr.immunity.d': 'Os ataques do dealer não fazem nada com você nesta rodada',
+    't21.count': '{safe} das {of} cartas que você não vê te mantêm dentro',
+    't21.scout': 'Próximas cartas: {list}',
+    't21.trade': 'Você deu {gave} e levou {got}',
+    't21.reflect': 'Espelho! {name} volta para o dealer',
+    't21.purge': 'O dealer perdeu {n} Trick Cards',
+    't21.sudden': 'Morte Súbita: a rodada acaba agora',
+    't21.immune': 'Imunidade! {name} não faz nada',
+    't21.locked': 'Cadeado! Suas Trick Cards estão a salvo de {name}',
     'tr.safeExit': 'Saída Segura',
     'tr.safeExit.d': 'Encerra voluntariamente a participação, perdendo apenas 50% da aposta',
     'tr.swapLow': 'Troca Baixa',
@@ -341,6 +433,50 @@ const NEW_ART = {
     '<rect x="1.3" y="11" width="7" height="11" rx="1.2" opacity=".55" transform="rotate(-12 4.8 16.5)"/><rect x="4.2" y="10.4" width="7" height="11" rx="1.2"/>' +
     '<rect x="15.7" y="11" width="7" height="11" rx="1.2" opacity=".55" transform="rotate(12 19.2 16.5)"/><rect x="12.8" y="10.4" width="7" height="11" rx="1.2"/></svg>',
   // the deck, dealing out to both sides again
+  // a card with an arrow dropping into it
+  restock: art('M6 9.4h12V22H6zM8.2 11.6v8.2h7.6v-8.2zM12 1.4l4 4.2h-2.6v3H10.6v-3H8z', true),
+  // tally marks, crossed
+  count: art('M4 4h2.2v16H4zM8.6 4h2.2v16H8.6zM13.2 4h2.2v16h-2.2zM17.8 4H20v16h-2.2zM2 14.6 22 7.4V10L2 17.2z'),
+  // binoculars
+  scout:
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6.4" cy="15.4" r="4.6"/><circle cx="17.6" cy="15.4" r="4.6"/><path d="M3.4 12.4 6.6 4h3.4v8.4zM20.6 12.4 17.4 4H14v8.4zM10 7.6h4v4.4h-4z"/></svg>',
+  // two cards changing places
+  trade:
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="9" width="8" height="12.5" rx="1.2"/><rect x="14" y="2.5" width="8" height="12.5" rx="1.2"/>' +
+    '<path d="M4.5 6.4h5V4l3.6 3.4-3.6 3.4V8.6h-5zM19.5 18.6h-5V21l-3.6-3.4 3.6-3.4v2.4h5z"/></svg>',
+  // a starburst
+  bustBounty: art('M12 1.5l2.2 5.6 5.8-2-2.6 5.4 5.1 3.1-5.8 1.4.9 6-4.9-3.5-3.5 4.9-.9-6L2.5 17l3.7-4.7L1.8 8.6l6 .3z'),
+  // an arrow turning back over two cards
+  undo: art('M8 3.4 2 8.9l6 5.5V11h6.4a3.6 3.6 0 0 1 0 7.2H9.6v3H14.4a6.6 6.6 0 0 0 0-13.2H8z'),
+  // a hand mirror with a glint
+  mirror:
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M12 1.5c4.4 0 7.5 3.8 7.5 8.3S16.4 18 12 18s-7.5-3.7-7.5-8.2S7.6 1.5 12 1.5zm0 2.4c-3 0-5.1 2.6-5.1 5.9s2.1 5.8 5.1 5.8 5.1-2.5 5.1-5.8S15 3.9 12 3.9z"/>' +
+    '<path d="M10.8 18h2.4v2.4H17v2.1H7v-2.1h3.8zM8.8 8.2l3.8-3 .9 1.1-3.8 3z"/></svg>',
+  // a black cat's head
+  jinx: art('M3.6 2.6l4.6 4.6a9.4 9.4 0 0 1 7.6 0l4.6-4.6v10c0 5.2-3.8 8.9-8.4 8.9s-8.4-3.7-8.4-8.9zM8.4 11.2l2.6 1.6-2.6 1.4zM15.6 11.2 13 12.8l2.6 1.4z', true),
+  // two cards alike, an equals sign under them
+  copycat:
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="2.5" width="8" height="12.5" rx="1.2"/><rect x="13.5" y="2.5" width="8" height="12.5" rx="1.2"/><path d="M7 17.4h10v2H7zM7 20.6h10v2H7z"/></svg>',
+  // a hand of two cards under a turning arrow
+  mulligan:
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.6a10 10 0 0 1 9.1 5.9l1.9-.9-.6 5.4-4.9-2.4 1.6-.8A7.3 7.3 0 0 0 12 4.3z"/>' +
+    '<rect x="3.4" y="9.6" width="7.4" height="11.4" rx="1.1" transform="rotate(-12 7.1 15.3)"/><rect x="10.6" y="9.8" width="7.4" height="11.4" rx="1.1" transform="rotate(10 14.3 15.5)"/></svg>',
+  // a die
+  wildTarget: art('M4.4 3h15.2c.8 0 1.4.6 1.4 1.4v15.2c0 .8-.6 1.4-1.4 1.4H4.4C3.6 21 3 20.4 3 19.6V4.4C3 3.6 3.6 3 4.4 3zM8 6.3a1.7 1.7 0 1 0 0 3.4 1.7 1.7 0 0 0 0-3.4zM16 6.3a1.7 1.7 0 1 0 0 3.4 1.7 1.7 0 0 0 0-3.4zM12 10.3a1.7 1.7 0 1 0 0 3.4 1.7 1.7 0 0 0 0-3.4zM8 14.3a1.7 1.7 0 1 0 0 3.4 1.7 1.7 0 0 0 0-3.4zM16 14.3a1.7 1.7 0 1 0 0 3.4 1.7 1.7 0 0 0 0-3.4z', true),
+  // three cards over a cross
+  purge:
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="2.6" width="6.6" height="10" rx="1" opacity=".55" transform="rotate(-14 6.3 7.6)"/><rect x="8.7" y="1.6" width="6.6" height="10" rx="1" opacity=".8"/><rect x="14.4" y="2.6" width="6.6" height="10" rx="1" opacity=".55" transform="rotate(14 17.7 7.6)"/>' +
+    '<path d="M7 14.6l1.8-1.8 3.2 3.2 3.2-3.2 1.8 1.8-3.2 3.2 3.2 3.2-1.8 1.8-3.2-3.2-3.2 3.2L7 21.8l3.2-3.2z"/></svg>',
+  // three new cards fanned out, a plus under them
+  windfall:
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.2" y="4.6" width="6.6" height="10.4" rx="1" transform="rotate(-16 5.5 9.8)"/><rect x="8.7" y="2.6" width="6.6" height="10.4" rx="1"/><rect x="15.2" y="4.6" width="6.6" height="10.4" rx="1" transform="rotate(16 18.5 9.8)"/>' +
+    '<path d="M11 15.6h2v2.6h2.6v2H13v2.6h-2v-2.6H8.4v-2H11z"/></svg>',
+  // an hourglass
+  suddenDeath: art('M5 2h14v2.2h-1.4c0 3.6-2.2 5.6-3.9 7.8 1.7 2.2 3.9 4.2 3.9 7.8H19V22H5v-2.2h1.4c0-3.6 2.2-5.6 3.9-7.8C8.6 9.8 6.4 7.8 6.4 4.2H5z'),
+  // a cut gem
+  jackpot: art('M6.4 3h11.2L22 9 12 21.6 2 9zM4.8 8.4h14.4l-.6-.9H5.4zM11.4 4.4h1.2v4h-1.2z', true),
+  // a shield with a star cut out of it
+  immunity: art('M12 1.5 20.5 5v6.6c0 5.2-3.6 9.6-8.5 11-4.9-1.4-8.5-5.8-8.5-11V5zM12 6.2l1.6 3.4 3.7.4-2.8 2.5.8 3.7L12 14.3l-3.3 1.9.8-3.7-2.8-2.5 3.7-.4z', true),
   safeExit:
     '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 1.8h11v5.6h-2.2V4H4.7v16h6.6v-3.4h2.2v5.6h-11z"/>' +
     '<path d="M4.7 4l5.4 1.6v14.6L4.7 20z" opacity=".55"/><path d="M11.6 10.8h6.2V7.6l4.7 4.4-4.7 4.4v-3.2h-6.2z"/></svg>',
@@ -400,6 +536,25 @@ const TRUMP_ICON: Record<TrumpId, { icon?: IconName; text?: string; svg?: string
   swapHands: { svg: NEW_ART.swapHands },
   redeal: { svg: NEW_ART.redeal },
   safeExit: { svg: NEW_ART.safeExit },
+  restock: { svg: NEW_ART.restock },
+  count: { svg: NEW_ART.count },
+  raise: { text: '+1' },
+  lower: { text: '−1' },
+  scout: { svg: NEW_ART.scout },
+  trade: { svg: NEW_ART.trade },
+  lock: { icon: 'lock' },
+  bustBounty: { svg: NEW_ART.bustBounty },
+  undo: { svg: NEW_ART.undo },
+  mirror: { svg: NEW_ART.mirror },
+  jinx: { svg: NEW_ART.jinx },
+  copycat: { svg: NEW_ART.copycat },
+  mulligan: { svg: NEW_ART.mulligan },
+  wildTarget: { svg: NEW_ART.wildTarget },
+  purge: { svg: NEW_ART.purge },
+  windfall: { svg: NEW_ART.windfall },
+  suddenDeath: { svg: NEW_ART.suddenDeath },
+  jackpot: { svg: NEW_ART.jackpot },
+  immunity: { svg: NEW_ART.immunity },
 };
 
 const trumpFace = (id: TrumpId) => {
@@ -757,7 +912,7 @@ export class Trump21View extends TableGame {
           }
           this.renderTrumps();
           if (e.side === 'player') {
-            if (rarityOf(e.id) === 'rare') this.g.sfx.win(false);
+            if (['rare', 'epic', 'legendary'].includes(rarityOf(e.id))) this.g.sfx.win(false);
             hud.toast(t('t21.gain', { name: this.trumpName(e.id) }), 1400);
             const last = this.rowEl?.lastElementChild as HTMLElement | null;
             last?.classList.add('fresh');
@@ -822,10 +977,44 @@ export class Trump21View extends TableGame {
           const z = this.g.stage.screenToTable(0.5, e.side === 'player' ? V.player : V.dealer).z;
           fx.glow(new THREE.Vector3(0, 0, z), 2.8, 1.6, 1.5, '#8fd0ff');
           fx.burst(new THREE.Vector3(0, 0.25, z), 50, '#cfefff');
-          hud.toast(t('t21.blocked', { name: this.trumpName(e.id) }), 1700);
+          const by = e.by === 'immunity' ? 't21.immune' : e.by === 'lock' ? 't21.locked' : 't21.blocked';
+          hud.toast(t(by, { name: this.trumpName(e.id) }), 1700);
           this.renderTrumps();
           break;
         }
+        case 'count':
+          sfx.play('fan', { vol: 0.5 });
+          hud.toast(t('t21.count', { safe: e.safe, of: e.of }), 2600);
+          break;
+        case 'scout':
+          sfx.play('fan', { vol: 0.5 });
+          hud.toast(t('t21.scout', { list: e.values.join(' · ') }), 2800);
+          this.updateNext();
+          break;
+        case 'trade':
+          sfx.play('shove', { vol: 0.5 });
+          this.renderTrumps();
+          hud.toast(t('t21.trade', { gave: this.trumpName(e.gave), got: this.trumpName(e.got) }), 2200);
+          break;
+        case 'reflect': {
+          sfx.barrier();
+          const z = this.g.stage.screenToTable(0.5, V.dealer).z;
+          fx.glow(new THREE.Vector3(0, 0, z), 2.8, 1.6, 1.5, '#e8d8ff');
+          hud.toast(t('t21.reflect', { name: this.trumpName(e.id) }), 1900);
+          break;
+        }
+        case 'purge': {
+          sfx.play('shove', { vol: 0.7 });
+          this.renderTrumps();
+          const z = this.g.stage.screenToTable(0.5, V.dealer).z;
+          fx.burst(new THREE.Vector3(0, 0.25, z), 70, '#c9a0ff');
+          hud.toast(t('t21.purge', { n: e.n }), 1900);
+          break;
+        }
+        case 'sudden':
+          sfx.play('chips', { vol: 0.6 });
+          hud.toast(t('t21.sudden'), 1900);
+          break;
         case 'stand':
           if (e.side === 'dealer') hud.toast(t('t21.dealerStands'), 900);
           break;

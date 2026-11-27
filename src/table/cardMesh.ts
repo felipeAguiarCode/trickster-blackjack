@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import type { Card } from '../core/cards';
-import type { BackColor } from '../core/settings';
-import { ATLAS_COLS, ATLAS_ROWS, renderAtlas, renderBack, renderFace } from './cardFaces';
+import type { BackColor, BackPattern } from '../core/settings';
+import { renderBack } from './cardBacks';
+import { ATLAS_COLS, ATLAS_ROWS, renderAtlas, renderFace } from './cardFaces';
 
 export const CARD_W = 0.63;
 export const CARD_H = 0.88;
@@ -140,9 +141,10 @@ export class CardFactory {
     private parent: THREE.Object3D,
     renderer: THREE.WebGLRenderer,
     back: BackColor,
+    pattern: BackPattern = 'lake',
   ) {
     this.aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-    this.setBack(back);
+    this.setBack(back, pattern);
   }
 
   private makeTex(cv: HTMLCanvasElement) {
@@ -153,9 +155,9 @@ export class CardFactory {
     return t;
   }
 
-  setBack(color: BackColor) {
+  setBack(color: BackColor, pattern: BackPattern = 'lake') {
     const old = this.backTexture;
-    this.backTexture = this.makeTex(renderBack(color));
+    this.backTexture = this.makeTex(renderBack(color, pattern));
     for (const m of this.backMats) {
       m.map = this.backTexture;
       m.needsUpdate = true;

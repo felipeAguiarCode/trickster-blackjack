@@ -178,50 +178,8 @@ button {
   filter: drop-shadow(0 calc(0.35 * var(--u)) 0 rgba(0, 0, 0, 0.35));
 }
 
-.xp {
+.top-gap {
   flex: 1;
-  display: flex;
-  align-items: center;
-  height: calc(10 * var(--u));
-}
-
-.xp .lv {
-  position: relative;
-  z-index: 1;
-  flex: 0 0 auto;
-  width: calc(9.8 * var(--u));
-  height: calc(9.8 * var(--u));
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  font: 700 calc(5.2 * var(--u))/1 'Barlow Condensed';
-  background: radial-gradient(circle at 40% 30%, #76b6ff, #1b60d8 60%, #0c368a);
-  border: calc(0.6 * var(--u)) solid #e2c179;
-  box-shadow: 0 calc(0.5 * var(--u)) calc(1 * var(--u)) rgba(0, 0, 0, 0.5);
-  text-shadow: 0 calc(0.3 * var(--u)) 0 rgba(0, 0, 0, 0.45);
-}
-
-.xp .lv.next {
-  background: radial-gradient(circle at 40% 30%, #6c5c49, #2b2118 70%);
-}
-
-.xp .bar {
-  flex: 1;
-  height: calc(3.8 * var(--u));
-  margin: 0 calc(-1.4 * var(--u));
-  border-radius: calc(2 * var(--u));
-  overflow: hidden;
-  background: #0b182c;
-  border: calc(0.45 * var(--u)) solid #b8954a;
-  box-shadow: inset 0 calc(0.4 * var(--u)) calc(0.6 * var(--u)) rgba(0, 0, 0, 0.6);
-}
-
-.xp .bar i {
-  display: block;
-  height: 100%;
-  width: 0;
-  background: linear-gradient(#86c6ff, #2c72e2 55%, #1a4db0);
-  transition: width 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 .round-btn {
@@ -752,43 +710,21 @@ button {
   gap: calc(3.2 * var(--u));
 }
 
-/* ---------------------------------------------------------------- side tab */
-.sidetab {
-  position: absolute;
-  left: 0;
-  bottom: calc(env(safe-area-inset-bottom) + calc(30 * var(--u)));
-  width: calc(6.4 * var(--u));
-  height: calc(19 * var(--u));
-  border-radius: 0 calc(3.2 * var(--u)) calc(3.2 * var(--u)) 0;
-  display: grid;
-  place-items: center;
-  background: rgba(24, 40, 30, 0.82);
-  border: calc(0.4 * var(--u)) solid rgba(226, 193, 121, 0.55);
-  border-left: 0;
-  z-index: 6;
-}
-
-.sidetab svg {
-  width: calc(5 * var(--u));
-  height: calc(5 * var(--u));
-  fill: #e9e3d2;
-}
-
 /* ---------------------------------------------------------------- drawer */
 .drawer {
   position: absolute;
   top: 0;
   bottom: 0;
-  left: 0;
+  right: 0;
   width: calc(62 * var(--u));
   padding: calc(max(calc(3 * var(--u)), env(safe-area-inset-top)) + calc(18 * var(--u))) calc(5 * var(--u)) calc(5 * var(--u));
   display: flex;
   flex-direction: column;
   gap: calc(3 * var(--u));
-  background: linear-gradient(90deg, rgba(6, 12, 24, 0.97), rgba(10, 18, 34, 0.94));
-  border-right: calc(0.5 * var(--u)) solid #c9a35a;
-  box-shadow: calc(2 * var(--u)) 0 calc(6 * var(--u)) rgba(0, 0, 0, 0.6);
-  transform: translateX(-105%);
+  background: linear-gradient(270deg, rgba(6, 12, 24, 0.97), rgba(10, 18, 34, 0.94));
+  border-left: calc(0.5 * var(--u)) solid #c9a35a;
+  box-shadow: calc(-2 * var(--u)) 0 calc(6 * var(--u)) rgba(0, 0, 0, 0.6);
+  transform: translateX(105%);
   transition: transform 0.35s cubic-bezier(0.2, 0.9, 0.2, 1);
   z-index: 15;
 }
@@ -930,6 +866,75 @@ button {
   border-bottom: calc(0.25 * var(--u)) solid rgba(230, 194, 122, 0.18);
   font: 600 calc(5 * var(--u))/1 'Barlow Condensed';
   letter-spacing: 0.03em;
+}
+
+.row.stack {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+/* the card back picker: twelve patterns, twelve colours */
+.backpick {
+  display: flex;
+  flex-direction: column;
+  gap: calc(2 * var(--u));
+}
+
+.bp-patterns {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: calc(1.6 * var(--u));
+}
+
+.bp-patterns button {
+  padding: 0;
+  border-radius: calc(1.2 * var(--u));
+  border: calc(0.5 * var(--u)) solid transparent;
+  background: none;
+  line-height: 0;
+}
+
+.bp-patterns button img {
+  width: 100%;
+  border-radius: calc(0.8 * var(--u));
+}
+
+.bp-patterns button.on {
+  border-color: #f2d488;
+  box-shadow: 0 0 calc(2 * var(--u)) rgba(242, 212, 136, 0.7);
+}
+
+.bp-name {
+  font: 600 calc(3.8 * var(--u)) / 1 'Barlow Condensed';
+  letter-spacing: 0.06em;
+  color: #e6c27a;
+  text-align: center;
+}
+
+.bp-colors {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: calc(1.6 * var(--u));
+}
+
+.bp-colors button {
+  height: calc(8 * var(--u));
+  padding: 0;
+  border-radius: calc(1.6 * var(--u));
+  border: calc(0.5 * var(--u)) solid rgba(230, 194, 122, 0.25);
+  background: none;
+  overflow: hidden;
+}
+
+.bp-colors button .swatch {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.bp-colors button.on {
+  border-color: #f2d488;
+  box-shadow: 0 0 calc(2 * var(--u)) rgba(242, 212, 136, 0.7);
 }
 
 .seg {

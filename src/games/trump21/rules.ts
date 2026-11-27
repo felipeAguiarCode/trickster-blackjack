@@ -83,7 +83,27 @@ export type TrumpId =
   | 'bullseye'
   | 'safeExit'
   // supply
-  | 'reinforce';
+  | 'reinforce'
+  // the second wave of Trick Cards (one or more in every category)
+  | 'restock'
+  | 'count'
+  | 'raise'
+  | 'lower'
+  | 'scout'
+  | 'trade'
+  | 'lock'
+  | 'bustBounty'
+  | 'undo'
+  | 'mirror'
+  | 'jinx'
+  | 'copycat'
+  | 'mulligan'
+  | 'wildTarget'
+  | 'purge'
+  | 'windfall'
+  | 'suddenDeath'
+  | 'jackpot'
+  | 'immunity';
 
 export type Rarity = 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary';
 export const RARITIES: Rarity[] = ['common', 'uncommon', 'rare', 'epic', 'legendary'];
@@ -168,6 +188,25 @@ export const TRUMPS: TrumpInfo[] = [
   { id: 'bullseye', rarity: 'epic', category: 'betting' },
   { id: 'safeExit', rarity: 'rare', category: 'recovery' },
   { id: 'reinforce', rarity: 'uncommon', category: 'utility' },
+  { id: 'restock', rarity: 'common', category: 'utility' },
+  { id: 'count', rarity: 'common', category: 'intelligence' },
+  { id: 'raise', rarity: 'common', category: 'ruleBreaker' },
+  { id: 'lower', rarity: 'common', category: 'ruleBreaker' },
+  { id: 'scout', rarity: 'uncommon', category: 'intelligence' },
+  { id: 'trade', rarity: 'uncommon', category: 'utility' },
+  { id: 'lock', rarity: 'uncommon', category: 'defense' },
+  { id: 'bustBounty', rarity: 'uncommon', category: 'betting' },
+  { id: 'undo', rarity: 'uncommon', category: 'recovery' },
+  { id: 'mirror', rarity: 'rare', category: 'defense' },
+  { id: 'jinx', rarity: 'rare', category: 'attack' },
+  { id: 'copycat', rarity: 'rare', category: 'utility' },
+  { id: 'mulligan', rarity: 'rare', category: 'recovery' },
+  { id: 'wildTarget', rarity: 'rare', category: 'ruleBreaker' },
+  { id: 'purge', rarity: 'epic', category: 'attack' },
+  { id: 'windfall', rarity: 'epic', category: 'utility' },
+  { id: 'suddenDeath', rarity: 'epic', category: 'ruleBreaker' },
+  { id: 'jackpot', rarity: 'legendary', category: 'betting' },
+  { id: 'immunity', rarity: 'legendary', category: 'defense' },
 ];
 
 /** Of the cards dealt to the player, the share of each rarity. */
@@ -207,7 +246,12 @@ export const ATTACK_TRUMPS: TrumpId[] = [
   'swapHigh',
   'swapHands',
   'redeal',
+  'trade',
+  'jinx',
+  'purge',
 ];
+/** Trick Cards that take the opponent's Trick Cards: a Lock stops them. */
+const TRICK_THEFT: TrumpId[] = ['shatter', 'pickpocket', 'trade', 'purge'];
 export const isAttackTrump = (id: TrumpId) => ATTACK_TRUMPS.includes(id);
 const LINES: Partial<Record<TrumpId, number>> = {
   line17: 17,
@@ -236,7 +280,19 @@ export type DuelEvent =
   /** Heist / Gift: a card goes from one hand to the other. */
   | { t: 'move'; from: Side; to: Side; value: number }
   /** `side`'s Barrier stopped the opponent's attack trump `id`. */
-  | { t: 'blocked'; side: Side; id: TrumpId }
+  | { t: 'blocked'; side: Side; id: TrumpId; by?: 'barrier' | 'immunity' | 'lock' }
+  /** Count: how many of the cards the player can't see would keep the hand at or under the target. */
+  | { t: 'count'; safe: number; of: number }
+  /** Scout: the next three cards of the deck, top first. */
+  | { t: 'scout'; values: number[] }
+  /** Trade: one Trick Card of each side changed hands. */
+  | { t: 'trade'; side: Side; gave: TrumpId; got: TrumpId }
+  /** Mirror: the dealer's attack `id` was turned back on the dealer. */
+  | { t: 'reflect'; id: TrumpId }
+  /** Purge: the dealer lost all its `n` Trick Cards. */
+  | { t: 'purge'; n: number }
+  /** Sudden Death: the round ends now. */
+  | { t: 'sudden' }
   /**
    * Low Swap / High Swap (`a`: the card `side` gave, `b`: the one it took, each to the other's
    * place in the hand) or Hand Swap (the two hands change places).
@@ -280,6 +336,16 @@ export class Duel {
   bullseye = false;
   /** Safe Exit: the player left the round (it is over; half of every stake comes back). */
   exited = false;
+  /** Lock: the player's Trick Cards can't be discarded or stolen this round. */
+  locked = false;
+  /** Mirror: the dealer's next attack Trick Card is turned back on the dealer. */
+  mirror = false;
+  /** Immunity: no attack Trick Card of the dealer's works on the player this round. */
+  immune = false;
+  /** Jinx: the dealer's next card is the highest one left in the deck. */
+  jinx = false;
+  /** Bust Bounty: a win while the dealer is over the target pays one more. */
+  bustBounty = false;
   /** The player's last hit drew a bonus trump instead of a card: still the player's turn. */
   lastHitBonus = false;
   private sure = false;
@@ -323,6 +389,11 @@ export class Duel {
   }
 
   private give(side: Side, value?: number): number | null {
+    if (value === undefined && side === 'dealer' && this.jinx && this.deck.length) {
+      // Jinx: the dealer's next card is the highest one left
+      this.jinx = false;
+      value = Math.max(...this.deck);
+    }
     let v: number | undefined;
     if (value !== undefined) {
       const i = this.deck.indexOf(value);
@@ -394,6 +465,11 @@ export class Duel {
     this.barrier = { player: false, dealer: false };
     this.bullseye = false;
     this.exited = false;
+    this.locked = false;
+    this.mirror = false;
+    this.immune = false;
+    this.jinx = false;
+    this.bustBounty = false;
     this.lastHitBonus = false;
     this.sure = false;
     this.stood = { player: false, dealer: false };
@@ -472,6 +548,42 @@ export class Duel {
         return side === 'player';
       case 'safeExit':
         return side === 'player' && !this.over;
+      case 'restock':
+      case 'windfall':
+        return side === 'player';
+      case 'count':
+      case 'scout':
+        return side === 'player' && this.deck.length > 0;
+      case 'raise':
+        return this.target < 30;
+      case 'lower':
+        return this.target > 15;
+      case 'trade':
+        // this card leaves the hand first: another one must stay to give
+        return side === 'player' && this.trumps[side].length >= 2 && this.trumps[other].length > 0;
+      case 'lock':
+        return side === 'player' && !this.locked;
+      case 'bustBounty':
+        return side === 'player' && !this.bustBounty;
+      case 'undo':
+        return me.length >= 3;
+      case 'mirror':
+        return side === 'player' && !this.mirror;
+      case 'jinx':
+        return side === 'player' && !this.jinx && this.deck.length > 0;
+      case 'copycat':
+      case 'purge':
+        return side === 'player' && this.trumps[other].length > 0;
+      case 'mulligan':
+        return me.length > 0 && this.deck.length + me.length >= 2;
+      case 'wildTarget':
+        return true;
+      case 'suddenDeath':
+        return side === 'player' && !this.over;
+      case 'jackpot':
+        return side === 'player' && this.winMult < 5;
+      case 'immunity':
+        return side === 'player' && !this.immune;
       case 'precision':
       case 'feather':
         return this.deck.length > 0;
@@ -520,22 +632,46 @@ export class Duel {
     hand.splice(i, 1);
     this.emit({ t: 'trump', side, id, ok: true });
     const other: Side = side === 'player' ? 'dealer' : 'player';
-    const drew = () => (this.stood = { player: false, dealer: false });
-    if (this.barrier[other] && isAttackTrump(id)) {
-      // the opponent's Barrier takes the hit: the trump is spent for nothing
-      this.barrier[other] = false;
-      this.emit({ t: 'blocked', side: other, id });
+    const attack = isAttackTrump(id);
+    if (side === 'dealer' && this.immune && attack) {
+      // Immunity: the dealer's attacks do nothing this round
+      this.emit({ t: 'blocked', side: 'player', id, by: 'immunity' });
       return this.flush();
     }
+    if (this.barrier[other] && attack) {
+      // the opponent's Barrier takes the hit: the trump is spent for nothing
+      this.barrier[other] = false;
+      this.emit({ t: 'blocked', side: other, id, by: 'barrier' });
+      return this.flush();
+    }
+    if (side === 'dealer' && this.mirror && attack) {
+      // Mirror: the attack turns back, played as the player's on the dealer
+      this.mirror = false;
+      this.emit({ t: 'reflect', id });
+      if (this.canUse('player', id)) this.effect('player', id);
+      return this.flush();
+    }
+    if (side === 'dealer' && this.locked && TRICK_THEFT.includes(id)) {
+      this.emit({ t: 'blocked', side: 'player', id, by: 'lock' });
+      return this.flush();
+    }
+    this.effect(side, id);
+    return this.flush();
+  }
+
+  /** What a Trick Card does, played by `side`. */
+  private effect(side: Side, id: TrumpId) {
+    const other: Side = side === 'player' ? 'dealer' : 'player';
+    const drew = () => (this.stood = { player: false, dealer: false });
     if (CALLS[id] !== undefined) {
       this.give(side, CALLS[id]);
       drew();
-      return this.flush();
+      return;
     }
     if (LINES[id] !== undefined) {
       this.target = LINES[id]!;
       this.emit({ t: 'target', n: this.target });
-      return this.flush();
+      return;
     }
     switch (id) {
       case 'precision': {
@@ -734,8 +870,99 @@ export class Duel {
         this.stood = { player: true, dealer: true };
         this.emit({ t: 'exit', side });
         break;
+      case 'restock':
+        this.grant(side, 1);
+        break;
+      case 'windfall':
+        this.grant(side, 1);
+        this.grant(side, 1);
+        this.grant(side, 1);
+        break;
+      case 'count': {
+        // the cards the player can't see: the deck, and the dealer's face-down card unless glimpsed
+        const unseen = [...this.deck, ...(this.glimpsed || !this.dealer.length ? [] : [this.dealer[0]])];
+        const room = this.target - this.total(side);
+        this.emit({ t: 'count', safe: unseen.filter((v) => v <= room).length, of: unseen.length });
+        break;
+      }
+      case 'scout':
+        this.knownTop = true;
+        this.emit({ t: 'scout', values: this.deck.slice(0, 3) });
+        break;
+      case 'raise':
+      case 'lower':
+        this.target += id === 'raise' ? 1 : -1;
+        this.emit({ t: 'target', n: this.target });
+        break;
+      case 'wildTarget': {
+        let n = this.target;
+        while (n === this.target) n = 17 + this.rng(9);
+        this.target = n;
+        this.emit({ t: 'target', n });
+        break;
+      }
+      case 'trade': {
+        const mine = this.trumps[side];
+        const theirs = this.trumps[other];
+        const i = this.rng(mine.length);
+        const j = this.rng(theirs.length);
+        const gave = mine[i];
+        const got = theirs[j];
+        mine[i] = got;
+        theirs[j] = gave;
+        this.emit({ t: 'trade', side, gave, got });
+        break;
+      }
+      case 'copycat': {
+        const list = this.trumps[other];
+        const copy = list[this.rng(list.length)];
+        if (this.trumps[side].length < MAX_TRUMPS) {
+          this.trumps[side].push(copy);
+          this.emit({ t: 'gain', side, id: copy });
+        } else this.emit({ t: 'overflow', side, id: copy });
+        break;
+      }
+      case 'purge': {
+        const n = this.trumps[other].length;
+        this.trumps[other] = [];
+        this.emit({ t: 'purge', n });
+        break;
+      }
+      case 'lock':
+        this.locked = true;
+        break;
+      case 'mirror':
+        this.mirror = true;
+        break;
+      case 'immunity':
+        this.immune = true;
+        break;
+      case 'jinx':
+        this.jinx = true;
+        break;
+      case 'bustBounty':
+        this.bustBounty = true;
+        break;
+      case 'jackpot':
+        this.winMult = 5;
+        break;
+      case 'undo':
+        this.giveBack(side);
+        this.giveBack(side);
+        drew();
+        break;
+      case 'mulligan':
+        // the whole hand back into the deck, then two new cards
+        while (this[side].length) this.giveBack(side);
+        this.give(side);
+        this.give(side);
+        drew();
+        break;
+      case 'suddenDeath':
+        this.stood = { player: true, dealer: true };
+        this.emit({ t: 'sudden' });
+        break;
     }
-    return this.flush();
   }
 
   /** 1 player wins, -1 dealer wins. Closest to the target wins; over the target busts; ties go to the player. */
@@ -752,7 +979,11 @@ export class Duel {
 
   /** What a win pays (to 1): 1, 2 with Bounty, plus BULLSEYE_EXTRA when Bullseye lands exactly on the target. */
   get winPays() {
-    return this.winMult + (this.bullseye && this.total('player') === this.target ? BULLSEYE_EXTRA : 0);
+    return (
+      this.winMult +
+      (this.bullseye && this.total('player') === this.target ? BULLSEYE_EXTRA : 0) +
+      (this.bustBounty && this.total('dealer') > this.target ? 1 : 0)
+    );
   }
 
   /** Amount returned on a stake (stake already includes the Stakes Up raise). */

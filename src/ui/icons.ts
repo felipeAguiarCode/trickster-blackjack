@@ -31,6 +31,7 @@ export const ICONS = {
   deal: svg(
     '<rect x="3" y="5.5" width="10" height="14" rx="1.6" transform="rotate(-12 8 12.5)"/><rect x="10" y="4" width="10.5" height="15" rx="1.6" fill="#fff" stroke="#2c7a14" stroke-width="1.4" transform="rotate(10 15 11.5)"/>',
   ),
+  menu: svg('<rect x="3.5" y="5" width="17" height="2.6" rx="1.3"/><rect x="3.5" y="10.7" width="17" height="2.6" rx="1.3"/><rect x="3.5" y="16.4" width="17" height="2.6" rx="1.3"/>'),
   chevron: svg('<path d="M8.6 3.4 17.2 12l-8.6 8.6-2.4-2.4L12.4 12 6.2 5.8z"/>'),
   home: svg('<path d="M12 3 2.5 11h2.8v9.5h5.2v-6h3v6h5.2V11h2.8z"/>'),
   info: svg('<path fill-rule="evenodd" d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm-1.4 8.2h2.8V17h-2.8zm1.4-4.3a1.7 1.7 0 1 1 0 3.4 1.7 1.7 0 0 1 0-3.4z"/>'),

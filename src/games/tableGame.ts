@@ -7,7 +7,7 @@ import { shuffleShow } from '../table/shuffle';
 import type { FeltKey } from '../table/table';
 import type { BtnSpec, Pin } from '../ui/hud';
 import type { Paytable } from '../ui/paytable';
-import { BetSpots, CardTable, finishXP, fromElement, resultBanner, type SpotDef } from './kit';
+import { BetSpots, CardTable, fromElement, recordHand, resultBanner, type SpotDef } from './kit';
 import type { GameCtx, GameView } from './types';
 
 export const CHIP_ROW = [5, 25, 100, 500, 1000];
@@ -326,8 +326,8 @@ export abstract class TableGame implements GameView {
     await Promise.all(jobs);
     if (!opts.credited) wallet.credit(back);
     const net = back - wager;
-    const banner = resultBanner(this.g, net, wager, opts);
-    await finishXP(this.g, wager, net, banner);
+    void resultBanner(this.g, net, wager, opts);
+    recordHand(this.g, net);
     return net;
   }
 

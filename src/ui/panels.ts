@@ -1,6 +1,6 @@
 import { getLang, t } from '../core/i18n';
-import type { BackColor, Quality, Settings, Speed } from '../core/settings';
-import { BACK_COLORS } from '../table/cardFaces';
+import { BACK_COLOR_IDS, BACK_PATTERN_IDS, type BackColor, type BackPattern, type Quality, type Settings, type Speed } from '../core/settings';
+import { BACK_COLORS, renderBack } from '../table/cardBacks';
 import type { Hud } from './hud';
 import { ICONS } from './icons';
 
@@ -26,6 +26,13 @@ function seg<T extends string>(opts: Opt<T>[], value: T, onPick: (v: T) => void)
   return s;
 }
 
+/** A row whose control takes the full width under its label. */
+function stackRow(icon: string, label: string, control: HTMLElement): HTMLElement {
+  const r = row(icon, label, control);
+  r.classList.add('stack');
+  return r;
+}
+
 function row(icon: string, label: string, control: HTMLElement): HTMLElement {
   const r = document.createElement('div');
   r.className = 'row';
@@ -37,6 +44,71 @@ function row(icon: string, label: string, control: HTMLElement): HTMLElement {
 }
 
 const swatch = (c: BackColor) => `<i class="swatch" style="background:linear-gradient(135deg, ${BACK_COLORS[c][0]}, ${BACK_COLORS[c][1]})"></i>`;
+
+/** A small picture of a card back. */
+function backThumb(color: BackColor, pattern: BackPattern): string {
+  const src = renderBack(color, pattern);
+  const cv = document.createElement('canvas');
+  cv.width = 96;
+  cv.height = Math.round((96 * src.height) / src.width);
+  const g = cv.getContext('2d')!;
+  g.imageSmoothingQuality = 'high';
+  g.drawImage(src, 0, 0, cv.width, cv.height);
+  return cv.toDataURL('image/png');
+}
+
+/**
+ * Card back picker: a grid of the patterns, drawn in the chosen colour, and a grid of colours.
+ * Picking either redraws the cards on the table at once.
+ */
+function backPicker(s: Settings, apply: (s: Settings) => void): HTMLElement {
+  const box = document.createElement('div');
+  box.className = 'backpick';
+  const pats = document.createElement('div');
+  pats.className = 'bp-patterns';
+  const name = document.createElement('div');
+  name.className = 'bp-name';
+  const cols = document.createElement('div');
+  cols.className = 'bp-colors';
+  const drawPatterns = () => {
+    pats.replaceChildren(
+      ...BACK_PATTERN_IDS.map((p) => {
+        const b = document.createElement('button');
+        b.className = p === s.backPattern ? 'on' : '';
+        b.setAttribute('aria-label', t(`back.${p}`));
+        b.title = t(`back.${p}`);
+        b.innerHTML = `<img alt="" src="${backThumb(s.back, p)}">`;
+        b.onclick = () => {
+          s.backPattern = p;
+          apply(s);
+          pats.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
+          name.textContent = `${t(`back.${p}`)} · ${t(`backc.${s.back}`)}`;
+        };
+        return b;
+      }),
+    );
+    name.textContent = `${t(`back.${s.backPattern}`)} · ${t(`backc.${s.back}`)}`;
+  };
+  cols.replaceChildren(
+    ...BACK_COLOR_IDS.map((c) => {
+      const b = document.createElement('button');
+      b.className = c === s.back ? 'on' : '';
+      b.setAttribute('aria-label', t(`backc.${c}`));
+      b.title = t(`backc.${c}`);
+      b.innerHTML = swatch(c);
+      b.onclick = () => {
+        s.back = c;
+        apply(s);
+        cols.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
+        drawPatterns();
+      };
+      return b;
+    }),
+  );
+  drawPatterns();
+  box.append(pats, name, cols);
+  return box;
+}
 
 export function openSettings(hud: Hud, s: Settings, apply: (s: Settings) => void, resetWallet: () => void) {
   const body = document.createElement('div');
@@ -99,22 +171,7 @@ export function openSettings(hud: Hud, s: Settings, apply: (s: Settings) => void
         },
       ),
     ),
-    row(
-      ICONS.deal,
-      t('settings.back'),
-      seg<BackColor>(
-        [
-          ['bordo', swatch('bordo'), 'Burgundy'],
-          ['marinho', swatch('marinho'), 'Navy'],
-          ['esmeralda', swatch('esmeralda'), 'Emerald'],
-        ],
-        s.back,
-        (v) => {
-          s.back = v;
-          apply(s);
-        },
-      ),
-    ),
+    stackRow(ICONS.deal, t('settings.back'), backPicker(s, apply)),
     row(
       ICONS.globe,
       t('settings.lang'),

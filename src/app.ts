@@ -46,7 +46,7 @@ export class App {
   private showcase: Card3D[] = [];
   private switching = false;
   private opening = false;
-  private backColor = this.settings.back;
+  private backKey = `${this.settings.back}/${this.settings.backPattern}`;
   private lang = '';
 
   async boot(progress: (f: number, msg: string) => void) {
@@ -70,7 +70,7 @@ export class App {
 
     progress(0.4, t('load.chips'));
     this.stage = new Stage(this.frame);
-    this.cards = new CardFactory(this.stage.table, this.stage.renderer, this.settings.back);
+    this.cards = new CardFactory(this.stage.table, this.stage.renderer, this.settings.back, this.settings.backPattern);
     this.table = new Table(this.stage, feltImg, () => this.cards.backTexture);
     this.chips = new ChipSet();
     this.fx = new Fx(this.stage.table);
@@ -112,11 +112,9 @@ export class App {
 
     this.wallet.onChange((w) => {
       this.hud.setBalance(w.balance);
-      this.hud.setXP(w.s.level, w.xpFrac);
       this.current?.onWalletChange?.();
     });
     this.hud.setBalance(this.wallet.balance, false);
-    this.hud.setXP(this.wallet.s.level, this.wallet.xpFrac);
     this.hud.onPlus = () => this.refill();
     this.hud.onGear = () => this.openSettings();
     this.hud.onMenu = (k) => {
@@ -163,9 +161,10 @@ export class App {
     this.sfx.setVolume(s.volume, s.muted);
     if (gsap.globalTimeline.timeScale() !== SPEED_SCALE[s.speed]) gsap.globalTimeline.timeScale(SPEED_SCALE[s.speed]);
     this.stage.setQuality(s.quality);
-    if (s.back !== this.backColor) {
-      this.backColor = s.back;
-      this.cards.setBack(s.back);
+    const backKey = `${s.back}/${s.backPattern}`;
+    if (backKey !== this.backKey) {
+      this.backKey = backKey;
+      this.cards.setBack(s.back, s.backPattern);
       this.table.refreshBack(this.cards.backTexture);
     }
   }

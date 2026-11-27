@@ -22,7 +22,7 @@ Trump 21 é um modo de blackjack original, inspirado na mecânica de "blackjack 
 Criados para o jogo, sem assets externos:
 - as cartas numeradas do Trump 21 e o layout delas;
 - os índices, os naipes e os ases;
-- o verso das cartas, um padrão de ondas com borda dourada **sem logo**;
+- os versos das cartas: doze padrões originais no estilo dos baralhos clássicos de cassino, em doze cores, todos **sem logo**, sem marca e sem nome (não copiam a arte de nenhum baralho real);
 - o estojo do baralho, também sem logo;
 - as Trick Cards, as fichas, as impressões da mesa e os ícones da HUD;
 - os jingles sintetizados (vitória, empate, derrota, nível).

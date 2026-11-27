@@ -137,12 +137,6 @@ export class Sfx {
     this.tone(660, t + 0.14, 0.22, 'sine', 0.06);
   }
 
-  levelUp() {
-    if (!this.ready()) return;
-    const t = this.ctx!.currentTime;
-    [523, 659, 784, 1047, 1319].forEach((f, i) => this.tone(f, t + i * 0.09, 0.6, 'triangle', 0.12));
-  }
-
   // ---------------------------------------------------------------- trump cards (Trump 21)
   private noiseBuf: AudioBuffer | null = null;
 

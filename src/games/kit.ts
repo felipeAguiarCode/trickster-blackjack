@@ -341,15 +341,9 @@ export async function resultBanner(g: GameCtx, net: number, wager: number, opts:
   return hud.banner(opts.title ?? (opts.folded ? t('win.fold') : t('win.dealer')), net < 0 ? `-${money(-net)}` : '', 'lose small', 1200);
 }
 
-/** XP + level-up banner shared by every table. */
-export async function finishXP(g: GameCtx, wager: number, net: number, banner: Promise<void>) {
-  const lv = g.wallet.addHand(wager, net);
-  g.hud.setXP(g.wallet.s.level, g.wallet.xpFrac);
-  if (lv.levelUp) {
-    await banner;
-    g.sfx.levelUp();
-    await g.hud.banner(t('win.level', { n: lv.levelUp }), t('win.levelSub', { n: money(lv.bonus) }), 'win', 1600);
-  }
+/** Records a finished hand in the wallet (hands played, biggest win). */
+export function recordHand(g: GameCtx, net: number) {
+  g.wallet.addHand(net);
 }
 
 /** Screen point (as a 3D start position) of a HUD element, for chips thrown from the HUD. */

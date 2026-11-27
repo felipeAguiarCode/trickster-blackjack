@@ -1,5 +1,6 @@
 import { isRed, rankLabel, rankOf, suitOf, SUIT_NAME, type Card } from '../core/cards';
-import type { BackColor } from '../core/settings';
+import type { BackColor, BackPattern } from '../core/settings';
+import { renderBack } from './cardBacks';
 import { drawSuit } from './suits';
 
 export const FACE_W = 512;
@@ -201,65 +202,9 @@ function drawFace(g: CanvasRenderingContext2D, card: Card) {
   g.restore();
 }
 
-export const BACK_COLORS: Record<BackColor, [string, string]> = {
-  bordo: ['#7a1129', '#4a0817'],
-  marinho: ['#16295a', '#0a1533'],
-  esmeralda: ['#0f5a3c', '#073322'],
-};
-
-/** Original card back: a lattice of little waves inside a gold border, with no logo. */
-export function renderBack(color: BackColor): HTMLCanvasElement {
-  const cv = document.createElement('canvas');
-  cv.width = FACE_W;
-  cv.height = FACE_H;
-  const g = cv.getContext('2d')!;
-  const [c1, c2] = BACK_COLORS[color];
-  paper(g);
-  const m = 22;
-  roundRect(g, m, m, FACE_W - 2 * m, FACE_H - 2 * m, RAD - 14);
-  const grd = g.createRadialGradient(256, 358, 40, 256, 358, 420);
-  grd.addColorStop(0, c1);
-  grd.addColorStop(1, c2);
-  g.fillStyle = grd;
-  g.fill();
-  g.save();
-  g.clip();
-  // diagonal lattice
-  g.strokeStyle = 'rgba(255,226,160,.28)';
-  g.lineWidth = 2;
-  const step = 30;
-  for (let i = -FACE_H; i < FACE_W + FACE_H; i += step) {
-    g.beginPath();
-    g.moveTo(i, 0);
-    g.lineTo(i + FACE_H, FACE_H);
-    g.moveTo(i, FACE_H);
-    g.lineTo(i + FACE_H, 0);
-    g.stroke();
-  }
-  // little wave marks in each cell
-  g.strokeStyle = 'rgba(255,226,160,.42)';
-  g.lineWidth = 2.2;
-  for (let y = 0; y < FACE_H + step; y += step) {
-    for (let x = (y / step) % 2 ? step / 2 : 0; x < FACE_W + step; x += step) {
-      g.beginPath();
-      g.moveTo(x - 6, y + 1);
-      g.quadraticCurveTo(x - 3, y - 4, x, y + 1);
-      g.quadraticCurveTo(x + 3, y + 6, x + 6, y + 1);
-      g.stroke();
-    }
-  }
-  g.restore();
-  // inner gold border
-  g.strokeStyle = 'rgba(240,206,130,.85)';
-  g.lineWidth = 4;
-  roundRect(g, m + 12, m + 12, FACE_W - 2 * m - 24, FACE_H - 2 * m - 24, RAD - 20);
-  g.stroke();
-  return cv;
-}
-
 /** Small PNG data URL of a card, for HUD and lobby art. */
-export function cardDataURL(card: Card | 'back', w = 120, back: BackColor = 'bordo'): string {
-  const src = card === 'back' ? renderBack(back) : renderFace(card);
+export function cardDataURL(card: Card | 'back', w = 120, back: BackColor = 'bordo', pattern: BackPattern = 'lake'): string {
+  const src = card === 'back' ? renderBack(back, pattern) : renderFace(card);
   const cv = document.createElement('canvas');
   cv.width = w;
   cv.height = Math.round((w * FACE_H) / FACE_W);

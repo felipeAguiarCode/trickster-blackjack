@@ -81,9 +81,9 @@ describe('Trump 21 — trump variations', () => {
     d.trumps.dealer = [];
     return d;
   };
-  it('has 50 trumps with unique ids', () => {
-    expect(TRUMPS.length).toBe(50);
-    expect(new Set(TRUMPS.map((t) => t.id)).size).toBe(50);
+  it('has 69 trumps with unique ids', () => {
+    expect(TRUMPS.length).toBe(69);
+    expect(new Set(TRUMPS.map((t) => t.id)).size).toBe(69);
   });
   it('draw control: feather, calls, twin, redraw', () => {
     const d = fresh(5, ['feather', 'twin', 'redraw']);
@@ -251,7 +251,7 @@ describe('Trump 21 — bonus trumps and the newer trumps', () => {
   it("a Barrier blocks the opponent's next attack only", () => {
     const d = spot([3, 9, 7], [5, 8], { player: ['barrier'], dealer: ['burn', 'burn'] });
     d.useTrump('player', 'barrier');
-    expect(d.useTrump('dealer', 'burn')).toContainEqual({ t: 'blocked', side: 'player', id: 'burn' });
+    expect(d.useTrump('dealer', 'burn')).toContainEqual({ t: 'blocked', side: 'player', id: 'burn', by: 'barrier' });
     expect(d.player).toEqual([3, 9, 7]);
     d.useTrump('dealer', 'burn');
     expect(d.player).toEqual([3, 9]);
@@ -331,7 +331,7 @@ describe('Trump 21 — the swaps, Redeal, the new lines and the seven-trump hand
   it('a Barrier stops a swap', () => {
     const d = spot([3, 9], [10, 5], { player: ['swapHands'] });
     d.barrier.dealer = true;
-    expect(d.useTrump('player', 'swapHands')).toContainEqual({ t: 'blocked', side: 'dealer', id: 'swapHands' });
+    expect(d.useTrump('player', 'swapHands')).toContainEqual({ t: 'blocked', side: 'dealer', id: 'swapHands', by: 'barrier' });
     expect(d.player).toEqual([3, 9]);
   });
 
@@ -474,5 +474,139 @@ describe('Trickster Blackjack — rarities and categories', () => {
     expect(cat('glimpse')).toBe('intelligence');
     expect(cat('line17')).toBe('ruleBreaker');
     expect(cat('stakes')).toBe('betting');
+  });
+});
+
+describe('Trickster Blackjack — the second wave of Trick Cards', () => {
+  const spot = (player: number[], dealer: number[], trumps: { player?: TrumpId[]; dealer?: TrumpId[] } = {}, seed = 1) => {
+    const d = new Duel(seededRng(seed));
+    d.start();
+    d.player = player.slice();
+    d.dealer = dealer.slice();
+    d.deck = Array.from({ length: 11 }, (_, i) => i + 1).filter((v) => !player.includes(v) && !dealer.includes(v));
+    d.trumps = { player: (trumps.player ?? []).slice(), dealer: (trumps.dealer ?? []).slice() };
+    d.aggression = 1;
+    return d;
+  };
+  const of = <K extends DuelEvent['t']>(ev: DuelEvent[], t: K) => ev.filter((e): e is Extract<DuelEvent, { t: K }> => e.t === t);
+
+  it('Restock and Windfall draw one and three new Trick Cards', () => {
+    const d = spot([3, 9], [5, 8], { player: ['restock', 'windfall'] });
+    d.useTrump('player', 'restock');
+    expect(d.trumps.player).toHaveLength(2);
+    d.useTrump('player', 'windfall');
+    expect(d.trumps.player).toHaveLength(4);
+  });
+
+  it('Count tells how many unseen cards keep you in; Scout shows the next three', () => {
+    const d = spot([10, 8], [5, 4], { player: ['count', 'scout'] });
+    // room 3: of the unseen cards (deck + the dealer's face-down 5) the 1, 2 and 3 fit
+    expect(of(d.useTrump('player', 'count'), 'count')[0]).toEqual({ t: 'count', safe: 3, of: 8 });
+    const top3 = d.deck.slice(0, 3);
+    expect(of(d.useTrump('player', 'scout'), 'scout')[0].values).toEqual(top3);
+    expect(d.nextCard).toBe(top3[0]);
+  });
+
+  it('Raise / Lower the Bar move the target by one; Wild Target draws one from 17 to 25', () => {
+    const d = spot([3, 9], [5, 8], { player: ['raise', 'lower', 'lower', 'wildTarget'] });
+    d.useTrump('player', 'raise');
+    expect(d.target).toBe(22);
+    d.useTrump('player', 'lower');
+    d.useTrump('player', 'lower');
+    expect(d.target).toBe(20);
+    d.useTrump('player', 'wildTarget');
+    expect(d.target).toBeGreaterThanOrEqual(17);
+    expect(d.target).toBeLessThanOrEqual(25);
+    expect(d.target).not.toBe(20);
+  });
+
+  it('Trade swaps one Trick Card each way; Copycat copies one; Purge empties the dealer\'s hand', () => {
+    const d = spot([3, 9], [5, 8], { player: ['trade', 'call2'], dealer: ['burn'] });
+    expect(of(d.useTrump('player', 'trade'), 'trade')[0]).toEqual({ t: 'trade', side: 'player', gave: 'call2', got: 'burn' });
+    expect(d.trumps).toEqual({ player: ['burn'], dealer: ['call2'] });
+    const c = spot([3, 9], [5, 8], { player: ['copycat', 'purge'], dealer: ['line20', 'line20'] });
+    c.useTrump('player', 'copycat');
+    expect(c.trumps.player).toEqual(['purge', 'line20']);
+    expect(of(c.useTrump('player', 'purge'), 'purge')[0].n).toBe(2);
+    expect(c.trumps.dealer).toEqual([]);
+    // nothing to trade with: it can't be played
+    expect(spot([3, 9], [5, 8], { player: ['trade'] , dealer: ['burn'] }).canUse('player', 'trade')).toBe(false);
+  });
+
+  it('Lock keeps your Trick Cards from a Disarm; Immunity stops every attack this round', () => {
+    const d = spot([3, 9], [5, 8], { player: ['lock', 'call2'], dealer: ['shatter'] });
+    d.useTrump('player', 'lock');
+    expect(d.useTrump('dealer', 'shatter')).toContainEqual({ t: 'blocked', side: 'player', id: 'shatter', by: 'lock' });
+    expect(d.trumps.player).toEqual(['call2']);
+    const i = spot([3, 9], [5, 8], { player: ['immunity'], dealer: ['force', 'burn'] });
+    i.useTrump('player', 'immunity');
+    expect(i.useTrump('dealer', 'force')).toContainEqual({ t: 'blocked', side: 'player', id: 'force', by: 'immunity' });
+    expect(i.useTrump('dealer', 'burn')).toContainEqual({ t: 'blocked', side: 'player', id: 'burn', by: 'immunity' });
+    expect(i.player).toEqual([3, 9]);
+  });
+
+  it('Mirror turns the dealer\'s next attack back on the dealer', () => {
+    const d = spot([3, 9], [5, 8], { player: ['mirror'], dealer: ['force'] });
+    d.useTrump('player', 'mirror');
+    const top = d.deck[0];
+    expect(d.useTrump('dealer', 'force')).toContainEqual({ t: 'reflect', id: 'force' });
+    expect(d.player).toEqual([3, 9]);
+    expect(d.dealer).toEqual([5, 8, top]);
+    expect(d.mirror).toBe(false);
+  });
+
+  it('Jinx gives the dealer the highest card left next', () => {
+    const d = spot([3, 9], [5, 4], { player: ['jinx'] });
+    d.useTrump('player', 'jinx');
+    d.hit('dealer');
+    expect(d.dealer).toEqual([5, 4, 11]);
+    expect(d.jinx).toBe(false);
+  });
+
+  it('Undo returns your last two cards; Mulligan deals you a new hand of two', () => {
+    const d = spot([3, 9, 6], [5, 8], { player: ['undo'] });
+    d.useTrump('player', 'undo');
+    expect(d.player).toEqual([3]);
+    const m = spot([10, 9, 7], [5, 8], { player: ['mulligan'] });
+    m.useTrump('player', 'mulligan');
+    expect(m.player).toHaveLength(2);
+    expect(new Set([...m.player, ...m.dealer, ...m.deck]).size).toBe(11);
+  });
+
+  it('Bust Bounty and Jackpot raise what a win pays', () => {
+    const b = spot([10, 9], [11, 8, 6], { player: ['bustBounty'] });
+    b.useTrump('player', 'bustBounty');
+    expect(b.payout(10)).toBe(30); // dealer over: 2 to 1
+    const j = spot([10, 9], [5, 8], { player: ['jackpot'] });
+    j.useTrump('player', 'jackpot');
+    expect(j.payout(10)).toBe(60); // 5 to 1
+  });
+
+  it('Sudden Death ends the round at once', () => {
+    const d = spot([10, 9], [5, 8], { player: ['suddenDeath'] });
+    expect(d.useTrump('player', 'suddenDeath')).toContainEqual({ t: 'sudden' });
+    expect(d.over).toBe(true);
+    expect(d.outcome()).toBe(1);
+  });
+
+  it('they are dealt, and every round with them still ends', () => {
+    const fresh = TRUMPS.filter((tr) => ['restock', 'jackpot', 'immunity', 'purge', 'mirror'].includes(tr.id));
+    expect(fresh.every((tr) => !tr.dealer)).toBe(true);
+    const seen = new Set<TrumpId>();
+    for (let s = 0; s < 4000; s++) {
+      const d = new Duel(seededRng(5000 + s));
+      d.start();
+      seen.add(d.trumps.player[0]);
+      let guard = 0;
+      while (!d.over && guard++ < 40) {
+        for (const id of [...d.trumps.player]) if (d.canUse('player', id)) d.useTrump('player', id);
+        if (d.over) break;
+        d.stand('player');
+        if (!d.over) d.dealerTurn();
+      }
+      expect(d.over).toBe(true);
+    }
+    expect(seen.has('restock')).toBe(true);
+    expect(seen.has('jackpot')).toBe(true);
   });
 });
