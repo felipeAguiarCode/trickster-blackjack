@@ -1,5 +1,5 @@
 import { addStrings, t } from '../../core/i18n';
-import { dealWeight, RARITIES, TRUMPS, type TrumpId } from './rules';
+import { dealWeight, RARITIES, TRUMPS, type Category, type Rarity, type TrumpId } from './rules';
 
 /**
  * Trickster Run: a roguelite climb. Every world has three stages and a boss (stage index 0–2, 3).
@@ -29,8 +29,9 @@ export type BossRule =
   | 'twoDecks'
   | 'threeDecks'
   | 'darkDraw'
-  | 'luckyRoulette';
-export const BOSS_RULES: BossRule[] = ['blind', 'shortHands', 'hiddenRival', 'fewMoves', 'sealed', 'lowLine', 'tiesToRival', 'twoDecks', 'threeDecks', 'darkDraw', 'luckyRoulette'];
+  | 'luckyRoulette'
+  | 'pureDeck';
+export const BOSS_RULES: BossRule[] = ['blind', 'shortHands', 'hiddenRival', 'fewMoves', 'sealed', 'lowLine', 'tiesToRival', 'twoDecks', 'threeDecks', 'darkDraw', 'luckyRoulette', 'pureDeck'];
 const HIST_KEY = 'tbj.bosshist.v1';
 
 /**
@@ -88,7 +89,18 @@ export interface RunState {
   prevBest: number;
   /** A Free Battle's rival (a run's rivals come from the world and the stage). */
   foe?: string;
+  /** Pure Deck bosses: the rarity or category each world's boss keeps the Trick Cards to. */
+  pure?: Record<number, PureFilter>;
+  /** The three stage rivals of each world, drawn when the world is entered. */
+  rivals?: Record<number, string[]>;
 }
+
+/** What a Pure Deck keeps to: a rarity, or a category the rival can play too. */
+export type PureFilter = Rarity | Category;
+export const PURE_FILTERS: PureFilter[] = [...RARITIES, 'attack', 'manipulation', 'ruleBreaker', 'utility', 'recovery'];
+/** The Trick Cards a Pure Deck deals. */
+export const purePool = (f: PureFilter): TrumpId[] => TRUMPS.filter((x) => x.rarity === f || x.category === f).map((x) => x.id);
+const isRarity = (f: PureFilter): f is Rarity => (RARITIES as string[]).includes(f);
 
 export interface Best {
   world: number;
@@ -120,6 +132,15 @@ export function enterStage(s: RunState) {
     s.bosses[s.world] = rule;
     hist[s.world] = rule;
     saveHist(hist);
+    // Pure Deck: which rarity or category, drawn too
+    if (rule === 'pureDeck') s.pure = { ...s.pure, [s.world]: PURE_FILTERS[rand(PURE_FILTERS.length)] };
+  }
+  // the world's three stage rivals, different every run
+  if (!s.rivals?.[s.world]) {
+    const pool = [...RIVALS];
+    const three: string[] = [];
+    while (three.length < STAGES_PER_WORLD - 1) three.push(pool.splice(rand(pool.length), 1)[0]);
+    s.rivals = { ...s.rivals, [s.world]: three };
   }
   s.start = stageStack(s.stage);
   s.player = s.rival = s.start;
@@ -190,6 +211,27 @@ const BOSSES = ['The Velvet Baron', 'The Neon Empress', 'The Gilded Duke', 'Capt
 const WORLD_COLORS = ['#6b1a3a', '#1d2a6b', '#6b5113', '#123d4a', '#3f2a6b', '#6b3a14', '#1e4f63', '#5c0f14'];
 /** Hue of the world's sky on the map. */
 export const worldColor = (w: number) => WORLD_COLORS[(w - 1) % WORLD_COLORS.length];
+
+/** A run's rival for a stage: drawn for the run (older saves fall back to the fixed lineup); a boss is the world's. */
+export function rivalOf(s: RunState, world: number, stage: number) {
+  return stage === BOSS ? rivalName(world, stage) : (s.rivals?.[world]?.[stage] ?? rivalName(world, stage));
+}
+
+/** A boss's condition, by name (Pure Deck says which cards). */
+export function bossTitle(s: RunState, world = s.world) {
+  const rule = s.bosses[world];
+  const f = s.pure?.[world];
+  return rule === 'pureDeck' && f ? t('boss.pureDeck', { what: t(isRarity(f) ? `rar.${f}` : `cat.${f}`) }) : t(`boss.${rule}`);
+}
+
+/** What a boss's condition does. */
+export function bossText(s: RunState, world = s.world) {
+  const rule = s.bosses[world];
+  const f = s.pure?.[world];
+  return rule === 'pureDeck' && f
+    ? t('boss.pureDeck.d', { what: t(isRarity(f) ? `rar.${f}` : `cat.${f}`), kind: t(isRarity(f) ? 'boss.kindRarity' : 'boss.kindCategory') })
+    : t(`boss.${rule}.d`);
+}
 
 export function rivalName(world: number, stage: number) {
   if (stage === BOSS) return world <= BOSSES.length ? BOSSES[world - 1] : `${BOSSES[(world - 1) % BOSSES.length]} ${roman(Math.ceil(world / BOSSES.length))}`;
@@ -323,6 +365,10 @@ addStrings(
     'boss.darkDraw.d': 'After the deal, every card you or the rival draw comes face down until the end of the round.',
     'boss.luckyRoulette': 'Lucky Roulette',
     'boss.luckyRoulette.d': 'Every round a slot machine picks a Trick Card effect, then a roulette decides whether it works for you or for the rival.',
+    'boss.pureDeck': 'Pure Deck: {what}',
+    'boss.pureDeck.d': 'Only {what} Trick Cards are dealt in this fight, to you and to the rival.',
+    'boss.kindRarity': 'rarity',
+    'boss.kindCategory': 'category',
   },
   {
     'run.title': 'JORNADA TRICKSTER',
@@ -406,5 +452,9 @@ addStrings(
     'boss.darkDraw.d': 'Depois da distribuição, toda carta que você ou o rival compram vem virada para baixo até o fim da rodada.',
     'boss.luckyRoulette': 'Lucky Roulette',
     'boss.luckyRoulette.d': 'A cada rodada, uma slot machine sorteia o efeito de uma Trick Card e uma roleta decide se ele vale para você ou para o rival.',
+    'boss.pureDeck': 'Baralho Puro: {what}',
+    'boss.pureDeck.d': 'Nesta luta só saem Trick Cards de {kind} {what}, para você e para o rival.',
+    'boss.kindRarity': 'raridade',
+    'boss.kindCategory': 'categoria',
   },
 );

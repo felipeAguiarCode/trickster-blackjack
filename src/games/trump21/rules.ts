@@ -484,6 +484,20 @@ export const ATTACK_TRUMPS: TrumpId[] = [
 ];
 /** Trick Cards that take the opponent's Trick Cards: a Lock stops them. */
 const TRICK_THEFT: TrumpId[] = ['shatter', 'pickpocket', 'trade', 'purge', 'sap', 'checkmate'];
+/**
+ * The Trick Cards that work the same whichever side plays them. With an open hand (a boss's Pure
+ * Deck) the dealer is dealt these too and may play them, judged by trying each on a copy of the table.
+ */
+export const OPEN_TRUMPS: TrumpId[] = [
+  ...(['call1', 'call2', 'call3', 'call4', 'call5', 'call6', 'call7', 'call8', 'precision', 'feather', 'twin', 'redraw', 'recall', 'reshuffle'] as TrumpId[]),
+  ...(['line17', 'line18', 'line19', 'line20', 'reset21', 'line22', 'line23', 'line24', 'line25', 'line27', 'line29', 'raise', 'lower', 'wildTarget'] as TrumpId[]),
+  ...(['burn', 'switch', 'force', 'freeze', 'shatter', 'pickpocket', 'lighten', 'heist', 'gift', 'overload', 'rewind', 'swapLow', 'swapHigh', 'swapHands', 'redeal'] as TrumpId[]),
+  ...(['barrier', 'reinforce', 'restock', 'windfall', 'copycat', 'purge', 'undo', 'mulligan', 'suddenDeath', 'slotMachine'] as TrumpId[]),
+  ...(['weigh', 'anchor', 'snipe', 'swipe', 'sap', 'checkmate', 'plusOne', 'flip', 'bump', 'dip', 'midCard', 'exchange', 'bestOfTwo', 'sculpt', 'alchemy', 'rewrite'] as TrumpId[]),
+  ...(['cardCap', 'shortDeck', 'raiseTwo', 'dropTwo', 'softLine', 'ceasefire', 'lowWins', 'tailor'] as TrumpId[]),
+  ...(['recycle', 'barter', 'cache', 'reroll', 'salvage', 'forge', 'duplicate', 'treasure', 'vault', 'mastermind'] as TrumpId[]),
+  ...(['shave', 'shed', 'trim', 'softLanding', 'rescue', 'savingThrow', 'rollback'] as TrumpId[]),
+];
 /** Grip: the dealer's Trick Cards that send back or take the player's cards. */
 const GRIP_BLOCKS: TrumpId[] = ['burn', 'heist', 'switch', 'rewind', 'swapLow', 'swapHigh', 'swapHands'];
 /** Every Trick Card of the given rarities. */
@@ -527,7 +541,7 @@ export type DuelEvent =
   /** Mirror: the dealer's attack `id` was turned back on the dealer. */
   | { t: 'reflect'; id: TrumpId }
   /** Purge: the dealer lost all its `n` Trick Cards. */
-  | { t: 'purge'; n: number }
+  | { t: 'purge'; n: number; side?: Side }
   /** Sudden Death: the round ends now. */
   | { t: 'sudden' }
   /**
@@ -621,6 +635,10 @@ export class Duel {
   tiesToDealer = false;
   /** How many decks every round is dealt from (a run's boss may deal two or three). */
   decks = 1;
+  /** Pure Deck (a run's boss): the only Trick Cards dealt, to both sides (null: any). */
+  pool: TrumpId[] | null = null;
+  /** The dealer may be dealt and play the open cards (OPEN_TRUMPS), not only his own. */
+  openHand = false;
 
   // ---- what the third wave of Trick Cards sets, for the round
   /** Plus One, Shave, Trim (yours), Dead Weight, Anchor (the dealer's): added to a side's total. */
@@ -776,8 +794,12 @@ export class Duel {
     this.emit({ t: 'back', side, value: v });
   }
 
-  private pickTrump(side: Side): TrumpId {
-    const pool = TRUMPS.filter((t) => side === 'player' || t.dealer);
+  /** A Trick Card for `side`, at the deal weights; Pure Deck keeps to its pool (null when none fits). */
+  private pickTrump(side: Side): TrumpId | null {
+    const pool = TRUMPS.filter(
+      (t) => (side === 'player' || t.dealer || (this.openHand && OPEN_TRUMPS.includes(t.id))) && (!this.pool || this.pool.includes(t.id)),
+    );
+    if (!pool.length) return null;
     const total = pool.reduce((a, t) => a + dealWeight(t.id), 0);
     let r = (this.rng(1_000_000) / 1_000_000) * total;
     for (const t of pool) {
@@ -797,6 +819,7 @@ export class Duel {
     if (full && (side === 'dealer' || bonus)) return false;
     if (this.rng(1000) >= chance * 1000) return false;
     const id = this.pickTrump(side);
+    if (!id) return false;
     if (full) {
       this.emit({ t: 'overflow', side, id });
       return false;
@@ -900,7 +923,9 @@ export class Duel {
 
   /** Whether a trump would do anything right now. */
   canUse(side: Side, id: TrumpId): boolean {
-    const other: Side = side === 'player' ? 'dealer' : 'player';
+    // the player's cards; the dealer's too, for those that work the same either way, when his hand is open
+    const mine = side === 'player' || (this.openHand && OPEN_TRUMPS.includes(id));
+    const other: Side = mine ? 'dealer' : 'player';
     const me = this[side];
     const opp = this[other];
     // Ceasefire: no more Trick Cards this round, from anyone
@@ -926,49 +951,49 @@ export class Duel {
       case 'barrier':
         return !this.barrier[side];
       case 'bullseye':
-        return side === 'player' && !this.bullseye;
+        return mine && !this.bullseye;
       case 'reinforce':
-        return side === 'player';
+        return mine;
       case 'safeExit':
-        return side === 'player' && !this.over;
+        return mine && !this.over;
       case 'restock':
       case 'windfall':
-        return side === 'player';
+        return mine;
       case 'count':
       case 'scout':
-        return side === 'player' && this.deck.length > 0;
+        return mine && this.deck.length > 0;
       case 'raise':
         return this.target < 30;
       case 'lower':
         return this.target > 15;
       case 'trade':
         // this card leaves the hand first: another one must stay to give
-        return side === 'player' && this.trumps[side].length >= 2 && this.trumps[other].length > 0;
+        return mine && this.trumps[side].length >= 2 && this.trumps[other].length > 0;
       case 'lock':
-        return side === 'player' && !this.locked;
+        return mine && !this.locked;
       case 'bustBounty':
-        return side === 'player' && !this.bustBounty;
+        return mine && !this.bustBounty;
       case 'undo':
         return me.length >= 3;
       case 'mirror':
-        return side === 'player' && !this.mirror;
+        return mine && !this.mirror;
       case 'jinx':
-        return side === 'player' && !this.jinx && this.deck.length > 0;
+        return mine && !this.jinx && this.deck.length > 0;
       case 'copycat':
       case 'purge':
-        return side === 'player' && this.trumps[other].length > 0;
+        return mine && this.trumps[other].length > 0;
       case 'mulligan':
         return me.length > 0 && this.deck.length + me.length >= 2;
       case 'wildTarget':
         return true;
       case 'suddenDeath':
-        return side === 'player' && !this.over;
+        return mine && !this.over;
       case 'jackpot':
-        return side === 'player' && this.winMult < 5;
+        return mine && this.winMult < 5;
       case 'immunity':
-        return side === 'player' && !this.immune;
+        return mine && !this.immune;
       case 'slotMachine':
-        return side === 'player' && me.length + opp.length > 0;
+        return mine && me.length + opp.length > 0;
       case 'precision':
       case 'feather':
         return this.deck.length > 0;
@@ -979,9 +1004,9 @@ export class Duel {
       case 'recall':
         return me.length >= 2;
       case 'glimpse':
-        return side === 'player' && !this.glimpsed;
+        return mine && !this.glimpsed;
       case 'foresight':
-        return side === 'player' && !this.knownTop && this.deck.length > 0;
+        return mine && !this.knownTop && this.deck.length > 0;
       case 'reshuffle':
         return this.deck.length > 1;
       case 'burn':
@@ -996,58 +1021,58 @@ export class Duel {
       case 'pickpocket':
         return this.trumps[other].length > 0;
       case 'blindfold':
-        return side === 'player' && !this.blinded;
+        return mine && !this.blinded;
       case 'guard':
-        return side === 'player' && !this.guard && !this.fortress;
+        return mine && !this.guard && !this.fortress;
       case 'fortress':
-        return side === 'player' && !this.fortress;
+        return mine && !this.fortress;
       case 'stakes':
-        return side === 'player' && this.stakes === 1;
+        return mine && this.stakes === 1;
       case 'bounty':
-        return side === 'player' && this.winMult === 1;
+        return mine && this.winMult === 1;
       // ---- the third wave: attack
       case 'chill':
-        return side === 'player' && !this.chill;
+        return mine && !this.chill;
       case 'weigh':
       case 'anchor':
-        return side === 'player';
+        return mine;
       case 'snipe':
       case 'swipe':
-        return side === 'player' && opp.length >= 2;
+        return mine && opp.length >= 2;
       case 'trip':
-        return side === 'player' && !this.trip;
+        return mine && !this.trip;
       case 'stun':
-        return side === 'player' && !this.stun && !this.frozen[other];
+        return mine && !this.stun && !this.frozen[other];
       case 'sap':
-        return side === 'player' && this.trumps[other].length > 0;
+        return mine && this.trumps[other].length > 0;
       case 'hex':
-        return side === 'player' && this.hex === 0 && !this.jinx && this.deck.length > 0;
+        return mine && this.hex === 0 && !this.jinx && this.deck.length > 0;
       case 'checkmate':
-        return side === 'player' && (this.trumps[other].length > 0 || !this.frozen[other]);
+        return mine && (this.trumps[other].length > 0 || !this.frozen[other]);
       // defense
       case 'brace':
-        return side === 'player' && !this.brace;
+        return mine && !this.brace;
       case 'grip':
-        return side === 'player' && !this.grip;
+        return mine && !this.grip;
       case 'padding':
-        return side === 'player' && !this.padding;
+        return mine && !this.padding;
       case 'veil':
-        return side === 'player' && !this.veil;
+        return mine && !this.veil;
       case 'sentinel':
-        return side === 'player' && !this.sentinel && !this.bastion;
+        return mine && !this.sentinel && !this.bastion;
       case 'thorns':
-        return side === 'player' && !this.thorns;
+        return mine && !this.thorns;
       case 'ward':
-        return side === 'player' && this.ward < 2;
+        return mine && this.ward < 2;
       case 'aegis':
-        return side === 'player' && this.ward < 3;
+        return mine && this.ward < 3;
       case 'sanctum':
-        return side === 'player' && !this.locked;
+        return mine && !this.locked;
       case 'bastion':
-        return side === 'player' && !this.bastion;
+        return mine && !this.bastion;
       // manipulation
       case 'plusOne':
-        return side === 'player';
+        return mine;
       case 'flip':
       case 'bump':
       case 'dip': {
@@ -1057,110 +1082,110 @@ export class Duel {
         return want >= 1 && want <= 11 && want !== v && this.find(want) !== undefined;
       }
       case 'midCard':
-        return side === 'player' && this.deck.length > 0;
+        return mine && this.deck.length > 0;
       case 'exchange':
       case 'sculpt':
-        return side === 'player' && me.length > 0 && this.deck.length > 0;
+        return mine && me.length > 0 && this.deck.length > 0;
       case 'bestOfTwo':
-        return side === 'player' && this.deck.length >= 2;
+        return mine && this.deck.length >= 2;
       case 'alchemy':
-        return side === 'player' && me.length >= 2 && this.deck.length >= 2;
+        return mine && me.length >= 2 && this.deck.length >= 2;
       case 'rewrite':
-        return side === 'player' && me.length > 0;
+        return mine && me.length > 0;
       // betting
       case 'sweetener':
-        return side === 'player' && !this.sweet;
+        return mine && !this.sweet;
       case 'safetyNet':
-        return side === 'player' && !this.safetyNet;
+        return mine && !this.safetyNet;
       case 'insurance':
-        return side === 'player' && !this.insured;
+        return mine && !this.insured;
       case 'natural':
-        return side === 'player' && !this.natural;
+        return mine && !this.natural;
       case 'closeCall':
-        return side === 'player' && !this.closeCall;
+        return mine && !this.closeCall;
       case 'underdog':
-        return side === 'player' && !this.underdog;
+        return mine && !this.underdog;
       case 'luckySeven':
-        return side === 'player' && !this.lucky7;
+        return mine && !this.lucky7;
       case 'goldRush':
-        return side === 'player' && !this.gold;
+        return mine && !this.gold;
       case 'highRoller':
-        return side === 'player' && this.winMult < 2.5;
+        return mine && this.winMult < 2.5;
       case 'motherlode':
-        return side === 'player' && this.winMult < 4;
+        return mine && this.winMult < 4;
       // intelligence
       case 'tell':
-        return side === 'player' && !this.glimpsed && this.dealer.length > 0;
+        return mine && !this.glimpsed && this.dealer.length > 0;
       case 'intent':
-        return side === 'player' && !this.stood.dealer;
+        return mine && !this.stood.dealer;
       case 'tally':
       case 'deepScout':
-        return side === 'player' && this.deck.length > 0;
+        return mine && this.deck.length > 0;
       case 'sniff':
       case 'clairvoyance':
-        return side === 'player';
+        return mine;
       case 'xray':
-        return side === 'player' && (!this.glimpsed || (!this.knownTop && this.deck.length > 0));
+        return mine && (!this.glimpsed || (!this.knownTop && this.deck.length > 0));
       case 'forecast':
-        return side === 'player' && this.deck.length >= 2;
+        return mine && this.deck.length >= 2;
       case 'insight':
-        return side === 'player' && !this.seer && this.deck.length > 0;
+        return mine && !this.seer && this.deck.length > 0;
       case 'omniscience':
-        return side === 'player' && !this.seer;
+        return mine && !this.seer;
       // rule breaker
       case 'cardCap':
-        return side === 'player' && !this.cardCap;
+        return mine && !this.cardCap;
       case 'shortDeck':
-        return side === 'player' && this.deck.length >= 2;
+        return mine && this.deck.length >= 2;
       case 'raiseTwo':
-        return side === 'player' && this.target <= 28;
+        return mine && this.target <= 28;
       case 'dropTwo':
-        return side === 'player' && this.target >= 16;
+        return mine && this.target >= 16;
       case 'aceHigh':
-        return side === 'player' && !this.aceHigh;
+        return mine && !this.aceHigh;
       case 'softLine':
-        return side === 'player' && !this.softLine;
+        return mine && !this.softLine;
       case 'ceasefire':
-        return side === 'player';
+        return mine;
       case 'lowWins':
-        return side === 'player' && !this.lowWins;
+        return mine && !this.lowWins;
       case 'tailor':
-        return side === 'player' && me.length > 0 && Math.max(15, Math.min(29, this.total(side))) !== this.target;
+        return mine && me.length > 0 && Math.max(15, Math.min(29, this.total(side))) !== this.target;
       // utility (the card itself is still in the hand here)
       case 'recycle':
       case 'barter':
       case 'reroll':
       case 'duplicate':
-        return side === 'player' && !this.sealed && this.trumps[side].length >= 2;
+        return mine && !this.sealed && this.trumps[side].length >= 2;
       case 'forge':
-        return side === 'player' && !this.sealed && this.trumps[side].length >= 3;
+        return mine && !this.sealed && this.trumps[side].length >= 3;
       case 'cache':
       case 'treasure':
       case 'vault':
       case 'mastermind':
-        return side === 'player' && !this.sealed;
+        return mine && !this.sealed;
       case 'salvage':
-        return side === 'player' && !!this.salvageable(side);
+        return mine && !!this.salvageable(side);
       // recovery
       case 'shave':
       case 'trim':
-        return side === 'player';
+        return mine;
       case 'shed':
-        return side === 'player' && me.length >= 2;
+        return mine && me.length >= 2;
       case 'thaw':
-        return side === 'player' && this.frozen.player;
+        return mine && this.frozen.player;
       case 'softLanding':
-        return side === 'player' && me.length > 0 && this.deck.length > 0;
+        return mine && me.length > 0 && this.deck.length > 0;
       case 'cushion':
-        return side === 'player' && !this.cushion;
+        return mine && !this.cushion;
       case 'rescue':
-        return side === 'player' && me.length >= 2 && this.deck.length > 0;
+        return mine && me.length >= 2 && this.deck.length > 0;
       case 'savingThrow':
-        return side === 'player' && me.length >= 2 && this.total(side) > this.target;
+        return mine && me.length >= 2 && this.total(side) > this.target;
       case 'rollback':
-        return side === 'player' && me.length >= 3;
+        return mine && me.length >= 3;
       case 'lifeline':
-        return side === 'player' && !this.lifeline;
+        return mine && !this.lifeline;
       default:
         return false;
     }
@@ -1298,7 +1323,8 @@ export class Duel {
   }
 
   /** A new Trick Card out of `pool`, at the deal weights (no chance roll); false when none comes. */
-  private grantFrom(side: Side, pool: TrumpId[]): boolean {
+  private grantFrom(side: Side, from: TrumpId[]): boolean {
+    const pool = this.pool ? from.filter((x) => this.pool!.includes(x)) : from;
     if (this.sealed || !pool.length) return false;
     const total = pool.reduce((a, x) => a + dealWeight(x), 0);
     let r = (this.rng(1_000_000) / 1_000_000) * total;
@@ -1598,7 +1624,7 @@ export class Duel {
       case 'purge': {
         const n = this.trumps[other].length;
         this.trumps[other] = [];
-        this.emit({ t: 'purge', n });
+        this.emit({ t: 'purge', n, side: other });
         break;
       }
       case 'lock':
@@ -1695,7 +1721,7 @@ export class Duel {
       case 'checkmate': {
         const n = this.trumps[other].length;
         this.trumps[other] = [];
-        this.emit({ t: 'purge', n });
+        this.emit({ t: 'purge', n, side: other });
         this.frozen[other] = true;
         this.emit({ t: 'freeze', side: other });
         break;
@@ -2109,7 +2135,59 @@ export class Duel {
     }
     // a Barrier against the player's attacks when the player holds a few trumps
     if (this.trumps.player.length >= 2 && has('barrier')) return 'barrier';
-    return null;
+    return this.openHand ? this.dealerOpenTrump() : null;
+  }
+
+  /**
+   * Open hand: of the open cards the dealer holds, the one that helps him most, if any helps
+   * enough. Each is tried on three copies of the table with the deck shuffled (he can't see the
+   * order) and the outcome judged as he sees it (the player's face-down card unknown to him).
+   */
+  private dealerOpenTrump(): TrumpId | null {
+    const base = Duel.dealerView(this);
+    let best: TrumpId | null = null;
+    let bestGain = 0.6;
+    for (const id of new Set(this.trumps.dealer)) {
+      if (!OPEN_TRUMPS.includes(id) || !this.canUse('dealer', id)) continue;
+      let gain = 0;
+      for (let k = 0; k < 3; k++) {
+        const c = this.copy();
+        c.deck = shuffle(c.deck, cryptoRng);
+        c.trumps.dealer.splice(c.trumps.dealer.indexOf(id), 1);
+        c.effect('dealer', id);
+        gain += (Duel.dealerView(c) - base) / 3;
+      }
+      if (gain > bestGain) {
+        bestGain = gain;
+        best = id;
+      }
+    }
+    return best;
+  }
+
+  /** How good a table looks to the dealer: his total against the target and the player's (as he guesses it), the Trick Cards held. */
+  private static dealerView(d: Duel) {
+    const T = d.target;
+    const pos = (n: number) => (n <= T ? n - T : -12 - (n - T));
+    const theirs = d.veil ? 15 : d.visiblePlayerTotal() + 6;
+    return pos(d.final('dealer')) - 0.6 * pos(Math.min(theirs, T + 6)) + 0.35 * (d.trumps.dealer.length - d.trumps.player.length) + (d.frozen.player ? 1.5 : 0);
+  }
+
+  /** A copy of the table to try things on: its own hands, deck and dice, so the real round is untouched. */
+  private copy(): Duel {
+    const c = Object.assign(Object.create(Duel.prototype) as Duel, this);
+    c.rng = cryptoRng;
+    c.evs = [];
+    c.deck = [...this.deck];
+    c.player = [...this.player];
+    c.dealer = [...this.dealer];
+    c.trumps = { player: [...this.trumps.player], dealer: [...this.trumps.dealer] };
+    c.frozen = { ...this.frozen };
+    c.barrier = { ...this.barrier };
+    c.stood = { ...this.stood };
+    c.mod = { ...this.mod };
+    c.played = { player: [...this.played.player], dealer: [...this.played.dealer] };
+    return c;
   }
 
   /** The dealer's turn: maybe one trump, then hit or stand. */

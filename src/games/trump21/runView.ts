@@ -16,7 +16,9 @@ import {
   loadRun,
   MIN_BET,
   recordBest,
-  rivalName,
+  bossTitle,
+  purePool,
+  rivalOf,
   saveRun,
   SHORT_HANDS,
   stageLabel,
@@ -54,7 +56,7 @@ export class RunView extends Trump21View {
 
   /** The rival's name. */
   get foe() {
-    return this.run.foe ?? rivalName(this.run.world, this.run.stage);
+    return this.run.foe ?? rivalOf(this.run, this.run.world, this.run.stage);
   }
 
   /** The tag of the duel: the stage (1-2, 1-BOSS) or FREE. */
@@ -77,7 +79,7 @@ export class RunView extends Trump21View {
     const rule = bossRule(run);
     if (rule) {
       sfx.bossIntro();
-      void hud.banner(t('run.bossFight'), `${this.foe} · ${t(`boss.${rule}`)}`, 'lose', 2200);
+      void hud.banner(t('run.bossFight'), `${this.foe} · ${bossTitle(run)}`, 'lose', 2200);
     } else void hud.banner(this.mode === 'free' ? t('free.battle') : this.label(), this.foe, 'small', 1500);
     await super.enter();
   }
@@ -101,6 +103,10 @@ export class RunView extends Trump21View {
     d.baseTarget = rule === 'lowLine' ? 17 : 21;
     d.tiesToDealer = rule === 'tiesToRival';
     d.decks = rule === 'twoDecks' ? 2 : rule === 'threeDecks' ? 3 : 1;
+    // Pure Deck: only its rarity or category is dealt, and the rival may play every open card of it
+    const pure = rule === 'pureDeck' ? run.pure?.[run.world] : undefined;
+    d.pool = pure ? purePool(pure) : null;
+    d.openHand = !!pure;
     this.coverDraws = rule === 'darkDraw';
     this.cover = { own: rule === 'blind', rival: rule === 'blind' || rule === 'hiddenRival' };
     this.moveLimit = rule === 'fewMoves' ? FEW_MOVES : 0;
@@ -175,7 +181,7 @@ export class RunView extends Trump21View {
       `<span class="ri-stage">${this.label()}</span>` +
       `<span class="ri-rival"><small>${t('run.rival')}</small><b>${this.foe}</b></span>` +
       `<span class="ri-stack">${money(Math.max(0, run.rival))}</span>` +
-      (rule ? `<span class="ri-rule">${t(`boss.${rule}`)}</span>` : '');
+      (rule ? `<span class="ri-rule">${bossTitle(run)}</span>` : '');
   }
 
   /** A win is paid out of the rival's stack, never more than it holds. */

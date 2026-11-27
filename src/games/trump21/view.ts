@@ -892,12 +892,13 @@ export class Trump21View extends TableGame {
           break;
         }
         case 'purge': {
-          progress.purged(e.n);
+          const you = e.side === 'player';
+          if (!you) progress.purged(e.n);
           sfx.play('shove', { vol: 0.7 });
           this.renderTrumps();
-          const z = this.g.stage.screenToTable(0.5, V.dealer).z;
+          const z = this.g.stage.screenToTable(0.5, you ? V.player : V.dealer).z;
           fx.burst(new THREE.Vector3(0, 0.25, z), 70, '#c9a0ff');
-          hud.toast(t('t21.purge', { n: e.n }), 1900);
+          hud.toast(t(you ? 't21.purgedYou' : 't21.purge', { n: e.n }), 1900);
           break;
         }
         case 'slots': {

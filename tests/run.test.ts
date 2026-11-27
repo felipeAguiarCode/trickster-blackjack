@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { seededRng } from '../src/core/rng';
 import { StackBank } from '../src/core/wallet';
 import { ACHIEVEMENTS, discovered, progress } from '../src/games/trump21/progress';
-import { cardValue, Duel, MAX_TRUMPS, ROULETTE_TRICKS, TRUMPS, type DuelEvent, type TrumpId } from '../src/games/trump21/rules';
-import { advance, BOSS, BOSS_RULES, bossRule, decided, forfeit, freeDuel, newRun, pickBossRule, rewardChoices, stageIndex, stageStack, STAGES_PER_WORLD } from '../src/games/trump21/run';
+import { cardValue, Duel, MAX_TRUMPS, OPEN_TRUMPS, rarityOf, ROULETTE_TRICKS, TRUMPS, type DuelEvent, type TrumpId } from '../src/games/trump21/rules';
+import { advance, BOSS, BOSS_RULES, bossRule, decided, forfeit, freeDuel, newRun, pickBossRule, PURE_FILTERS, purePool, rewardChoices, rivalOf, stageIndex, stageStack, STAGES_PER_WORLD } from '../src/games/trump21/run';
 
 const spot = (player: number[], dealer: number[], trumps: { player?: TrumpId[]; dealer?: TrumpId[] } = {}, seed = 1) => {
   const d = new Duel(seededRng(seed));
@@ -97,6 +97,53 @@ describe('the new boss conditions', () => {
         expect(() => x.tableTrick(side, id)).not.toThrow();
         expect(x.player.length + x.dealer.length + x.deck.length).toBe(11);
       }
+  });
+
+  it('Pure Deck: only its rarity or category is dealt, to both sides, and the rival plays them', () => {
+    expect(BOSS_RULES).toContain('pureDeck');
+    for (const f of PURE_FILTERS) {
+      const pool = purePool(f);
+      // every filter leaves the rival something he can play
+      expect(pool.some((id) => OPEN_TRUMPS.includes(id))).toBe(true);
+      for (let seed = 1; seed <= 12; seed++) {
+        const d = new Duel(seededRng(seed));
+        d.pool = pool;
+        d.openHand = true;
+        const ev: DuelEvent[] = [...d.start()];
+        for (let k = 0; k < 6; k++) ev.push(...d.hit('player'), ...d.dealerTurn());
+        // every card dealt, to either side, is of the pool
+        const dealt = ev.filter((e): e is Extract<DuelEvent, { t: 'gain' }> => e.t === 'gain');
+        expect(dealt.length).toBeGreaterThan(0);
+        for (const e of dealt) expect(pool).toContain(e.id);
+        for (const id of [...d.trumps.player, ...d.trumps.dealer]) expect(pool).toContain(id);
+      }
+    }
+    // only Legendary: the rival gets Legendaries he can play, and plays them when they help
+    let played = 0;
+    for (let seed = 1; seed <= 60; seed++) {
+      const d = new Duel(seededRng(seed));
+      d.pool = purePool('legendary');
+      d.openHand = true;
+      d.start();
+      d.trumps.dealer = ['rewrite', 'overload', 'checkmate'];
+      d.trumps.player = ['jackpot', 'fortress'];
+      const ev = d.dealerTurn();
+      played += ev.filter((e) => e.t === 'trump' && e.side === 'dealer').length;
+      for (const e of ev) if (e.t === 'gain') expect(rarityOf(e.id)).toBe('legendary');
+    }
+    expect(played).toBeGreaterThan(20);
+  });
+
+  it('every run draws its own stage rivals', () => {
+    const lineups = new Set<string>();
+    for (let i = 0; i < 20; i++) {
+      const r = newRun();
+      const three = r.rivals![1];
+      expect(new Set(three).size).toBe(3);
+      expect(rivalOf(r, 1, 0)).toBe(three[0]);
+      lineups.add(three.join('|'));
+    }
+    expect(lineups.size).toBeGreaterThan(10);
   });
 
   it('a boss never gets the condition it had last run, nor one already met in this run', () => {

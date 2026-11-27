@@ -5,7 +5,7 @@ import { money } from '../core/wallet';
 import { trumpFace } from '../games/trump21/cardArt';
 import { catInfo } from '../games/trump21/categories';
 import { MAX_TRUMPS, RARITIES, TRUMPS, type TrumpId } from '../games/trump21/rules';
-import { BOSS, loadBest, rivalName, stageLabel, worldColor, worldName, type RunState } from '../games/trump21/run';
+import { BOSS, bossText, bossTitle, loadBest, rivalOf, stageLabel, worldColor, worldName, type RunState } from '../games/trump21/run';
 import { trumpInner } from '../games/trump21/trumpUi';
 import { cardDataURL } from '../table/cardFaces';
 import { ICONS } from './icons';
@@ -75,11 +75,11 @@ export interface MapHandlers {
 function stageBanner(run: RunState, i: number) {
   const boss = i === BOSS;
   const state = i < run.stage ? 'done' : i === run.stage ? 'now' : 'locked';
-  const rival = rivalName(run.world, i);
+  const rival = rivalOf(run, run.world, i);
   const rule = boss ? run.bosses[run.world] : null;
   const label = boss ? t('run.boss') : `${run.world}-${i + 1}`;
-  const sub = rule ? `${t('run.boss')} · ${t(`boss.${rule}`)}` : t('run.stage', { s: `${run.world}-${i + 1}` });
-  const info = rule ? t(`boss.${rule}.d`) : state === 'now' ? t('run.stacks', { a: money(run.player), b: money(run.rival) }) : t('run.win');
+  const sub = rule ? `${t('run.boss')} · ${bossTitle(run)}` : t('run.stage', { s: `${run.world}-${i + 1}` });
+  const info = rule ? bossText(run) : state === 'now' ? t('run.stacks', { a: money(run.player), b: money(run.rival) }) : t('run.win');
   const stack = state === 'now' ? money(run.rival) : boss ? money(10000) : `${money(3000)}–${money(5000)}`;
   let pills = '';
   if (state === 'done') pills = `<span class="rs-pill ok">${ICONS.check}</span>`;

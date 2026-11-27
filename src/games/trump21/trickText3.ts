@@ -187,6 +187,7 @@ addStrings(
     't21.cut': 'The {n} is out of the deck this round',
     't21.defended': "{def}! The dealer's {name} was blocked",
     't21.spent': '{name} went to the discard pile',
+    't21.purgedYou': 'The dealer wiped out your {n} Trick Cards',
   },
   {
     // ataque
@@ -370,5 +371,6 @@ addStrings(
     't21.cut': 'O {n} saiu do baralho nesta rodada',
     't21.defended': '{def}! {name} do dealer foi bloqueada',
     't21.spent': '{name} foi para o descarte',
+    't21.purgedYou': 'O dealer acabou com suas {n} Trick Cards',
   },
 );
