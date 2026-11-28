@@ -158,12 +158,15 @@ export function renderFace(card: Card): HTMLCanvasElement {
   return cv;
 }
 
-export const ATLAS_COLS = 13;
-export const ATLAS_ROWS = 4;
+export const ATLAS_COLS = 11;
+export const ATLAS_ROWS = 1;
 export const ATLAS_CELL_W = 156;
 export const ATLAS_CELL_H = 218;
 
-/** All 52 faces at low resolution in one canvas (index = card number). Used by the shuffle show. */
+/**
+ * The game's eleven number cards (one to eleven) at low resolution in one canvas, card n in cell
+ * n − 1 (see atlasCell). Used by the shuffle show, so the deck it plays with is the game's own.
+ */
 export function renderAtlas(): HTMLCanvasElement {
   const cv = document.createElement('canvas');
   cv.width = ATLAS_COLS * ATLAS_CELL_W;
@@ -171,15 +174,18 @@ export function renderAtlas(): HTMLCanvasElement {
   const g = cv.getContext('2d')!;
   const sx = ATLAS_CELL_W / FACE_W;
   const sy = ATLAS_CELL_H / FACE_H;
-  for (let c = 0; c < 52; c++) {
+  for (let c = 0; c < ATLAS_COLS * ATLAS_ROWS; c++) {
     g.save();
     g.translate((c % ATLAS_COLS) * ATLAS_CELL_W, Math.floor(c / ATLAS_COLS) * ATLAS_CELL_H);
     g.scale(sx, sy);
-    drawFace(g, c);
+    drawFace(g, 101 + c);
     g.restore();
   }
   return cv;
 }
+
+/** The atlas cell of a number card (100 + its number). */
+export const atlasCell = (card: Card) => Math.max(0, Math.min(ATLAS_COLS * ATLAS_ROWS - 1, card - 101));
 
 function drawFace(g: CanvasRenderingContext2D, card: Card) {
   if (card >= 100) return drawNumberCard(g, card - 100);

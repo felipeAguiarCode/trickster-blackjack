@@ -48,9 +48,9 @@ export const BOSS_RULES: BossRule[] = ['blind', 'shortHands', 'hiddenRival', 'fe
 const HIST_KEY = 'tbj.bosshist.v1';
 
 /**
- * A boss condition, drawn at random: never one already met in this run (until every one has been)
- * and never the one this boss had the last time it was met, in an earlier run. So the same boss
- * fights under a different condition from run to run.
+ * A boss condition, drawn at random: never one another boss of this run already has (until every
+ * one is taken) and never the one this boss had in the run before. So the same boss fights under a
+ * different condition from run to run.
  */
 export function pickBossRule(used: BossRule[], last?: BossRule, rand: () => number = Math.random): BossRule {
   let pool = BOSS_RULES.filter((r) => !used.includes(r) && r !== last);
@@ -59,7 +59,7 @@ export function pickBossRule(used: BossRule[], last?: BossRule, rand: () => numb
   return pool[Math.floor(rand() * pool.length)];
 }
 
-/** The condition each world's boss had the last time it was met (whatever the run). */
+/** The condition each world's boss had in the last run drawn. */
 function loadHist(): Record<number, BossRule> {
   try {
     return JSON.parse(localStorage.getItem(HIST_KEY) ?? '{}') as Record<number, BossRule>;
@@ -224,24 +224,41 @@ export function newRun(stake = 1, deck: DeckId = 'normal'): RunState {
     stake,
     deck,
   };
+  drawBosses(s);
   enterStage(s);
   return s;
 }
 
-/** Sets the rival's bankroll for the table the run is on (yours carries over), and draws the world's Royal Table condition. */
+/**
+ * A new run's Trickster Tables, drawn all at once: a condition for every world's boss, no two alike,
+ * and none the one that boss had in the run before. Every run is a new lineup.
+ */
+export function drawBosses(s: RunState) {
+  const hist = loadHist();
+  s.bosses = {};
+  s.pure = {};
+  for (let w = 1; w <= WORLD_COUNT; w++) {
+    const rule = pickBossRule(Object.values(s.bosses), hist[w]);
+    s.bosses[w] = rule;
+    if (rule === 'pureDeck') s.pure[w] = pickPure(s, w);
+  }
+  saveHist({ ...s.bosses });
+}
+
+/** Pure Deck: the rarity or category a world's boss keeps the Trick Cards to (no rarity above what the world's rivals may get). */
+function pickPure(s: RunState, world: number): PureFilter {
+  const top = RARITIES.indexOf(tableMaxRarity(world, deckDef(s).rarityShift));
+  const fits = PURE_FILTERS.filter((f) => !isRarity(f) || RARITIES.indexOf(f) <= top);
+  return fits[rand(fits.length)];
+}
+
+/** Sets the rival's bankroll for the table the run is on (yours carries over). */
 export function enterStage(s: RunState) {
+  // a run saved before the lineup was drawn up front: its world's condition is drawn now
   if (!s.bosses[s.world]) {
-    const hist = loadHist();
-    const rule = pickBossRule(Object.values(s.bosses), hist[s.world]);
+    const rule = pickBossRule(Object.values(s.bosses), loadHist()[s.world]);
     s.bosses[s.world] = rule;
-    hist[s.world] = rule;
-    saveHist(hist);
-    // Pure Deck: which rarity or category, drawn too (no rarity above what the world's rivals may get)
-    if (rule === 'pureDeck') {
-      const top = RARITIES.indexOf(runMaxRarity(s));
-      const fits = PURE_FILTERS.filter((f) => !isRarity(f) || RARITIES.indexOf(f) <= top);
-      s.pure = { ...s.pure, [s.world]: fits[rand(fits.length)] };
-    }
+    if (rule === 'pureDeck') s.pure = { ...s.pure, [s.world]: pickPure(s, s.world) };
   }
   // the world's stage rivals, different every run
   if (!s.rivals?.[s.world]) {

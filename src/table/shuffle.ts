@@ -32,12 +32,8 @@ export interface ShuffleOpts {
 }
 
 const STEP = 0.0026;
-/** New-deck order: A..K of spades, hearts, diamonds, clubs. */
-const NEW_DECK = Array.from({ length: 52 }, (_, i) => {
-  const s = Math.floor(i / 13);
-  const j = i % 13;
-  return s * 13 + (j === 0 ? 12 : j - 1);
-});
+/** The show's deck, in order: the game's number cards, one to eleven, over and over (52 cards). */
+const NEW_DECK = Array.from({ length: 52 }, (_, i) => 101 + (i % 11));
 
 type V3 = THREE.Vector3;
 const V = (x: number, z: number) => new THREE.Vector3(x, 0, z);

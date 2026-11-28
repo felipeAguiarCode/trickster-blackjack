@@ -181,6 +181,31 @@ describe('the new boss conditions', () => {
     expect(lineups.size).toBeGreaterThan(10);
   });
 
+  it('every new run draws a condition for every boss: no two alike, none the one it had last run', () => {
+    // the last run's lineup lives in localStorage: a little one here
+    const store = new Map<string, string>();
+    const had = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+    const mock = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v), removeItem: (k: string) => void store.delete(k) };
+    Object.defineProperty(globalThis, 'localStorage', { value: mock, configurable: true, writable: true });
+    try {
+      let prev = newRun().bosses;
+      const lineups = new Set<string>();
+      for (let i = 0; i < 40; i++) {
+        const r = newRun(1, DECKS[i % DECKS.length].id);
+        const rules = WORLDS.map((w) => r.bosses[w.n]);
+        expect(new Set(rules).size).toBe(WORLDS.length);
+        for (const w of WORLDS) expect(r.bosses[w.n]).not.toBe(prev[w.n]);
+        for (const w of WORLDS) if (r.bosses[w.n] === 'pureDeck') expect(r.pure?.[w.n]).toBeTruthy();
+        lineups.add(rules.join('|'));
+        prev = r.bosses;
+      }
+      expect(lineups.size).toBe(40);
+    } finally {
+      if (had) Object.defineProperty(globalThis, 'localStorage', had);
+      else delete (globalThis as { localStorage?: unknown }).localStorage;
+    }
+  });
+
   it('a boss never gets the condition it had last run, nor one already met in this run', () => {
     expect(BOSS_RULES).toEqual(expect.arrayContaining(['twoDecks', 'threeDecks', 'darkDraw', 'luckyRoulette']));
     for (let i = 0; i < 300; i++) expect(['blind', 'sealed', 'lowLine']).not.toContain(pickBossRule(['blind', 'sealed'], 'lowLine'));
@@ -457,7 +482,7 @@ describe('Trickster Run', () => {
     expect(next.tricks).toEqual([]);
     expect(next.stash).toEqual([]);
     expect(next.rivalTricks).toEqual([]);
-    expect(Object.keys(next.bosses)).toEqual(['1']);
+    expect(Object.keys(next.bosses)).toHaveLength(WORLDS.length);
   });
 
   it('mid-round the saved run counts the wager as lost, so leaving the page undoes nothing', () => {

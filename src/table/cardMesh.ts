@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { Card } from '../core/cards';
 import type { BackColor, BackPattern } from '../core/settings';
 import { renderBack } from './cardBacks';
-import { ATLAS_COLS, ATLAS_ROWS, renderAtlas, renderFace } from './cardFaces';
+import { ATLAS_COLS, ATLAS_ROWS, atlasCell, renderAtlas, renderFace } from './cardFaces';
 
 export const CARD_W = 0.63;
 export const CARD_H = 0.88;
@@ -218,7 +218,8 @@ export class CardFactory {
     if (!this.atlasTex) this.atlasTex = this.makeTex(renderAtlas());
     const tex = this.atlasTex.clone();
     tex.repeat.set(1 / ATLAS_COLS, 1 / ATLAS_ROWS);
-    tex.offset.set((card % ATLAS_COLS) / ATLAS_COLS, 1 - (Math.floor(card / ATLAS_COLS) + 1) / ATLAS_ROWS);
+    const cell = atlasCell(card);
+    tex.offset.set((cell % ATLAS_COLS) / ATLAS_COLS, 1 - (Math.floor(cell / ATLAS_COLS) + 1) / ATLAS_ROWS);
     const front = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.46, metalness: 0, alphaTest: 0.5, alphaToCoverage: true });
     const back = new THREE.MeshStandardMaterial({ map: this.backTexture, roughness: 0.38, metalness: 0, alphaTest: 0.5, alphaToCoverage: true });
     const c = new Card3D(this, front, back, this.liteShadow);
