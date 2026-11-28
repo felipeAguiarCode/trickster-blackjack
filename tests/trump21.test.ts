@@ -16,7 +16,12 @@ describe('Trump 21', () => {
     d.player = [10, 11, 5];
     expect(d.outcome()).toBe(-1);
     d.dealer = [9, 8, 7, 2];
-    expect(d.outcome()).toBe(1); // both bust on 26: ties go to the player
+    expect(d.outcome()).toBe(0); // both bust on 26: a push
+    expect(d.payout(20)).toBe(20); // the bet comes back, no more, no less
+    d.player = [10, 9];
+    d.dealer = [11, 8];
+    expect(d.outcome()).toBe(0); // 19 to 19: a push
+    expect(d.payout(20)).toBe(20);
   });
   it('trumps change the rules', () => {
     const d = new Duel(seededRng(3));

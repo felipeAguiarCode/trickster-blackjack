@@ -643,7 +643,7 @@ export class Duel {
   sealed = false;
   /** The target every round starts at (a run's boss may lower it). */
   baseTarget = 21;
-  /** Ties go to the dealer instead of the player (a run's boss condition). */
+  /** Ties go to the dealer instead of being a push (a run's boss condition). */
   tiesToDealer = false;
   /** How many decks every round is dealt from (a run's boss may deal two or three). */
   decks = 1;
@@ -2092,15 +2092,16 @@ export class Duel {
   }
 
   /**
-   * 1 player wins, -1 dealer wins. Closest to the target wins; over the target busts; ties go to the
-   * player (to the dealer under Rival's Favor or High Roller). Low Wins: under the target, the lower wins.
+   * 1 player wins, -1 dealer wins, 0 a push (a tie: every bet comes back). Closest to the target
+   * wins; over the target busts; when both bust the lower wins. Ties are a push (they go to the dealer
+   * under Rival's Favor or High Roller). Low Wins: under the target, the lower wins.
    */
-  outcome(): 1 | -1 {
+  outcome(): 1 | 0 | -1 {
     const p = this.final('player');
     const d = this.final('dealer');
     const pb = p > this.target;
     const db = d > this.target;
-    const tie = this.tiesToDealer || this.roller ? -1 : 1;
+    const tie = this.tiesToDealer || this.roller ? -1 : 0;
     if (pb && db) return p < d ? 1 : p > d ? -1 : tie;
     if (pb) return -1;
     if (db) return 1;
@@ -2129,7 +2130,8 @@ export class Duel {
   }
 
   /**
-   * Amount returned on a stake (stake already includes the Stakes Up raise). A loss gives back the
+   * Amount returned on a stake (stake already includes the Stakes Up raise). A push gives it all
+   * back, as it is: no winnings and nothing lost. A loss gives back the
    * best of: Fortress (all), Guard or Mother Lode (half), Safety Net (half, on a bust), Insurance (all,
    * when the dealer ends right on the target).
    */
@@ -2138,6 +2140,7 @@ export class Duel {
     const o = this.outcome();
     // a rival's Guard halves what a win pays
     if (o > 0) return stake * (1 + this.winPays * (this.rivalGuard ? 0.5 : 1));
+    if (o === 0) return stake;
     let back = this.fortress ? 1 : 0;
     if (this.guard || this.mother) back = Math.max(back, 0.5);
     if (this.safetyNet && this.final('player') > this.target) back = Math.max(back, 0.5);

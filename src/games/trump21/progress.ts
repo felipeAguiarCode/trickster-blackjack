@@ -115,6 +115,8 @@ export const ACHIEVEMENTS: AchievementDef[] = [
 
 export interface RoundReport {
   won: boolean;
+  /** A tie: the bets came back; it neither wins nor breaks a streak. */
+  push?: boolean;
   net: number;
   exact: boolean;
   bothBust: boolean;
@@ -187,7 +189,9 @@ class Progress {
 
   round(r: RoundReport) {
     this.s.rounds++;
-    if (r.won) {
+    if (r.push) {
+      // a push: nobody won, the streak goes on
+    } else if (r.won) {
       this.s.wins++;
       this.s.streak++;
       this.s.bestStreak = Math.max(this.s.bestStreak, this.s.streak);

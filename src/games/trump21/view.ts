@@ -205,7 +205,7 @@ addStrings(
       <h4>Turns</h4>
       <p>Take turns to <b>hit</b> or <b>stand</b>. The round ends when you stand and the dealer stands right after. Going over the target is a bust, but the round goes on — a Trick Card may still save you.</p>
       <h4>Winning</h4>
-      <p>Closest to the <b>target</b> (21 unless a Trick Card changes it) without going over wins 1:1. If both bust, the lower total wins. <b>Ties go to you.</b> <b>Safe Exit</b> ends the round at once and half your bet comes back.</p>
+      <p>Closest to the <b>target</b> (21 unless a Trick Card changes it) without going over wins 1:1. If both bust, the lower total wins. <b>A tie is a push:</b> nobody wins and every bet comes back. <b>Safe Exit</b> ends the round at once and half your bet comes back.</p>
       <h4>Trick Cards</h4>
       <p>Each round you and the dealer get a new Trick Card, and a hit may turn up a bonus one (up to <b>five</b> in hand, kept between rounds; one that comes with your hand full is discarded at once, until you play one). In a run, the ones you don't play go on with you to the next table. Every Trick Card you get shines in the middle of the screen with what it does under it: tap the screen to put it in your hand. Tap a Trick Card in your hand to play it any time on your turn; <b>press and hold it to read what it does</b> without playing it. There are {n} of them. Each has a <b>rarity</b>, its colour, which sets how often it is dealt, and a <b>category</b>, the badge in its corner, which tells what it is for.</p>
       <p><b>Bonus Trick Cards:</b> about one hit in five turns up a Trick Card instead of your card. It shows in the middle of the screen like any new one, the turn stays yours, and your next hit is a sure card, so the bonus never costs you your draw. The dealer's cards can bring a Trick Card along too.</p>
@@ -396,7 +396,7 @@ addStrings(
       <h4>Turnos</h4>
       <p>Revezem entre <b>pedir</b> e <b>parar</b>. A rodada acaba quando você para e o dealer para logo depois. Passar do alvo é estourar, mas a rodada continua — uma Trick Card ainda pode te salvar.</p>
       <h4>Vitória</h4>
-      <p>Quem chegar mais perto do <b>alvo</b> (21, a não ser que uma Trick Card mude) sem passar ganha 1:1. Se os dois estourarem, vence o total menor. <b>Empate é seu.</b> A <b>Saída Segura</b> encerra a rodada na hora e metade da aposta volta.</p>
+      <p>Quem chegar mais perto do <b>alvo</b> (21, a não ser que uma Trick Card mude) sem passar ganha 1:1. Se os dois estourarem, vence o total menor. <b>Empate devolve as apostas:</b> ninguém ganha e as fichas voltam para cada lado. A <b>Saída Segura</b> encerra a rodada na hora e metade da aposta volta.</p>
       <h4>Trick Cards</h4>
       <p>A cada rodada você e o dealer ganham uma Trick Card nova, e um pedido pode trazer uma bônus (até <b>cinco</b> na mão, guardadas entre rodadas; uma que chega com a sua mão cheia é descartada na hora, até você usar alguma). Na Jornada, as que você não usar vão com você para a próxima mesa. Toda Trick Card que você recebe brilha no meio da tela com o que ela faz embaixo: toque na tela para guardá-la na mão. Toque numa Trick Card da mão para usá-la no seu turno; <b>segure-a para ler o que ela faz</b> sem usá-la. São {n}. Cada uma tem uma <b>raridade</b>, a sua cor, que define com que frequência ela sai, e uma <b>categoria</b>, o selo no canto, que diz para que ela serve.</p>
       <p><b>Trick Cards bônus:</b> mais ou menos um pedido em cada cinco tira uma Trick Card no lugar da sua carta. Ela aparece no meio da tela como qualquer outra nova, o turno continua seu e o próximo pedido é carta garantida, então o bônus nunca custa o seu saque. As cartas do dealer também podem trazer uma Trick Card junto.</p>
@@ -1106,13 +1106,15 @@ export class Trump21View extends TableGame {
       fx.burst(new THREE.Vector3(0, 0.3, pz), d.total('player') === d.target ? 150 : 80);
       if (d.total('player') === d.target) sfx.win(true);
     } else if (o < 0) highlightCards(this.g, d.dealer.map((v) => this.c3.get(v)!).filter(Boolean), '#ff8f8f');
+    // a push: both hands glow pale, and every bet comes back to its owner
+    else highlightCards(this.g, [...d.player, ...d.dealer].map((v) => this.c3.get(v)!).filter(Boolean), '#e8e4d8');
     if (d.total('player') > d.target && d.total('dealer') > d.target) hud.toast(t('t21.bothBust'), 1400);
     const big = o > 0 && d.total('player') === d.target ? `${d.target}!` : undefined;
     const ret = { bet: d.payout(this.spots.get('bet').amount), stakes: d.payout(this.spots.get('stakes').amount) };
     const net = await this.settle(ret, { big });
     const pt = d.total('player');
     const dt = d.total('dealer');
-    progress.round({ won: o > 0, net, exact: o > 0 && pt === d.target, bothBust: pt > d.target && dt > d.target, jackpot: o > 0 && d.winMult >= 5 });
+    progress.round({ won: o > 0, push: o === 0, net, exact: o > 0 && pt === d.target, bothBust: pt > d.target && dt > d.target, jackpot: o > 0 && d.winMult >= 5 });
     // the duel deck is collected with the other cards by the table; the bubbles reset
     this.bubbles.player?.show(false);
     this.bubbles.dealer?.show(false);

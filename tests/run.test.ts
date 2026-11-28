@@ -83,7 +83,8 @@ describe("a fight's settings (the run's bosses)", () => {
     l.start();
     expect(l.target).toBe(17);
     const tie = spot([10, 9], [11, 8]);
-    expect(tie.outcome()).toBe(1);
+    expect(tie.outcome()).toBe(0);
+    expect(tie.payout(100)).toBe(100);
     tie.tiesToDealer = true;
     expect(tie.outcome()).toBe(-1);
     expect(MAX_TRUMPS).toBe(5);

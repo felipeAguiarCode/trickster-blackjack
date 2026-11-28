@@ -65,7 +65,7 @@ describe('the third wave of Trick Cards', () => {
         expect(all.length).toBe(id === 'shortDeck' ? 10 : 11);
         for (const c of all) expect(cardValue(c)).toBeGreaterThanOrEqual(1);
         expect(d.trumps.player.length).toBeLessThanOrEqual(5);
-        expect([1, -1]).toContain(d.outcome());
+        expect([1, 0, -1]).toContain(d.outcome());
         expect(d.payout(100)).toBeGreaterThanOrEqual(0);
         // the dealer can still play out his turn
         expect(() => d.dealerTurn()).not.toThrow();
@@ -200,7 +200,7 @@ describe('betting', () => {
 
   it('High Roller gives ties to the dealer; Safety Net and Insurance give a loss back', () => {
     const h = spot([10, 8], [9, 7, 2], { player: ['highRoller'] });
-    expect(h.outcome()).toBe(1);
+    expect(h.outcome()).toBe(0);
     h.useTrump('player', 'highRoller');
     expect(h.outcome()).toBe(-1);
     const n = spot([10, 8, 5], [9, 7], { player: ['safetyNet'] });

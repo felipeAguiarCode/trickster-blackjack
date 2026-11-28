@@ -20,6 +20,7 @@ The main menu (always in English, whatever the language set) is laid out like a 
 ## Trump 21
 
 - One deck of eleven cards, **1 to 11**. Get closer to the target than the dealer without going over; the target starts at 21.
+- A win pays 1:1; when both bust, the lower total wins. **A tie is a push**: nobody wins and every bet comes back to its owner (only Rival's Favor, the Rival's Deck and High Roller hand ties to the rival).
 - **150 Trick Cards** change the target, the draws and the stakes. Each has:
   - a **rarity**, its colour, which sets how often it is dealt: of the cards dealt, 45% are Common (grey), 30% Uncommon (green), 15% Rare (blue), 8% Epic (purple) and 2% Legendary (gold);
   - a **category**, the badge in its corner, which tells what it is for: Attack, Defense, Manipulation, Betting, Intelligence, Rule Breaker, Utility or Recovery. Each has its symbol, drawn in fine lines with a small diamond in every one: a sword, a shield, the trickster's wand, a casino chip, an eye under three rays, the diamond cracked in two, two fanned cards and a circle turning back. The codex in the rules lists the cards by category.
