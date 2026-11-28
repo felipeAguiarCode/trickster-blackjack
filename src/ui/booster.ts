@@ -29,7 +29,7 @@ const RAR: Record<Rarity, string> = { common: '#a7afba', uncommon: '#62c771', ra
 const GOLD = ['#fff1c4', '#ffd76a', '#f2c14e'];
 const FIRE = ['#ff6a2a', '#ffb347', '#ffe39a'];
 /** The packs to choose from stand at this size, side by side. */
-const SMALL = 0.56;
+const SMALL = 0.65;
 const wait = (s: number) => new Promise<void>((r) => setTimeout(r, s * 1000));
 const info = (id: TrumpId) => TRUMPS.find((x) => x.id === id)!;
 
@@ -281,13 +281,13 @@ export function showBooster(host: HTMLElement, run: RunState, title: string, pac
   openBtn.onclick = () => void openPack();
   if (choosing) {
     const n = packs.length;
-    const gap = Math.min(31, 92 / n);
+    const gap = Math.min(32, 96 / n);
     places.forEach((p, k) => {
       const x = (k - (n - 1) / 2) * gap * u;
       const cat = packs[k].cat!;
       p.classList.add('choice');
       p.querySelector<HTMLElement>('.bp-holder')!.style.animationDelay = `${-k * 1.1}s`;
-      gsap.set(p, { x, y: -6 * u, scale: SMALL });
+      gsap.set(p, { x, y: 2 * u, scale: SMALL });
       const c = h('div', 'bp-pcap', `<b>${t(`cat.${cat}`)}</b><small>${t(`cat.${cat}.d`)}</small>`);
       c.dataset.cat = cat;
       gsap.set(c, { x });
@@ -357,7 +357,7 @@ export function showBooster(host: HTMLElement, run: RunState, title: string, pac
       cards.push(c);
     });
     sfx.play('fan', { vol: 0.8 });
-    await Promise.all(cards.map((c, i) => gsap.to(c, { y: -42 * u + i * 2 * u, duration: 0.55, delay: 0.15 + i * 0.12, ease: 'power2.out' })));
+    await Promise.all(cards.map((c, i) => gsap.to(c, { y: -47 * u + i * 2 * u, duration: 0.55, delay: 0.15 + i * 0.12, ease: 'power2.out' })));
     // the pack falls away; the cards come forward and spread into a row
     cards.forEach((c) => c.classList.add('front'));
     gsap.to(pack, { y: 70 * u, rotation: -10, opacity: 0, duration: 0.6, ease: 'power2.in' });

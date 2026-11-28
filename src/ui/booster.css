@@ -73,9 +73,10 @@
   position: absolute;
   left: 50%;
   top: 50%;
-  width: calc(48 * var(--u));
-  height: calc(72 * var(--u));
-  margin: calc(-36 * var(--u)) 0 0 calc(-24 * var(--u));
+  /* a booster's tall shape: 46 wide, 82 tall */
+  width: calc(46 * var(--u));
+  height: calc(82 * var(--u));
+  margin: calc(-41 * var(--u)) 0 0 calc(-23 * var(--u));
   z-index: 2;
   transition:
     filter 0.25s,
@@ -113,8 +114,8 @@
   left: 50%;
   top: 50%;
   z-index: 2;
-  width: calc(29 * var(--u));
-  margin: calc(17 * var(--u)) 0 0 calc(-14.5 * var(--u));
+  width: calc(31 * var(--u));
+  margin: calc(31.5 * var(--u)) 0 0 calc(-15.5 * var(--u));
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -250,7 +251,7 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: calc(1.8 * var(--u));
+  gap: calc(2.6 * var(--u));
   border: calc(0.4 * var(--u)) solid rgba(255, 236, 190, 0.6);
   border-radius: calc(2.4 * var(--u));
   background: radial-gradient(circle at 50% 36%, rgba(255, 240, 200, 0.3), rgba(0, 0, 0, 0.25) 75%);
@@ -267,8 +268,8 @@
 }
 
 .bp-emblem {
-  width: calc(19 * var(--u));
-  height: calc(19 * var(--u));
+  width: calc(21 * var(--u));
+  height: calc(21 * var(--u));
   display: grid;
   place-items: center;
   border-radius: 50%;
