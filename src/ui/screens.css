@@ -1608,7 +1608,11 @@
   color: #ff9d8a;
 }
 
+/* Counted Moves: the moves left, a pill under the target (a pin, placed by its transform like the others) */
 .t21-moves {
+  position: absolute;
+  left: 0;
+  top: 0;
   font: 800 calc(3.4 * var(--u)) / 1 'Barlow Condensed';
   letter-spacing: 0.08em;
   padding: calc(1 * var(--u)) calc(2.4 * var(--u));
