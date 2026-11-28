@@ -25,6 +25,7 @@ import {
   loadRun,
   MIN_BET,
   recordBest,
+  bossEpithet,
   bossText,
   bossTitle,
   TRICKSTER_TABLE,
@@ -117,7 +118,7 @@ export class RunView extends Trump21View {
           bossTitleCard(
             hud.root,
             stage.renderer.domElement,
-            { kicker: t('run.bossKicker', { w: String(run.world).padStart(2, '0') }), name: this.foe, ruleLabel: TRICKSTER_TABLE, rule: bossTitle(run), ruleText: bossText(run) },
+            { kicker: t('run.bossKicker', { w: String(run.world).padStart(2, '0') }), name: this.foe, epithet: bossEpithet(run.world), ruleLabel: TRICKSTER_TABLE, rule: bossTitle(run), ruleText: bossText(run) },
             sfx,
           ),
       },

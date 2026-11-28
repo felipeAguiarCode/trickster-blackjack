@@ -130,6 +130,23 @@
   filter: url(#bc-ink) drop-shadow(0 calc(0.7 * var(--u)) 0 #1a0204) drop-shadow(0 0 calc(2.4 * var(--u)) rgba(0, 0, 0, 0.7));
 }
 
+/* under the name: who the boss is, on a black plate, as in the brawlers' title cards */
+.bc-epithet {
+  align-self: flex-end;
+  margin: calc(0.6 * var(--u)) calc(9 * var(--u)) 0 0;
+  padding: calc(0.9 * var(--u)) calc(2.6 * var(--u)) calc(1 * var(--u));
+  font: 700 calc(3.3 * var(--u)) / 1 'Cinzel';
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: #fff1e0;
+  background: linear-gradient(90deg, rgba(8, 2, 3, 0.92), rgba(20, 3, 7, 0.88));
+  border-left: calc(0.6 * var(--u)) solid #c8172a;
+  border-right: calc(0.6 * var(--u)) solid #c8172a;
+  box-shadow: 0 calc(0.5 * var(--u)) calc(1.6 * var(--u)) rgba(0, 0, 0, 0.6);
+  text-shadow: 0 calc(0.3 * var(--u)) 0 #000;
+}
+
 /* under it: the Trickster Table's condition, stamped */
 .bc-rule {
   position: absolute;

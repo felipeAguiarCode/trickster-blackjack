@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
+import { getLang, setLang } from '../src/core/i18n';
 import { WORLDS } from '../src/games/trump21/progression';
+import { bossEpithet } from '../src/games/trump21/run';
 import { BOSS_FLIGHTS, BOSS_LOOK, fieldFor, FLIGHTS } from '../src/table/bossFlight';
 
 describe("a boss's entrance", () => {
@@ -10,6 +12,28 @@ describe("a boss's entrance", () => {
     const looks = new Set(WORLDS.map((w) => JSON.stringify(BOSS_LOOK[w.n].palette)));
     expect(voices.size).toBe(WORLDS.length);
     expect(looks.size).toBe(WORLDS.length);
+  });
+
+  it('every boss has its own subtitle on its title card, in English and in Portuguese', () => {
+    const was = getLang();
+    // setLang marks the page's language: a little page for it here
+    const page = Object.getOwnPropertyDescriptor(globalThis, 'document');
+    if (!page) Object.defineProperty(globalThis, 'document', { value: { documentElement: {} }, configurable: true });
+    try {
+      for (const lang of ['en', 'pt'] as const) {
+        setLang(lang);
+        const all = WORLDS.map((w) => bossEpithet(w.n));
+        for (const e of all) expect(e).not.toMatch(/^boss\./);
+        expect(new Set(all).size).toBe(WORLDS.length);
+      }
+      setLang('en');
+      const en = bossEpithet(1);
+      setLang('pt');
+      expect(bossEpithet(1)).not.toBe(en);
+    } finally {
+      setLang(was);
+      if (!page) delete (globalThis as { document?: unknown }).document;
+    }
   });
 
   it('there are several flights, and every one leaves the deck, stays over the table and comes back to it', () => {

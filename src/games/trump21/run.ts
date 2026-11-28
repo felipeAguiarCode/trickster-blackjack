@@ -452,6 +452,9 @@ export function rivalOf(s: RunState, world: number, stage: number) {
 export const TRICKSTER_TABLE = 'Trickster Table';
 
 /** A Royal Table's Trickster Table effect, by name (Pure Deck says which cards). */
+/** Who a world's boss is, under the name on its title card (Host of The Lounge). */
+export const bossEpithet = (world: number) => t(`boss.epithet.${world}`);
+
 export function bossTitle(s: RunState, world = s.world) {
   const rule = s.bosses[world];
   const f = s.pure?.[world];
@@ -635,6 +638,16 @@ addStrings(
     'deck.table.rarer': 'Trick Cards one rarity higher, for both sides',
     'deck.table.commoner': 'Trick Cards one rarity lower, for both sides',
     'run.bossKicker': 'World {w} · Royal Table',
+    'boss.epithet.1': 'Host of The Lounge',
+    'boss.epithet.2': 'Sentinel of The Silver Room',
+    'boss.epithet.3': 'Enforcer of The Crimson Room',
+    'boss.epithet.4': 'Seer of The Emerald Club',
+    'boss.epithet.5': 'Treasurer of The Golden Hall',
+    'boss.epithet.6': 'Shadow of The Obsidian Club',
+    'boss.epithet.7': 'Lawmaker of The Sapphire Suite',
+    'boss.epithet.8': 'Champion of The Platinum Club',
+    'boss.epithet.9': 'Sovereign of The Diamond Palace',
+    'boss.epithet.10': "King of The Joker's Court",
     'bp.title': 'Booster Pack',
     'bp.booster': 'BOOSTER',
     'bp.sub': '{n} Rare+ Trick Cards',
@@ -825,6 +838,16 @@ addStrings(
     'deck.table.rarer': 'Trick Cards um nível mais raras, para os dois',
     'deck.table.commoner': 'Trick Cards um nível menos raras, para os dois',
     'run.bossKicker': 'Mundo {w} · Royal Table',
+    'boss.epithet.1': 'Anfitrião do Lounge',
+    'boss.epithet.2': 'Sentinela da Silver Room',
+    'boss.epithet.3': 'Executor da Crimson Room',
+    'boss.epithet.4': 'Vidente do Emerald Club',
+    'boss.epithet.5': 'Tesoureiro do Golden Hall',
+    'boss.epithet.6': 'Sombra do Obsidian Club',
+    'boss.epithet.7': 'Legislador da Sapphire Suite',
+    'boss.epithet.8': 'Campeão do Platinum Club',
+    'boss.epithet.9': 'Soberano do Diamond Palace',
+    'boss.epithet.10': "Rei da Joker's Court",
     'bp.title': 'Pacote Booster',
     'bp.booster': 'BOOSTER',
     'bp.sub': '{n} Trick Cards Raras+',

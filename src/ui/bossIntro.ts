@@ -6,6 +6,8 @@ export interface BossCard {
   /** Over the name: where the fight is (World 01 · Royal Table). */
   kicker: string;
   name: string;
+  /** Under the name, on a black plate: who the boss is (Host of The Lounge). */
+  epithet?: string;
   /** Under it: the table's condition, its label (Trickster Table), its name and what it does. */
   ruleLabel: string;
   rule: string;
@@ -30,8 +32,8 @@ function brush() {
 /**
  * A boss's entrance, at the end of the dragons (after the boss intros of brawler games): the scene
  * freezes into grey, a flash, a red brush stroke tears across the screen, the boss's initial looms
- * behind it in red ink, and the name strikes on the stroke with a great drum; under it, stamped,
- * the Trickster Table's condition. It holds a moment (a tap moves on) and slides away.
+ * behind it in red ink, and the name strikes on the stroke with a great drum, who the boss is
+ * sliding in under it on a black plate; under the stroke, stamped, the Trickster Table's condition. It holds a moment (a tap moves on) and slides away.
  * `scene` is the 3D canvas, greyed while the card is up.
  */
 export function bossTitleCard(host: HTMLElement, scene: HTMLElement, o: BossCard, sfx: Sfx): Promise<void> {
@@ -59,7 +61,7 @@ export function bossTitleCard(host: HTMLElement, scene: HTMLElement, o: BossCard
       `<div class="bc-glyph">${main.charAt(0)}</div>` +
       `<div class="bc-band"><svg viewBox="0 0 100 30" preserveAspectRatio="none"><path d="${brush()}" fill="url(#bc-red)"/><path d="${brush()}" fill="rgba(0,0,0,.32)" transform="translate(0 15) scale(1 .5)"/></svg></div>` +
       `<div class="bc-splats">${splats}</div>` +
-      `<div class="bc-text"><small class="bc-kicker">${o.kicker}</small>${lead ? `<span class="bc-lead">${lead}</span>` : ''}<b class="bc-name" style="font-size:calc(${size.toFixed(2)} * var(--u))">${main}</b></div>` +
+      `<div class="bc-text"><small class="bc-kicker">${o.kicker}</small>${lead ? `<span class="bc-lead">${lead}</span>` : ''}<b class="bc-name" style="font-size:calc(${size.toFixed(2)} * var(--u))">${main}</b>${o.epithet ? `<span class="bc-epithet" style="font-size:calc(${Math.min(3.3, 70 / (o.epithet.length * 0.86)).toFixed(2)} * var(--u))">${o.epithet}</span>` : ''}</div>` +
       `<div class="bc-rule"><i>${o.ruleLabel}</i><strong>${o.rule}</strong><em>${o.ruleText}</em></div>`;
     host.appendChild(el);
     const q = (s: string) => el.querySelector<HTMLElement>(s)!;
@@ -84,6 +86,7 @@ export function bossTitleCard(host: HTMLElement, scene: HTMLElement, o: BossCard
     tl.fromTo(name, { scale: 2.7, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.32, ease: 'power4.in' }, 0.12);
     // the impact: the card jolts
     tl.fromTo(el, { x: -14 }, { x: 0, duration: 0.55, ease: 'elastic.out(3, 0.28)' }, 0.44);
+    if (o.epithet) tl.from(q('.bc-epithet'), { x: 70, opacity: 0, duration: 0.38, ease: 'power3.out' }, 0.4);
     tl.from(rule, { y: 30, opacity: 0, duration: 0.45, ease: 'power3.out' }, 0.5);
     tl.fromTo(q('.bc-rule i'), { scale: 2.4, rotation: -24, opacity: 0 }, { scale: 1, rotation: -5, opacity: 1, duration: 0.3, ease: 'back.out(2.2)' }, 0.62);
 
