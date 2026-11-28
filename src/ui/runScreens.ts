@@ -31,6 +31,7 @@ import {
   type StakesState,
 } from '../games/trump21/run';
 import { trumpInner } from '../games/trump21/trumpUi';
+import { BACK_COLORS } from '../table/cardBacks';
 import { cardDataURL } from '../table/cardFaces';
 import { ICONS } from './icons';
 import { artCard } from './lobby';
@@ -310,19 +311,47 @@ export function showRunWon(host: HTMLElement, run: RunState, opened: boolean, sf
   };
 }
 
-/** A deck's box in CSS 3D: its back on the front and the rear, its colour on the sides, a tuck on top. */
+/** Each deck's back, drawn once at the size the box shows it. */
+const boxArt = new Map<DeckId, string>();
+
+/**
+ * A deck's box in CSS 3D, made like a casino deck's tuck box: the deck's back printed full bleed on
+ * the front and the rear under a foil frame with corner flourishes, an oval crest with the name, a
+ * plaque with the deck's name, a gold seal over the flap, foil-striped sides, all under a
+ * cellophane sheen that crosses each face as it turns to you.
+ */
 function deckBox(d: DeckDef) {
-  const art = cardDataURL('back', 200, d.back, d.pattern);
-  const face = (cls: string) => `<div class="dk-face ${cls}"><img alt="" src="${art}"><span class="dk-band">TRICKSTER<small>${t(`deck.${d.id}`)}</small></span></div>`;
+  if (!boxArt.has(d.id)) boxArt.set(d.id, cardDataURL('back', 420, d.back, d.pattern));
+  const art = boxArt.get(d.id)!;
+  const [b0, b1] = BACK_COLORS[d.back] ?? BACK_COLORS.bordo;
+  const frame = `<i class="dk-vig"></i><i class="dk-frame"><i class="dk-orn tl"></i><i class="dk-orn tr"></i><i class="dk-orn bl"></i><i class="dk-orn br"></i></i>`;
+  const side = (cls: string) => `<div class="dk-face dk-side ${cls}"><i class="dk-pin"></i><span>TRICKSTER<i></i>BLACKJACK</span></div>`;
   return (
-    `<div class="dk-box" style="--dc:${d.color}">` +
-    face('dk-front') +
-    face('dk-rear') +
-    `<div class="dk-face dk-side dk-right"><span>TRICKSTER BLACKJACK</span></div>` +
-    `<div class="dk-face dk-side dk-left"><span>TRICKSTER BLACKJACK</span></div>` +
-    `<div class="dk-face dk-top"></div><div class="dk-face dk-bottom"></div>` +
+    `<div class="dk-box" style="--dc:${d.color};--b0:${b0};--b1:${b1}">` +
+    `<div class="dk-face dk-front"><img class="dk-art" alt="" src="${art}">${frame}` +
+    `<div class="dk-crest"><i class="dk-rule"></i><b>TRICKSTER</b><span>BLACKJACK</span><i class="dk-rule"></i></div>` +
+    `<div class="dk-label"><b>${t(`deck.${d.id}`)}</b><small>${t('deck.box.grade')}</small></div>` +
+    `<i class="dk-crease"></i><i class="dk-seal"></i></div>` +
+    `<div class="dk-face dk-rear"><img class="dk-art" alt="" src="${art}">${frame}` +
+    `<div class="dk-medal"><b>21</b><small>TRICKSTER</small></div>` +
+    `<div class="dk-label"><small>${t('deck.box.seal')}</small></div>` +
+    `<i class="dk-seal"></i></div>` +
+    side('dk-right') +
+    side('dk-left') +
+    `<div class="dk-face dk-top"><i class="dk-seal"></i></div><div class="dk-face dk-bottom"></div>` +
     `</div>`
   );
+}
+
+/**
+ * Shrinks a line of text until it fits its box, through its `--fit` (its CSS size is multiplied by
+ * it): a ratio, so it holds at any screen size.
+ */
+function fitText(el: HTMLElement | null) {
+  if (!el) return;
+  el.style.removeProperty('--fit');
+  const over = el.scrollWidth / Math.max(1, el.clientWidth);
+  if (over > 1) el.style.setProperty('--fit', (0.98 / over).toFixed(3));
 }
 
 /**
@@ -367,6 +396,11 @@ export function showRunSetup(host: HTMLElement, st: StakesState, sfx: Sfx, on: {
   const show = () => {
     const d = DECKS[at];
     spin.innerHTML = deckBox(d);
+    // the turn starts over with the new box, so the light on its faces keeps time with it
+    spin.style.animation = 'none';
+    void spin.offsetWidth;
+    spin.style.animation = '';
+    requestAnimationFrame(() => spin.querySelectorAll<HTMLElement>('.dk-label > *').forEach(fitText));
     el.style.setProperty('--dc', d.color);
     dots.forEach((x, i) => x.classList.toggle('on', i === at));
     el.querySelector<HTMLButtonElement>('.dk-arrow.prev')!.disabled = at === 0;
@@ -437,6 +471,10 @@ export function showRunSetup(host: HTMLElement, st: StakesState, sfx: Sfx, on: {
     showStake();
   }
   host.appendChild(el);
+  // the title, centred at the top, fits between the back button and the space on its right
+  const title = el.querySelector<HTMLElement>('.sc-head h2');
+  fitText(title);
+  void document.fonts?.ready.then(() => fitText(title));
   gsap.from(float, { y: -80, opacity: 0, duration: 0.6, ease: 'back.out(1.5)' });
   const close = () => gsap.to(el, { opacity: 0, duration: 0.25, onComplete: () => el.remove() });
   el.querySelector<HTMLButtonElement>('.rs-start')!.onclick = () => {
