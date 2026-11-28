@@ -34,63 +34,27 @@ const FELT_URL = `url("${import.meta.env.BASE_URL}assets/felt/felt_grey_1k.jpg")
  * English, whatever the language set (the rest of the game follows the setting).
  */
 /**
- * The Achievements cover's art, drawn for the game: a gold cup with a star struck on it, its handles,
- * a stem and a stepped base with a plaque, set in two laurel branches, all in shaded gold.
+ * A flat trophy, drawn for the game: a plain cup with its handles, a stem and a stepped base, shaded
+ * in two tones (a light half and a dark half), no gloss. Its colours come from CSS (--tl, --td, --tr),
+ * so the same drawing serves the cover (gold) and each tier (bronze, silver, gold, platinum).
  */
-function trophyArt(): string {
-  // each branch climbs from under the base up the side of the cup: a curved stem, its leaves in pairs
-  const leaves: string[] = [];
-  const stems: string[] = [];
-  const leaf = 'M0 0C3-3.4 9-3.4 13 0C9 3.4 3 3.4 0 0Z';
-  for (const side of [-1, 1]) {
-    const at = (deg: number) => {
-      const a = (deg * Math.PI) / 180;
-      return [60 + Math.cos(a) * 45, 63 - Math.sin(a) * 41, a] as const;
-    };
-    const span = (i: number) => (side < 0 ? 256 - i : 284 + i);
-    const pts: string[] = [];
-    for (let d = 0; d <= 110; d += 10) {
-      const [x, y] = at(span(d));
-      pts.push(`${x.toFixed(1)} ${y.toFixed(1)}`);
-    }
-    stems.push(`<polyline points="${pts.join(' ')}"/>`);
-    for (let k = 0; k < 6; k++) {
-      const [x, y, a] = at(span(8 + k * 17));
-      // the way the stem runs here (towards its tip), then each leaf of the pair leans off it
-      const run = (Math.atan2(-side * Math.cos(a), -side * Math.sin(a)) * 180) / Math.PI;
-      for (const lean of [-38, 38]) {
-        const r = run + lean * side;
-        leaves.push(`<path d="${leaf}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${r.toFixed(0)})"/>`);
-      }
-    }
-    const [tx, ty, ta] = at(span(110));
-    const tip = (Math.atan2(-side * Math.cos(ta), -side * Math.sin(ta)) * 180) / Math.PI;
-    leaves.push(`<path d="${leaf}" transform="translate(${tx.toFixed(1)} ${ty.toFixed(1)}) rotate(${tip.toFixed(0)})"/>`);
-  }
+function flatTrophy(): string {
   return (
-    `<svg viewBox="0 0 120 120" aria-hidden="true">` +
-    `<defs>` +
-    `<linearGradient id="tpCup" x1="0" x2="1"><stop offset="0" stop-color="#fff6cf"/><stop offset=".32" stop-color="#f3d06c"/><stop offset=".68" stop-color="#cc9a2f"/><stop offset="1" stop-color="#7f5812"/></linearGradient>` +
-    `<linearGradient id="tpRim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff8dc"/><stop offset="1" stop-color="#c8972c"/></linearGradient>` +
-    `<linearGradient id="tpLeaf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6dc86"/><stop offset="1" stop-color="#9a7120"/></linearGradient>` +
-    `<linearGradient id="tpBase" x1="0" x2="1"><stop offset="0" stop-color="#4a3410"/><stop offset=".45" stop-color="#2a1d07"/><stop offset="1" stop-color="#140d03"/></linearGradient>` +
-    `</defs>` +
-    `<ellipse cx="60" cy="108" rx="30" ry="4" fill="rgba(0,0,0,.35)"/>` +
-    `<g fill="none" stroke="#b88a2a" stroke-width="1.8" stroke-linecap="round">${stems.join('')}</g>` +
-    `<g fill="url(#tpLeaf)" stroke="#6b4c10" stroke-width=".5">${leaves.join('')}</g>` +
-    `<g fill="none" stroke="url(#tpCup)" stroke-width="5" stroke-linecap="round"><path d="M35 30C20 30 18 49 37 54"/><path d="M85 30C100 30 102 49 83 54"/></g>` +
-    `<path d="M34 24H86V41C86 61 74 73 60 75C46 73 34 61 34 41Z" fill="url(#tpCup)" stroke="#6b4c10" stroke-width=".8"/>` +
-    `<rect x="30" y="19" width="60" height="7" rx="3.5" fill="url(#tpRim)" stroke="#6b4c10" stroke-width=".8"/>` +
-    `<path d="M60 33.5L62.9 40.4 70.3 41 64.6 45.8 66.4 53 60 49.1 53.6 53 55.4 45.8 49.7 41 57.1 40.4Z" fill="#a8771c" stroke="#fff1c0" stroke-width=".9"/>` +
-    `<path d="M41 29C39.5 42 43 56 49.5 65" fill="none" stroke="rgba(255,255,255,.6)" stroke-width="3" stroke-linecap="round"/>` +
-    `<path d="M54 75H66L64 87H56Z" fill="url(#tpCup)" stroke="#6b4c10" stroke-width=".8"/>` +
-    `<ellipse cx="60" cy="87.5" rx="10" ry="3.2" fill="url(#tpRim)" stroke="#6b4c10" stroke-width=".8"/>` +
-    `<rect x="44" y="90" width="32" height="6" rx="1.6" fill="url(#tpCup)" stroke="#6b4c10" stroke-width=".8"/>` +
-    `<rect x="37" y="96" width="46" height="10" rx="2" fill="url(#tpBase)" stroke="#c8972c" stroke-width="1"/>` +
-    `<rect x="49" y="98.5" width="22" height="5" rx="1" fill="url(#tpRim)"/>` +
+    `<svg class="ft" viewBox="0 0 100 104" aria-hidden="true">` +
+    `<path class="ft-hl" d="M24 22H15C9 22 6 27 6 33C6 42 13 48 25 49"/>` +
+    `<path class="ft-hr" d="M76 22H85C91 22 94 27 94 33C94 42 87 48 75 49"/>` +
+    `<path class="ft-l" d="M22 13H50V64C33 63 22 51 22 34Z"/>` +
+    `<path class="ft-d" d="M50 13H78V34C78 51 67 63 50 64Z"/>` +
+    `<rect class="ft-r" x="18" y="8" width="64" height="8" rx="3"/>` +
+    `<path class="ft-l" d="M45 63H50V78H44.5Z"/><path class="ft-d" d="M50 63H55L55.5 78H50Z"/>` +
+    `<rect class="ft-r" x="31" y="77" width="38" height="7" rx="2"/>` +
+    `<path class="ft-l" d="M27 86C27 84.3 28.3 83 30 83H50V100H27Z"/><path class="ft-d" d="M50 83H70C71.7 83 73 84.3 73 86V100H50Z"/>` +
     `</svg>`
   );
 }
+
+/** The Achievements cover's art: the flat trophy, in gold. */
+const trophyArt = flatTrophy;
 
 export class Lobby {
   readonly el: HTMLElement;
@@ -131,7 +95,7 @@ export class Lobby {
       `<button class="lb-card free" data-go="free"><span class="lb-card-bg"></span><span class="lb-num">02</span>` +
       `<span class="lb-card-art cards">${card('n10')}${card('n11')}<img class="lb-coin k4" alt="" src="${chip(1)}"></span>` +
       `<span class="lb-card-txt"><b>${tr('free.title')}</b><small>${tr('lb.freeSub')}</small></span><span class="lb-mini-go">${ICONS.play}</span></button>` +
-      `<button class="lb-card ach" data-go="achievements"><span class="lb-card-bg"></span><span class="lb-num">03</span>` +
+      `<button class="lb-card ach" data-go="achievements"><span class="lb-card-bg"><span class="lb-rays"></span></span><span class="lb-num">03</span>` +
       `<span class="lb-card-art trophy"><span class="lb-halo"></span>${trophyArt()}<i class="lb-spark s1"></i><i class="lb-spark s2"></i><i class="lb-spark s3"></i></span>` +
       `<span class="lb-card-txt"><b>${tr('ach.title')}</b><small class="lb-ach-n"></small><span class="lb-bar"><i></i></span><span class="lb-tiers"></span></span></button>` +
       `</div>` +
@@ -185,7 +149,7 @@ export class Lobby {
       .map((tier) => {
         const all = ACHIEVEMENTS.filter((a) => a.tier === tier);
         const n = all.filter((a) => progress.s.unlocked?.[a.id]).length;
-        return `<i data-tier="${tier}" class="${n ? 'on' : ''}"><b></b>${n}/${all.length}</i>`;
+        return `<i data-tier="${tier}" class="${n ? 'on' : ''}"><b>${flatTrophy()}</b>${n}/${all.length}</i>`;
       })
       .join('');
     el.querySelector('.lb-found')!.textContent = `${discovered(progress.s)}/${TRUMPS.length}`;

@@ -56,8 +56,15 @@ const card = (id: TrumpId, big = false) => {
   return el;
 };
 
-/** Initials on a coloured disc: the rival's portrait (a crown for a boss). */
+/** The bosses who have a portrait (the rest show a crown). */
+const PORTRAITS: Record<string, string> = {
+  'The Gentleman': `${import.meta.env.BASE_URL}assets/bosses/gentleman.jpg`,
+};
+
+/** Initials on a coloured disc: the rival's portrait (a boss's own portrait, or a crown). */
 function avatar(nameStr: string, boss: boolean) {
+  const photo = boss ? PORTRAITS[nameStr] : undefined;
+  if (photo) return `<span class="rm-avatar boss photo"><img class="rm-photo" alt="${nameStr}" src="${photo}"></span>`;
   let hsh = 0;
   for (const c of nameStr) hsh = (hsh * 31 + c.charCodeAt(0)) >>> 0;
   const hue = hsh % 360;

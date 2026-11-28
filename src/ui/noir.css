@@ -14,14 +14,14 @@
   --ng-text: #f3efe6;
   --ng-muted: #a9a59c;
   --ng-ink: #19140a;
-  /* an original damask: an ogee lattice with a little flame in each cell, gold at a whisper */
-  --ng-damask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='128' viewBox='0 0 96 128'%3E%3Cg fill='none' stroke='%23d8b968' stroke-width='1.1' opacity='0.075'%3E%3Cpath d='M48 0C48 24 96 40 96 64C96 88 48 104 48 128M48 0C48 24 0 40 0 64C0 88 48 104 48 128'/%3E%3Cpath d='M48 40c5 7 10 12 10 24s-5 17-10 24c-5-7-10-12-10-24s5-17 10-24z'/%3E%3Cpath d='M48 52c2 4 4 7 4 12s-2 8-4 12c-2-4-4-7-4-12s2-8 4-12z'/%3E%3Cpath d='M48 88c0 6-4 10-9 10M48 88c0 6 4 10 9 10M48 40c0-6-4-10-9-10M48 40c0-6 4-10 9-10'/%3E%3Ccircle cx='0' cy='64' r='3'/%3E%3Ccircle cx='96' cy='64' r='3'/%3E%3Ccircle cx='48' cy='0' r='3'/%3E%3Ccircle cx='48' cy='128' r='3'/%3E%3C/g%3E%3C/svg%3E");
+  /* the walls: a lattice of card diamonds in faint gold, a few of them, far apart, in dark red */
+  --ng-damask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240' viewBox='0 0 240 240'%3E%3Cpath d='M15 7.5Q16.6 13.4 20.4 15Q16.6 16.6 15 22.5Q13.4 16.6 9.6 15Q13.4 13.4 15 7.5ZM45 7.5Q46.6 13.4 50.4 15Q46.6 16.6 45 22.5Q43.4 16.6 39.6 15Q43.4 13.4 45 7.5ZM75 7.5Q76.6 13.4 80.4 15Q76.6 16.6 75 22.5Q73.4 16.6 69.6 15Q73.4 13.4 75 7.5ZM105 7.5Q106.6 13.4 110.4 15Q106.6 16.6 105 22.5Q103.4 16.6 99.6 15Q103.4 13.4 105 7.5ZM135 7.5Q136.6 13.4 140.4 15Q136.6 16.6 135 22.5Q133.4 16.6 129.6 15Q133.4 13.4 135 7.5ZM165 7.5Q166.6 13.4 170.4 15Q166.6 16.6 165 22.5Q163.4 16.6 159.6 15Q163.4 13.4 165 7.5ZM195 7.5Q196.6 13.4 200.4 15Q196.6 16.6 195 22.5Q193.4 16.6 189.6 15Q193.4 13.4 195 7.5ZM225 7.5Q226.6 13.4 230.4 15Q226.6 16.6 225 22.5Q223.4 16.6 219.6 15Q223.4 13.4 225 7.5ZM0 37.5Q1.6 43.4 5.4 45Q1.6 46.6 0 52.5Q-1.6 46.6 -5.4 45Q-1.6 43.4 0 37.5ZM30 37.5Q31.6 43.4 35.4 45Q31.6 46.6 30 52.5Q28.4 46.6 24.6 45Q28.4 43.4 30 37.5ZM60 37.5Q61.6 43.4 65.4 45Q61.6 46.6 60 52.5Q58.4 46.6 54.6 45Q58.4 43.4 60 37.5ZM90 37.5Q91.6 43.4 95.4 45Q91.6 46.6 90 52.5Q88.4 46.6 84.6 45Q88.4 43.4 90 37.5ZM120 37.5Q121.6 43.4 125.4 45Q121.6 46.6 120 52.5Q118.4 46.6 114.6 45Q118.4 43.4 120 37.5ZM150 37.5Q151.6 43.4 155.4 45Q151.6 46.6 150 52.5Q148.4 46.6 144.6 45Q148.4 43.4 150 37.5ZM180 37.5Q181.6 43.4 185.4 45Q181.6 46.6 180 52.5Q178.4 46.6 174.6 45Q178.4 43.4 180 37.5ZM210 37.5Q211.6 43.4 215.4 45Q211.6 46.6 210 52.5Q208.4 46.6 204.6 45Q208.4 43.4 210 37.5ZM240 37.5Q241.6 43.4 245.4 45Q241.6 46.6 240 52.5Q238.4 46.6 234.6 45Q238.4 43.4 240 37.5ZM15 67.5Q16.6 73.4 20.4 75Q16.6 76.6 15 82.5Q13.4 76.6 9.6 75Q13.4 73.4 15 67.5ZM45 67.5Q46.6 73.4 50.4 75Q46.6 76.6 45 82.5Q43.4 76.6 39.6 75Q43.4 73.4 45 67.5ZM75 67.5Q76.6 73.4 80.4 75Q76.6 76.6 75 82.5Q73.4 76.6 69.6 75Q73.4 73.4 75 67.5ZM105 67.5Q106.6 73.4 110.4 75Q106.6 76.6 105 82.5Q103.4 76.6 99.6 75Q103.4 73.4 105 67.5ZM135 67.5Q136.6 73.4 140.4 75Q136.6 76.6 135 82.5Q133.4 76.6 129.6 75Q133.4 73.4 135 67.5ZM165 67.5Q166.6 73.4 170.4 75Q166.6 76.6 165 82.5Q163.4 76.6 159.6 75Q163.4 73.4 165 67.5ZM225 67.5Q226.6 73.4 230.4 75Q226.6 76.6 225 82.5Q223.4 76.6 219.6 75Q223.4 73.4 225 67.5ZM0 97.5Q1.6 103.4 5.4 105Q1.6 106.6 0 112.5Q-1.6 106.6 -5.4 105Q-1.6 103.4 0 97.5ZM30 97.5Q31.6 103.4 35.4 105Q31.6 106.6 30 112.5Q28.4 106.6 24.6 105Q28.4 103.4 30 97.5ZM60 97.5Q61.6 103.4 65.4 105Q61.6 106.6 60 112.5Q58.4 106.6 54.6 105Q58.4 103.4 60 97.5ZM90 97.5Q91.6 103.4 95.4 105Q91.6 106.6 90 112.5Q88.4 106.6 84.6 105Q88.4 103.4 90 97.5ZM120 97.5Q121.6 103.4 125.4 105Q121.6 106.6 120 112.5Q118.4 106.6 114.6 105Q118.4 103.4 120 97.5ZM150 97.5Q151.6 103.4 155.4 105Q151.6 106.6 150 112.5Q148.4 106.6 144.6 105Q148.4 103.4 150 97.5ZM180 97.5Q181.6 103.4 185.4 105Q181.6 106.6 180 112.5Q178.4 106.6 174.6 105Q178.4 103.4 180 97.5ZM210 97.5Q211.6 103.4 215.4 105Q211.6 106.6 210 112.5Q208.4 106.6 204.6 105Q208.4 103.4 210 97.5ZM240 97.5Q241.6 103.4 245.4 105Q241.6 106.6 240 112.5Q238.4 106.6 234.6 105Q238.4 103.4 240 97.5ZM15 127.5Q16.6 133.4 20.4 135Q16.6 136.6 15 142.5Q13.4 136.6 9.6 135Q13.4 133.4 15 127.5ZM45 127.5Q46.6 133.4 50.4 135Q46.6 136.6 45 142.5Q43.4 136.6 39.6 135Q43.4 133.4 45 127.5ZM75 127.5Q76.6 133.4 80.4 135Q76.6 136.6 75 142.5Q73.4 136.6 69.6 135Q73.4 133.4 75 127.5ZM105 127.5Q106.6 133.4 110.4 135Q106.6 136.6 105 142.5Q103.4 136.6 99.6 135Q103.4 133.4 105 127.5ZM135 127.5Q136.6 133.4 140.4 135Q136.6 136.6 135 142.5Q133.4 136.6 129.6 135Q133.4 133.4 135 127.5ZM165 127.5Q166.6 133.4 170.4 135Q166.6 136.6 165 142.5Q163.4 136.6 159.6 135Q163.4 133.4 165 127.5ZM195 127.5Q196.6 133.4 200.4 135Q196.6 136.6 195 142.5Q193.4 136.6 189.6 135Q193.4 133.4 195 127.5ZM225 127.5Q226.6 133.4 230.4 135Q226.6 136.6 225 142.5Q223.4 136.6 219.6 135Q223.4 133.4 225 127.5ZM0 157.5Q1.6 163.4 5.4 165Q1.6 166.6 0 172.5Q-1.6 166.6 -5.4 165Q-1.6 163.4 0 157.5ZM30 157.5Q31.6 163.4 35.4 165Q31.6 166.6 30 172.5Q28.4 166.6 24.6 165Q28.4 163.4 30 157.5ZM60 157.5Q61.6 163.4 65.4 165Q61.6 166.6 60 172.5Q58.4 166.6 54.6 165Q58.4 163.4 60 157.5ZM90 157.5Q91.6 163.4 95.4 165Q91.6 166.6 90 172.5Q88.4 166.6 84.6 165Q88.4 163.4 90 157.5ZM120 157.5Q121.6 163.4 125.4 165Q121.6 166.6 120 172.5Q118.4 166.6 114.6 165Q118.4 163.4 120 157.5ZM150 157.5Q151.6 163.4 155.4 165Q151.6 166.6 150 172.5Q148.4 166.6 144.6 165Q148.4 163.4 150 157.5ZM180 157.5Q181.6 163.4 185.4 165Q181.6 166.6 180 172.5Q178.4 166.6 174.6 165Q178.4 163.4 180 157.5ZM210 157.5Q211.6 163.4 215.4 165Q211.6 166.6 210 172.5Q208.4 166.6 204.6 165Q208.4 163.4 210 157.5ZM240 157.5Q241.6 163.4 245.4 165Q241.6 166.6 240 172.5Q238.4 166.6 234.6 165Q238.4 163.4 240 157.5ZM15 187.5Q16.6 193.4 20.4 195Q16.6 196.6 15 202.5Q13.4 196.6 9.6 195Q13.4 193.4 15 187.5ZM45 187.5Q46.6 193.4 50.4 195Q46.6 196.6 45 202.5Q43.4 196.6 39.6 195Q43.4 193.4 45 187.5ZM105 187.5Q106.6 193.4 110.4 195Q106.6 196.6 105 202.5Q103.4 196.6 99.6 195Q103.4 193.4 105 187.5ZM135 187.5Q136.6 193.4 140.4 195Q136.6 196.6 135 202.5Q133.4 196.6 129.6 195Q133.4 193.4 135 187.5ZM165 187.5Q166.6 193.4 170.4 195Q166.6 196.6 165 202.5Q163.4 196.6 159.6 195Q163.4 193.4 165 187.5ZM195 187.5Q196.6 193.4 200.4 195Q196.6 196.6 195 202.5Q193.4 196.6 189.6 195Q193.4 193.4 195 187.5ZM225 187.5Q226.6 193.4 230.4 195Q226.6 196.6 225 202.5Q223.4 196.6 219.6 195Q223.4 193.4 225 187.5ZM0 217.5Q1.6 223.4 5.4 225Q1.6 226.6 0 232.5Q-1.6 226.6 -5.4 225Q-1.6 223.4 0 217.5ZM30 217.5Q31.6 223.4 35.4 225Q31.6 226.6 30 232.5Q28.4 226.6 24.6 225Q28.4 223.4 30 217.5ZM60 217.5Q61.6 223.4 65.4 225Q61.6 226.6 60 232.5Q58.4 226.6 54.6 225Q58.4 223.4 60 217.5ZM90 217.5Q91.6 223.4 95.4 225Q91.6 226.6 90 232.5Q88.4 226.6 84.6 225Q88.4 223.4 90 217.5ZM120 217.5Q121.6 223.4 125.4 225Q121.6 226.6 120 232.5Q118.4 226.6 114.6 225Q118.4 223.4 120 217.5ZM150 217.5Q151.6 223.4 155.4 225Q151.6 226.6 150 232.5Q148.4 226.6 144.6 225Q148.4 223.4 150 217.5ZM180 217.5Q181.6 223.4 185.4 225Q181.6 226.6 180 232.5Q178.4 226.6 174.6 225Q178.4 223.4 180 217.5ZM210 217.5Q211.6 223.4 215.4 225Q211.6 226.6 210 232.5Q208.4 226.6 204.6 225Q208.4 223.4 210 217.5ZM240 217.5Q241.6 223.4 245.4 225Q241.6 226.6 240 232.5Q238.4 226.6 234.6 225Q238.4 223.4 240 217.5Z' fill='%23e0bf62' fill-opacity='.1' stroke='%23e0bf62' stroke-opacity='.14' stroke-width='.6'/%3E%3Cpath d='M195 67.5Q196.6 73.4 200.4 75Q196.6 76.6 195 82.5Q193.4 76.6 189.6 75Q193.4 73.4 195 67.5ZM75 187.5Q76.6 193.4 80.4 195Q76.6 196.6 75 202.5Q73.4 196.6 69.6 195Q73.4 193.4 75 187.5Z' fill='%23701424' fill-opacity='.75' stroke='%23a32a3a' stroke-opacity='.5' stroke-width='.6'/%3E%3C/svg%3E");
 }
 
 /* ---------------------------------------------------------------- walls and frame */
 body {
   background:
-    var(--ng-damask) 0 0 / 96px 128px,
+    var(--ng-damask) 0 0 / 240px 240px,
     radial-gradient(ellipse 60% 80% at 50% 45%, #232220 0%, #141413 60%, #0b0b0b 100%);
 }
 
@@ -229,7 +229,7 @@ body::before {
 #lobby.lb {
   background:
     radial-gradient(120% 40% at 50% 0%, rgba(214, 183, 106, 0.1), transparent 60%),
-    var(--ng-damask) 0 0 / calc(24 * var(--u)) calc(32 * var(--u)),
+    var(--ng-damask) 0 0 / calc(48 * var(--u)) calc(48 * var(--u)),
     linear-gradient(180deg, #19191b 0%, #121213 60%, #0d0d0e 100%);
 }
 
@@ -530,7 +530,7 @@ svg [stroke='#2c7a14'] {
 .screen {
   background:
     radial-gradient(120% 45% at 50% 0%, rgba(214, 183, 106, 0.1), transparent 60%),
-    var(--ng-damask) 0 0 / calc(24 * var(--u)) calc(32 * var(--u)),
+    var(--ng-damask) 0 0 / calc(48 * var(--u)) calc(48 * var(--u)),
     linear-gradient(180deg, #19191b 0%, #0e0e0f 100%);
 }
 
@@ -538,7 +538,7 @@ svg [stroke='#2c7a14'] {
 .rm-sky {
   background:
     radial-gradient(90% 40% at 50% 10%, color-mix(in srgb, var(--wc) 38%, transparent), transparent 72%),
-    var(--ng-damask) 0 0 / calc(24 * var(--u)) calc(32 * var(--u)),
+    var(--ng-damask) 0 0 / calc(48 * var(--u)) calc(48 * var(--u)),
     linear-gradient(180deg, #1a1a1c, #0d0d0e 75%);
 }
 
@@ -909,4 +909,218 @@ svg [stroke='#2c7a14'] {
 
 .lb-card.ach .lb-tiers {
   margin-top: calc(0.4 * var(--u));
+}
+
+/* ---------------------------------------------------------------- the Achievements cover, game-menu style */
+/* the cup is big and breaks out of the card's top edge; the felt stays inside the rounded frame */
+.lb-card.ach {
+  overflow: visible;
+}
+
+.lb-card.ach .lb-card-bg {
+  border-radius: calc(4.1 * var(--u));
+  overflow: hidden;
+}
+
+/* light rays turning behind the cup, inside the felt */
+.lb-rays {
+  position: absolute;
+  left: calc(4 * var(--u));
+  top: calc(-17 * var(--u));
+  width: calc(52 * var(--u));
+  height: calc(52 * var(--u));
+  border-radius: 50%;
+  background: repeating-conic-gradient(rgba(255, 226, 150, 0.22) 0deg 7deg, transparent 7deg 18deg);
+  mask: radial-gradient(circle, #000 12%, transparent 62%);
+  -webkit-mask: radial-gradient(circle, #000 12%, transparent 62%);
+  animation: lb-halo-turn 30s linear infinite;
+  pointer-events: none;
+}
+
+.lb-card-art.trophy {
+  width: calc(21 * var(--u));
+  height: calc(22.5 * var(--u));
+  right: calc(0.4 * var(--u));
+  top: calc(-3.6 * var(--u));
+  z-index: 3;
+}
+
+.lb-card-art.trophy svg {
+  filter: drop-shadow(0 calc(1 * var(--u)) calc(1.4 * var(--u)) rgba(0, 0, 0, 0.6)) drop-shadow(0 0 calc(2.2 * var(--u)) rgba(255, 210, 110, 0.35));
+}
+
+/* a warm glow behind the cup only, no rays outside the card */
+.lb-halo {
+  inset: 4% 8% 18%;
+  background: radial-gradient(circle, rgba(255, 228, 150, 0.45) 0%, rgba(255, 210, 110, 0.12) 45%, transparent 70%);
+  mask: none;
+  -webkit-mask: none;
+  animation: none;
+}
+
+.lb-spark.s1 {
+  left: 6%;
+  top: 22%;
+}
+
+.lb-spark.s2 {
+  right: 2%;
+  top: 12%;
+}
+
+.lb-spark.s3 {
+  left: 18%;
+  bottom: 30%;
+}
+
+.lb-card.ach .lb-card-txt b {
+  position: relative;
+  z-index: 4;
+}
+
+.lb-card-art.trophy {
+  width: calc(24 * var(--u));
+  height: calc(25.7 * var(--u));
+  right: calc(-1.2 * var(--u));
+  top: calc(-5.6 * var(--u));
+}
+
+/* the poker trophy sits inside the card, filling its top-right corner */
+.lb-card.ach {
+  overflow: hidden;
+}
+
+.lb-card-art.trophy {
+  width: calc(15.6 * var(--u));
+  height: calc(18 * var(--u));
+  right: calc(2.4 * var(--u));
+  top: calc(1.6 * var(--u));
+  z-index: 1;
+}
+
+.lb-rays {
+  left: calc(8.2 * var(--u));
+  top: calc(-15.4 * var(--u));
+}
+
+.lb-halo {
+  inset: 2% 4% 10%;
+}
+
+.lb-spark.s1 {
+  left: -4%;
+  top: 30%;
+}
+
+.lb-spark.s2 {
+  right: -6%;
+  top: 14%;
+}
+
+.lb-spark.s3 {
+  left: 4%;
+  bottom: 22%;
+}
+
+.lb-card-art.trophy {
+  height: calc(17.4 * var(--u));
+  width: calc(15.1 * var(--u));
+  top: calc(1 * var(--u));
+}
+
+/* room for its float: the crown never touches the top, the base never the title */
+.lb-card-art.trophy {
+  height: calc(16.4 * var(--u));
+  width: calc(14.2 * var(--u));
+  top: calc(2 * var(--u));
+  right: calc(3 * var(--u));
+}
+
+/* ---------------------------------------------------------------- flat trophies (cover and tiers) */
+.ft {
+  --tl: #f6cf55;
+  --td: #d9a52c;
+  --tr: #ffe28f;
+}
+
+.ft .ft-l {
+  fill: var(--tl);
+}
+
+.ft .ft-d {
+  fill: var(--td);
+}
+
+.ft .ft-r {
+  fill: var(--tr);
+}
+
+.ft .ft-hl,
+.ft .ft-hr {
+  fill: none;
+  stroke-width: 7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.ft .ft-hl {
+  stroke: var(--tl);
+}
+
+.ft .ft-hr {
+  stroke: var(--td);
+}
+
+/* the cover: one big flat cup, no gloss, no sparkles; just a soft light behind it */
+.lb-card-art.trophy {
+  width: calc(15.4 * var(--u));
+  height: calc(16 * var(--u));
+  top: calc(2.2 * var(--u));
+  right: calc(3.2 * var(--u));
+}
+
+.lb-card-art.trophy svg {
+  filter: drop-shadow(0 calc(0.5 * var(--u)) 0 rgba(0, 0, 0, 0.35));
+}
+
+.lb-card-art.trophy .lb-spark {
+  display: none;
+}
+
+/* the tiers: a little flat cup in each tier's colour, then its count */
+.lb-tiers b {
+  width: calc(3.1 * var(--u));
+  height: calc(3.2 * var(--u));
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  opacity: 0.45;
+}
+
+.lb-tiers i.on b {
+  opacity: 1;
+}
+
+.lb-tiers b svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.lb-tiers [data-tier='bronze'] .ft {
+  --tl: #e8a46a;
+  --td: #b9733a;
+  --tr: #f4c296;
+}
+
+.lb-tiers [data-tier='silver'] .ft {
+  --tl: #e9ecf1;
+  --td: #b3bac4;
+  --tr: #fafbfc;
+}
+
+.lb-tiers [data-tier='platinum'] .ft {
+  --tl: #cfeef8;
+  --td: #8ec7da;
+  --tr: #ecfbff;
 }

@@ -12,6 +12,7 @@ Jogo com **fichas fictícias**: sem dinheiro real, apostas reais ou compras (avi
 | Barlow Condensed | Jeremy Tribby (via @fontsource) | SIL OFL 1.1 | HUD, índices das cartas |
 | three.js | three.js authors | MIT | renderização 3D |
 | GSAP | GreenSock / Webflow | Standard "No Charge" License | animações |
+| Retrato do The Gentleman (pintura vintage) | imagem fornecida pelo dono do projeto | uso autorizado pelo dono do projeto | `public/assets/bosses/gentleman.jpg` (recorte do rosto, 512 px; aparece no disco do chefe da Royal Table do Mundo 01) |
 
 Splash "Made with CARD ENGINE": logo e animação originais, feitos para o jogo (não usa marca de nenhuma engine real).
 
