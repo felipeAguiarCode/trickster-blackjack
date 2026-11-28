@@ -2,13 +2,12 @@ import gsap from 'gsap';
 import type { Sfx } from '../audio/sfx';
 import { t } from '../core/i18n';
 import { trumpFace } from '../games/trump21/cardArt';
-import { CAT_ICON, catInfo } from '../games/trump21/categories';
+import { CAT_ICON, CROWN_ICON, catInfo } from '../games/trump21/categories';
 import { deckDef, handCap, saveRun, worldColor, type RunState } from '../games/trump21/run';
 import { TRUMPS, type Category, type Rarity, type TrumpId } from '../games/trump21/rules';
 import { trumpInner } from '../games/trump21/trumpUi';
 import { cardDataURL } from '../table/cardFaces';
 import './booster.css';
-import { ICONS } from './icons';
 import { SparkFx } from './sparkFx';
 
 const h = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', html = ''): HTMLElementTagNameMap[K] => {
@@ -62,7 +61,7 @@ function packEl(def: PackDef) {
     `<div class="bp-holder"><div class="bp-pack"${cat ? ` data-cat="${cat}"` : ''}>` +
     `<div class="bp-glow"></div>` +
     `<div class="bp-body"><i class="bp-foil"></i><i class="bp-ridges"></i>` +
-    `<div class="bp-art"><span class="bp-brand">TRICKSTER</span><span class="bp-emblem">${cat ? CAT_ICON[cat] : ICONS.crown}</span>` +
+    `<div class="bp-art"><span class="bp-brand">TRICKSTER</span><span class="bp-emblem">${cat ? CAT_ICON[cat] : CROWN_ICON}</span>` +
     `<b style="font-size:calc(${size.toFixed(2)} * var(--u))">${name}</b><small>${t(cat ? 'bp.catSub' : 'bp.sub', { n: def.ids.length })}</small></div></div>` +
     `<div class="bp-top"><i class="bp-foil"></i><i class="bp-ridges"></i></div>` +
     `<div class="bp-tear"><i class="bp-cut"></i><i class="bp-hint"></i></div><div class="bp-seam"></div>` +

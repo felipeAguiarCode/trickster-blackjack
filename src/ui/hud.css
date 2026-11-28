@@ -2647,7 +2647,21 @@ input[type='range'] {
   --cat: #4cc7bd;
 }
 
-/* the badge in the card's corner */
+/* a category's symbol (categories.ts): fine lines in its colour, the line weight set where it stands */
+.cat-ic {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: var(--cat-sw, 1.7);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.cat-ic .f {
+  fill: currentColor;
+  stroke: none;
+}
+
+/* the badge in the card's corner: the symbol on a dark disc, a hairline of its colour around it */
 .trump .tr-cat {
   position: absolute;
   top: calc(0.4 * var(--u));
@@ -2657,9 +2671,10 @@ input[type='range'] {
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: rgba(6, 8, 12, 0.72);
-  border: calc(0.22 * var(--u)) solid var(--cat);
+  background: radial-gradient(circle at 50% 35%, rgba(22, 26, 36, 0.92), rgba(5, 6, 10, 0.86));
+  border: calc(0.16 * var(--u)) solid color-mix(in srgb, var(--cat) 70%, transparent);
   color: var(--cat);
+  --cat-sw: 2.1;
 }
 
 .trump.big .tr-cat {
@@ -2667,21 +2682,18 @@ input[type='range'] {
   left: calc(1 * var(--u));
   width: calc(5 * var(--u));
   height: calc(5 * var(--u));
+  --cat-sw: 1.8;
 }
 
 .tr-cat svg,
 .tp-cat svg,
 .codex-cat svg {
-  width: 74%;
-  height: 74%;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2.3;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+  width: 76%;
+  height: 76%;
 }
 
 .tp-cat {
+  --cat-sw: 1.9;
   display: inline-flex;
   align-items: center;
   gap: calc(1 * var(--u));
@@ -2764,6 +2776,7 @@ input[type='range'] {
 
 .codex-cat .cc-ic {
   grid-row: 1 / 3;
+  --cat-sw: 1.6;
   width: calc(6 * var(--u));
   height: calc(6 * var(--u));
   display: grid;

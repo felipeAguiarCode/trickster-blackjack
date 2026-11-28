@@ -181,6 +181,7 @@
   width: calc(5.4 * var(--u));
   height: calc(5.4 * var(--u));
   color: var(--cat);
+  --cat-sw: 1.7;
 }
 
 .mus-tabs button.on .tab-ic {
@@ -188,13 +189,9 @@
 }
 
 .mus-tabs .tab-ic svg {
+  display: block;
   width: 100%;
   height: 100%;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2.3;
-  stroke-linecap: round;
-  stroke-linejoin: round;
 }
 
 .mus-grid {
@@ -289,6 +286,7 @@
 .mus-zoom .trump.big .tr-cat {
   width: calc(8 * var(--u));
   height: calc(8 * var(--u));
+  --cat-sw: 1.5;
 }
 
 .mz-info {
