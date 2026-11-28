@@ -101,9 +101,10 @@ export class RunView extends Trump21View {
   }
 
   /**
-   * A boss's table opens with the dragons: the deck flies over the table as two dragons of cards,
-   * and as they dive back into it the boss's title card strikes: the name, and under it the
-   * Trickster Table's condition.
+   * A boss's table opens with its beasts: the deck flies over the table as dragons or serpents of
+   * cards in the boss's colours (one of several flights, drawn every time), the boss laughing, and
+   * as they dive back into it the boss's title card strikes: the name, and under it the Trickster
+   * Table's condition.
    */
   protected showOpts(): ShuffleOpts {
     const run = this.run;
@@ -111,6 +112,7 @@ export class RunView extends Trump21View {
     const { hud, stage, sfx } = this.g;
     return {
       boss: {
+        world: run.world,
         climax: () =>
           bossTitleCard(
             hud.root,

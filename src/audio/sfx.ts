@@ -17,6 +17,37 @@ export type SfxName = keyof typeof GROUPS;
 /** The boss's laugh, overall. */
 const LAUGH_GAIN = 0.75;
 
+/** A boss's laugh: how its "bwa-ha-ha" sounds (sfx.bossLaugh; each boss's in table/bossFlight.ts). */
+export interface LaughVoice {
+  /** Pitch, 1 = The Gentleman's deep 90–130 Hz. */
+  pitch: number;
+  /** How many "ha"s follow the "bwa". */
+  has: number;
+  /** How long the syllables are, 1 = The Gentleman's. */
+  pace: number;
+  /** The vowel: an open "a", a round "o", an "e", a dark "u". */
+  vowel: 'a' | 'o' | 'e' | 'u';
+  /** How rough the throat is (2.6 The Gentleman's). */
+  grit: number;
+  /** The hall: the echo's delay (s) and how long it rings (its feedback). */
+  echo: [number, number];
+  /** How much breath is in the voice (a whispering ghost's, 0.7). */
+  air?: number;
+  /** The "ha"s climb (a madman's cackle) instead of falling. */
+  climb?: boolean;
+}
+
+/** The Gentleman's laugh, the one the others vary. */
+const BWAHAHA: LaughVoice = { pitch: 1, has: 6, pace: 1, vowel: 'a', grit: 2.6, echo: [0.21, 0.34] };
+
+/** The first three formants of each vowel (a man's voice). */
+const VOWELS: Record<LaughVoice['vowel'], [number, number, number]> = {
+  a: [700, 1150, 2600],
+  o: [480, 820, 2450],
+  e: [540, 1650, 2500],
+  u: [360, 720, 2350],
+};
+
 export class Sfx {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
@@ -477,15 +508,32 @@ export class Sfx {
 
   // ---------------------------------------------------------------- a boss's entrance (original, synthesized)
   /**
-   * A boss's laugh as the dragons wake: a deep, gravelly villain's "bwa-ha-ha-ha-ha-haaa", echoing as
+   * A boss's laugh as its beasts wake: a deep, gravelly villain's "bwa-ha-ha-ha-ha-haaa", echoing as
    * in a great hall, over a rumble. Original and synthesized: a buzzing throat (a saw, and a square an
-   * octave below it, roughened) through the formants of an open "a", a breath of noise for each h,
-   * the "bwa" gliding up out of an "u". The pitch climbs on the "bwa" and falls through the "ha"s.
+   * octave below it, roughened) through the formants of a vowel, a breath of noise for each h, the
+   * "bwa" gliding up out of an "u". The pitch climbs on the "bwa" and falls through the "ha"s (or
+   * climbs, in a cackle). Each boss has its own voice, and no two laughs are quite alike: the pitch,
+   * the pace and the number of "ha"s vary a little every time.
    */
-  bossLaugh() {
+  bossLaugh(laugh: LaughVoice = BWAHAHA) {
     if (!this.ready()) return;
     const ctx = this.ctx!;
     const t0 = ctx.currentTime + 0.02;
+    const p = laugh.pitch * (1 + (Math.random() - 0.5) * 0.08);
+    const pace = laugh.pace * (1 + (Math.random() - 0.5) * 0.12);
+    const has = Math.max(3, laugh.has + Math.floor(Math.random() * 3) - 1);
+    const air = laugh.air ?? 0;
+    // bwa, then the ha's (the last one long): [start, length, pitch from, pitch to]
+    const syllables: [number, number, number, number][] = [[0, 0.36 * pace, 90 * p, 122 * p]];
+    for (let i = 0; i < has; i++) {
+      const last = i === has - 1;
+      const f = i / Math.max(1, has - 1);
+      const from = laugh.climb ? (last ? 190 : 116 + 66 * f) : last ? 98 : 132 - 34 * f;
+      const to = laugh.climb ? (last ? 150 : 110 + 66 * f) : last ? 70 : 122 - 34 * f;
+      syllables.push([(0.44 + i * 0.175) * pace, (last ? 0.55 : 0.17) * pace, from * p, to * p]);
+    }
+    const [lastAt, lastLen] = syllables[syllables.length - 1];
+    const length = lastAt + lastLen + 0.1;
     // the hall: a dark echo, and a rumble under it all
     const out = ctx.createGain();
     out.gain.value = LAUGH_GAIN;
@@ -493,15 +541,15 @@ export class Sfx {
     const send = ctx.createGain();
     send.gain.value = 0.28;
     const delay = ctx.createDelay(1);
-    delay.delayTime.value = 0.21;
+    delay.delayTime.value = laugh.echo[0];
     const fb = ctx.createGain();
-    fb.gain.value = 0.34;
+    fb.gain.value = laugh.echo[1];
     const dark = ctx.createBiquadFilter();
     dark.type = 'lowpass';
     dark.frequency.value = 1600;
     send.connect(delay).connect(dark).connect(fb).connect(delay);
     dark.connect(out);
-    this.noise(t0, 2.2, 0.055, 'lowpass', 160, 0.8, 380);
+    this.noise(t0, length + 0.3, 0.055, 'lowpass', 160, 0.8, 380);
     // the throat
     const saw = ctx.createOscillator();
     saw.type = 'sawtooth';
@@ -520,7 +568,7 @@ export class Sfx {
     sub.connect(subGain).connect(voice);
     const grit = ctx.createWaveShaper();
     const curve = new Float32Array(1024);
-    for (let i = 0; i < curve.length; i++) curve[i] = Math.tanh(((i / (curve.length - 1)) * 2 - 1) * 2.6);
+    for (let i = 0; i < curve.length; i++) curve[i] = Math.tanh(((i / (curve.length - 1)) * 2 - 1) * laugh.grit);
     grit.curve = curve;
     // a breath for each h
     const breath = ctx.createBufferSource();
@@ -532,13 +580,14 @@ export class Sfx {
     const throat = ctx.createGain();
     voice.connect(grit).connect(throat);
     breathGain.connect(throat);
-    // the mouth: an open "a"
+    // the mouth: the voice's vowel (a little higher in a higher voice)
     const bus = ctx.createGain();
+    const vowel = VOWELS[laugh.vowel].map((f) => f * (1 + (p - 1) * 0.3));
     const formants = (
       [
-        [700, 6, 1.7],
-        [1150, 8, 1.05],
-        [2600, 10, 0.4],
+        [vowel[0], 6, 1.7],
+        [vowel[1], 8, 1.05],
+        [vowel[2], 10, 0.4],
       ] as const
     ).map(([f, q, g]) => {
       const bp = ctx.createBiquadFilter();
@@ -556,16 +605,6 @@ export class Sfx {
     bus.connect(lp);
     lp.connect(out);
     lp.connect(send);
-    // bwa, ha, ha, ha, ha, ha, haaa: [start, length, pitch from, pitch to]
-    const syllables: [number, number, number, number][] = [
-      [0, 0.36, 90, 122],
-      [0.44, 0.17, 132, 122],
-      [0.62, 0.17, 126, 116],
-      [0.79, 0.17, 120, 108],
-      [0.96, 0.17, 112, 100],
-      [1.13, 0.17, 104, 94],
-      [1.31, 0.55, 98, 70],
-    ];
     syllables.forEach(([at, dur, f0, f1], n) => {
       const t = t0 + at;
       const e = t + dur;
@@ -573,7 +612,7 @@ export class Sfx {
       saw.frequency.linearRampToValueAtTime(f1, e);
       sub.frequency.setValueAtTime(f0 / 2, t);
       sub.frequency.linearRampToValueAtTime(f1 / 2, e);
-      const peak = n === 0 ? 0.9 : 0.8 - n * 0.05;
+      const peak = (n === 0 ? 0.9 : Math.max(0.45, 0.8 - n * 0.05)) * (1 - air * 0.45);
       // the voice comes in after the h (straight away on the b)
       const v = t + (n === 0 ? 0.03 : 0.05);
       voice.gain.setValueAtTime(0, t);
@@ -584,21 +623,45 @@ export class Sfx {
         // the b: the lips burst open and the vowel glides from "u" up to "a"
         this.tone(70, t, 0.12, 'sine', 0.22);
         formants[0].frequency.setValueAtTime(320, t);
-        formants[0].frequency.linearRampToValueAtTime(700, t + 0.14);
+        formants[0].frequency.linearRampToValueAtTime(vowel[0], t + 0.14);
         formants[1].frequency.setValueAtTime(800, t);
-        formants[1].frequency.linearRampToValueAtTime(1150, t + 0.14);
+        formants[1].frequency.linearRampToValueAtTime(vowel[1], t + 0.14);
       } else {
         breathGain.gain.setValueAtTime(0, t);
         breathGain.gain.linearRampToValueAtTime(0.5, t + 0.015);
-        breathGain.gain.exponentialRampToValueAtTime(0.03, t + 0.07);
-        breathGain.gain.linearRampToValueAtTime(0, t + 0.09);
+        breathGain.gain.exponentialRampToValueAtTime(0.03 + air * 0.3, t + 0.07);
+        breathGain.gain.setValueAtTime(0.03 + air * 0.3, e - 0.04);
+        breathGain.gain.linearRampToValueAtTime(0, e);
       }
     });
     for (const o of [saw, sub, flutter, breath]) {
       o.start(t0);
-      o.stop(t0 + 2.2);
+      o.stop(t0 + length + 0.1);
     }
-    setTimeout(() => out.disconnect(), 3600);
+    setTimeout(() => out.disconnect(), (length + 1.6) * 1000);
+  }
+
+  /** A serpent's hiss: a breath of bright noise that swells and dies away. */
+  hiss(vol = 0.05) {
+    if (!this.ready()) return;
+    const ctx = this.ctx!;
+    const t = ctx.currentTime;
+    const src = ctx.createBufferSource();
+    src.buffer = this.noiseBuffer();
+    src.loop = true;
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(4200, t);
+    bp.frequency.linearRampToValueAtTime(6400, t + 0.7);
+    bp.Q.value = 0.9;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(vol, t + 0.1);
+    g.gain.setValueAtTime(vol, t + 0.4);
+    g.gain.exponentialRampToValueAtTime(0.0008, t + 0.95);
+    src.connect(bp).connect(g).connect(this.master!);
+    src.start(t, Math.random() * 0.5);
+    src.stop(t + 1);
   }
 
   /** Something big rushing past: a sweep of noise over a low thud. */

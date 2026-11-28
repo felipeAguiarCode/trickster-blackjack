@@ -1,9 +1,10 @@
-import gsap from 'gsap';
 import * as THREE from 'three';
 import type { Sfx } from '../audio/sfx';
 import { t } from '../core/i18n';
 import type { Hud } from '../ui/hud';
-import { CARD_H, CARD_W, REST_Y, type Card3D, type CardFactory } from './cardMesh';
+import { bossFlight } from './bossFlight';
+import { REST_Y, type Card3D, type CardFactory } from './cardMesh';
+import { all, rnd, show, STEP, tw, wait } from './showClock';
 import type { Stage } from './stage';
 import type { Table } from './table';
 
@@ -22,39 +23,21 @@ export interface ShuffleOpts {
   quick?: boolean;
   /** Where the deck ends up. 'shoe' loads the deck box; a point leaves the deck there (returned). */
   to?: 'shoe' | THREE.Vector3;
-  /** Forces one routine by name (testing). */
+  /** Forces one routine (or, at a boss's table, one flight) by name (testing). */
   routine?: string;
   /**
-   * A boss's entrance: the deck flies as two dragons instead of a routine, and `climax` plays (and is
-   * awaited) once they have dived back into the deck, before it goes into the deck box.
+   * A boss's entrance: instead of a routine the deck flies as beasts of cards (bossFlight.ts), in the
+   * colours and with the laugh of the boss of `world`, and `climax` plays (and is awaited) once they
+   * have dived back into the deck, before it goes into the deck box.
    */
-  boss?: { climax: () => Promise<void> };
+  boss?: { world: number; climax: () => Promise<void> };
 }
 
-const STEP = 0.0026;
 /** The show's deck, in order: the game's number cards, one to eleven, over and over (52 cards). */
 const NEW_DECK = Array.from({ length: 52 }, (_, i) => 101 + (i % 11));
 
 type V3 = THREE.Vector3;
 const V = (x: number, z: number) => new THREE.Vector3(x, 0, z);
-const all = (ps: unknown[]) => Promise.all(ps).then(() => undefined);
-const rnd = (a: number) => (Math.random() - 0.5) * a;
-
-/**
- * Every tween of the show goes through here, so the show can run faster than the rest of the game
- * (and speed up on a tap) without touching the global timeline — changing the global time scale
- * mid-game left the next animation scheduled in the future.
- */
-const show = { rate: 1, live: new Set<gsap.core.Tween>() };
-const tw = (target: object, vars: gsap.TweenVars) => {
-  const tween = gsap.to(target, vars);
-  tween.timeScale(show.rate);
-  show.live.add(tween);
-  return tween.then(() => {
-    show.live.delete(tween);
-  });
-};
-const wait = (s: number) => tw({ t: 0 }, { t: 1, duration: s, ease: 'none' });
 
 /** Moves a card to (x, z) along a little arc and lands it at height y. */
 function hop(c: Card3D, to: V3, y: number, dur: number, delay = 0, h = 0.18, ease = 'power2.inOut') {
@@ -462,269 +445,6 @@ async function wash(order: Card3D[], { C, sfx }: Ctx) {
   return out;
 }
 
-// ================================================================= a boss's entrance: the dragons
-let glowTex: THREE.Texture | null = null;
-/** A soft round light, white at the heart (tinted by each sprite). */
-function glowTexture() {
-  if (glowTex) return glowTex;
-  const c = document.createElement('canvas');
-  c.width = c.height = 64;
-  const g = c.getContext('2d')!;
-  const r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
-  r.addColorStop(0, 'rgba(255,255,255,1)');
-  r.addColorStop(0.25, 'rgba(255,255,255,0.7)');
-  r.addColorStop(0.6, 'rgba(255,255,255,0.16)');
-  r.addColorStop(1, 'rgba(255,255,255,0)');
-  g.fillStyle = r;
-  g.fillRect(0, 0, 64, 64);
-  glowTex = new THREE.CanvasTexture(c);
-  return glowTex;
-}
-
-interface Ember {
-  s: THREE.Sprite;
-  age: number;
-  life: number;
-  size: number;
-  v: V3;
-}
-
-/** Light in the scene: the dragons' glowing heads and the embers they shed (additive sprites, pooled). */
-class Embers {
-  private free: THREE.Sprite[] = [];
-  private live: Ember[] = [];
-  private lights: THREE.Sprite[] = [];
-  constructor(private scene: THREE.Scene) {}
-
-  private sprite(color: THREE.ColorRepresentation) {
-    const s =
-      this.free.pop() ??
-      new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture(), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
-    s.material.color.set(color);
-    s.material.opacity = 1;
-    s.renderOrder = 10;
-    s.visible = true;
-    this.scene.add(s);
-    return s;
-  }
-
-  /** A light that stays until disposed (a dragon's head). */
-  light(color: THREE.ColorRepresentation, size: number) {
-    const s = this.sprite(color);
-    s.scale.setScalar(size);
-    this.lights.push(s);
-    return s;
-  }
-
-  /** An ember that drifts and fades. */
-  spark(p: V3, color: THREE.ColorRepresentation, size = 0.2, life = 0.7, v = new THREE.Vector3(rnd(0.6), 0.25 + Math.random() * 0.4, rnd(0.6))) {
-    if (this.live.length > 260) return;
-    const s = this.sprite(color);
-    s.position.copy(p);
-    s.scale.setScalar(size);
-    this.live.push({ s, age: 0, life: life * (0.7 + Math.random() * 0.6), size, v });
-  }
-
-  update(dt: number) {
-    this.live = this.live.filter((e) => {
-      e.age += dt;
-      const f = 1 - e.age / e.life;
-      if (f <= 0) {
-        this.scene.remove(e.s);
-        this.free.push(e.s);
-        return false;
-      }
-      e.s.position.addScaledVector(e.v, dt);
-      e.v.multiplyScalar(Math.pow(0.4, dt));
-      e.s.material.opacity = f;
-      e.s.scale.setScalar(e.size * (0.4 + 0.6 * f));
-      return true;
-    });
-  }
-
-  dispose() {
-    for (const s of [...this.lights, ...this.live.map((e) => e.s), ...this.free]) {
-      this.scene.remove(s);
-      s.material.dispose();
-    }
-    this.lights = [];
-    this.live = [];
-    this.free = [];
-  }
-}
-
-const clamp = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x));
-/** 0 → 1 between e0 and e1 (either way round), smoothly. */
-const smooth = (e0: number, e1: number, x: number) => {
-  const k = clamp((x - e0) / (e1 - e0), 0, 1);
-  return k * k * (3 - 2 * k);
-};
-
-/**
- * A boss's entrance: the deck stirs (it trembles, a red glow wells up under it, a roar), then rises
- * as two dragons, a crimson one and a golden one, each a chain of cards following its glowing head.
- * They fly over the whole table in a great figure of eight, mirror images of each other: their
- * bodies ripple, a wave turns their scales face up as it runs down them, embers stream from their
- * heads, and whenever the heads cross in the middle the table jolts. Each loop is tighter than the
- * last until they coil into the centre and dive back into one deck, their cards interleaved.
- */
-async function dragons(order: Card3D[], { C, sfx, stage, hud }: Ctx) {
-  const n = order.length;
-  const half = Math.floor(n / 2);
-  // the top half is the crimson dragon (its head the top card), the bottom half the golden one
-  const chains = [order.slice(half).reverse(), order.slice(0, half).reverse()];
-  const colors = [0xff3b2f, 0xffc84a];
-  const embers = [
-    [0xff3b2f, 0xff7a2a, 0xffb347],
-    [0xffc84a, 0xfff1c4, 0xff9d2a],
-  ];
-  const left = stage.screenToTable(0.1, 0.46);
-  const right = stage.screenToTable(0.9, 0.46);
-  const top = stage.screenToTable(0.5, 0.2);
-  const bottom = stage.screenToTable(0.5, 0.7);
-  const Ax = Math.max(0.8, (right.x - left.x) / 2 - CARD_W * 0.6);
-  const Az = Math.max(0.6, (bottom.z - top.z) / 2 - CARD_H * 0.45);
-  const END = 2;
-  // the cards of a body overlap like scales
-  const GAP = 0.011;
-  // out of the deck the loops open wide at once, and at the end they close in on it
-  const amp = (s: number) => smooth(0, 0.3, s) * smooth(END, END - 0.45, s);
-  // a figure of eight standing up the table (its tall side), the golden dragon a quarter loop behind
-  // the crimson one and mirrored, so they chase each other round it
-  const at = (k: number, s: number, out: V3) => {
-    const a = amp(s);
-    const q = s + k * 0.25;
-    return out.set(C.x + (k ? -1 : 1) * Ax * a * Math.sin(4 * Math.PI * q), 0, C.z + Az * a * Math.sin(2 * Math.PI * q));
-  };
-  const canvas = stage.renderer.domElement;
-  const jolt = (x: number) => gsap.fromTo(canvas, { x }, { x: 0, duration: 0.5, ease: 'elastic.out(2.4, 0.3)', clearProps: 'transform' });
-  const fx = new Embers(stage.scene);
-  const off = stage.onFrame((dt) => fx.update(dt));
-  // the screen's edges redden while they fly
-  const veil = document.createElement('div');
-  veil.style.cssText =
-    'position:absolute;inset:0;pointer-events:none;z-index:4;opacity:0;background:radial-gradient(ellipse at 50% 46%, transparent 40%, rgba(120,0,14,.62) 100%)';
-  hud.root.appendChild(veil);
-  gsap.to(veil, { opacity: 1, duration: 0.6 });
-  const pulse = gsap.to(veil, { opacity: 0.55, duration: 0.45, repeat: -1, yoyo: true, delay: 0.6, ease: 'sine.inOut' });
-  const heads = colors.map((c) => fx.light(c, 0.01));
-  heads.forEach((h) => h.position.set(C.x, REST_Y + 0.2, C.z));
-  try {
-    // ---- the deck stirs: the boss laughs, the cards riffle
-    sfx.bossLaugh();
-    sfx.play('shuffle', { vol: 0.8 });
-    const stir = { t: 0 };
-    await all([
-      tw(stir, {
-        t: 1,
-        duration: 0.75,
-        ease: 'none',
-        onUpdate: () => {
-          const k = stir.t * 0.035;
-          order.forEach((c) => c.obj.position.set(C.x + rnd(k), c.obj.position.y, C.z + rnd(k)));
-          if (Math.random() < 0.5) fx.spark(new THREE.Vector3(C.x + rnd(CARD_W), REST_Y + 0.05, C.z + rnd(CARD_H)), embers[Math.random() < 0.5 ? 0 : 1][0], 0.18, 0.6);
-        },
-      }),
-      ...heads.map((h) => tw(h.scale, { x: 1.3, y: 1.3, z: 1.3, duration: 0.75, ease: 'power2.in' })),
-    ]);
-    order.forEach((c) => c.obj.position.set(C.x, c.obj.position.y, C.z));
-
-    // ---- the flight
-    const P = new THREE.Vector3();
-    const Q = new THREE.Vector3();
-    const spot = new THREE.Vector3();
-    const H_END = END + (half + 1) * GAP + 0.02;
-    const crossings = [0.5, 1, 1.5];
-    let crossed = 0;
-    let lastWhoosh = 0;
-    // each card's own sound: a snap as it leaves the deck, a slap as it lands back on it
-    const where = chains.map((c) => c.map(() => 0));
-    let lastTick = 0;
-    const tick = (name: 'slide' | 'place', vol: number) => {
-      const now = performance.now();
-      if (now - lastTick < 36) return;
-      lastTick = now;
-      sfx.play(name, { vol, rate: 1.1 + Math.random() * 0.35 });
-    };
-    const st = { h: 0 };
-    const place = () => {
-      const h = st.h;
-      const time = h * 4;
-      chains.forEach((chain, k) => {
-        chain.forEach((c, i) => {
-          const s = h - (i + k * 0.5) * GAP;
-          if (s <= 0) return;
-          if (where[k][i] === 0) {
-            where[k][i] = 1;
-            tick('slide', 0.26);
-          }
-          if (s >= END) {
-            if (where[k][i] !== 2) {
-              where[k][i] = 2;
-              tick('place', 0.34);
-            }
-            // home: into the new deck, the two dragons' cards interleaved
-            c.obj.position.set(C.x, REST_Y + (2 * i + k) * STEP, C.z);
-            c.obj.rotation.set(0, 0, Math.PI);
-            c.bend.set(0, 0);
-            if (i === 0) heads[k].visible = false;
-            return;
-          }
-          at(k, s, P);
-          at(k, Math.min(END, s + 0.004), Q);
-          const env = smooth(0, 0.07, s) * smooth(END, END - 0.07, s);
-          const wave = Math.sin(i * 0.55 - time * 2.2);
-          const y = REST_Y + 0.04 + env * (0.5 + 0.18 * wave + k * 0.28 + (i === 0 ? 0.16 : 0));
-          c.obj.position.set(P.x, y, P.z);
-          const yaw = Math.atan2(Q.x - P.x, Q.z - P.z);
-          // the scales: a ripple of roll, and a wave now and then that turns them face up
-          const flash = Math.pow(Math.max(0, Math.sin(i * 0.32 - time * 1.6)), 10);
-          c.obj.rotation.set(0, yaw, Math.PI - env * (0.4 * Math.sin(i * 0.8 - time * 2.6) + Math.PI * flash));
-          c.bend.set(env * 0.45 * wave, 0);
-          if (i === 0) {
-            heads[k].position.set(P.x, y + 0.06, P.z);
-            heads[k].visible = true;
-            const e = embers[k];
-            for (let j = 0; j < 2; j++) fx.spark(spot.set(P.x + rnd(0.15), y, P.z + rnd(0.15)), e[(Math.random() * e.length) | 0], 0.16 + Math.random() * 0.14, 0.7);
-          }
-        });
-      });
-      // the heads cross in the middle: a rush of air, the table jolts
-      if (crossed < crossings.length && h >= crossings[crossed]) {
-        crossed++;
-        sfx.whoosh(0.12);
-        jolt(crossed % 2 ? 7 : -7);
-      } else if (h - lastWhoosh > 0.24 && h < END) {
-        lastWhoosh = h;
-        sfx.play('fan', { vol: 0.45, rate: 1.2 + Math.random() * 0.2 });
-      }
-    };
-    await tw(st, { h: H_END, duration: 5.2, ease: 'sine.inOut', onUpdate: place });
-    place();
-
-    // ---- they dive into the deck: a burst of embers out of it
-    sfx.whoosh(0.16);
-    sfx.play('shove', { vol: 0.7 });
-    jolt(9);
-    for (let j = 0; j < 70; j++) {
-      const a = Math.random() * Math.PI * 2;
-      const sp = 0.6 + Math.random() * 1.6;
-      fx.spark(spot.set(C.x, REST_Y + 0.1, C.z), embers[j % 2][(Math.random() * 3) | 0], 0.18 + Math.random() * 0.18, 1.1, new THREE.Vector3(Math.cos(a) * sp, 0.6 + Math.random() * 1.4, Math.sin(a) * sp));
-    }
-    const out = Array.from({ length: n }, (_, j) => chains[j % 2][Math.floor(j / 2)]);
-    return out.filter(Boolean);
-  } finally {
-    pulse.kill();
-    gsap.to(veil, { opacity: 0, duration: 0.6, onComplete: () => veil.remove() });
-    heads.forEach((h) => (h.visible = false));
-    // the embers burn out on their own, then the lights go
-    setTimeout(() => {
-      off();
-      fx.dispose();
-    }, 1600);
-  }
-}
-
 // ================================================================= routines
 
 type Move = (order: Card3D[], ctx: Ctx) => Promise<Card3D[]>;
@@ -801,10 +521,11 @@ export async function shuffleShow(ctx: ShuffleCtx, o: ShuffleOpts = {}): Promise
       await all(deck.map((c) => tw(c.obj.position, { z: C.z, duration: 0.42, ease: 'power3.out' })));
     } else stackAt(deck, C);
 
-    // a boss's table: the dragons, then the boss's entrance; any other: a routine
-    const moves = o.boss ? [dragons] : pick(o.quick ? QUICK : FULL, o.quick ? 'quick' : 'full', o.routine);
-    for (const move of moves) order = await move(order, mctx);
-    if (o.boss) await o.boss.climax();
+    // a boss's table: its beasts fly, then the boss's entrance; any other: a routine
+    if (o.boss) {
+      order = await bossFlight(order, mctx, o.boss.world, o.routine);
+      await o.boss.climax();
+    } else for (const move of pick(o.quick ? QUICK : FULL, o.quick ? 'quick' : 'full', o.routine)) order = await move(order, mctx);
 
     // the deck is left at a point, or goes into the deck box
     if (o.to instanceof THREE.Vector3) {
