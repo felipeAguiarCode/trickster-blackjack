@@ -1124,3 +1124,161 @@ svg [stroke='#2c7a14'] {
   --td: #8ec7da;
   --tr: #ecfbff;
 }
+
+/* ---------------------------------------------------------------- performance: only cheap animations */
+/* the home, once hidden behind a table or a page, is not painted and its animations stop */
+#lobby {
+  transition:
+    opacity 0.45s,
+    visibility 0s;
+}
+
+#lobby.hidden {
+  visibility: hidden;
+  transition:
+    opacity 0.45s,
+    visibility 0s linear 0.45s;
+}
+
+#lobby.hidden,
+#lobby.hidden *,
+#lobby.hidden *::before,
+#lobby.hidden *::after {
+  animation-play-state: paused !important;
+}
+
+/* the Play pill: a steady glow; its glint slides by transform (no relayout every frame) */
+.lb-go {
+  animation: none;
+  box-shadow:
+    0 calc(1 * var(--u)) calc(2.6 * var(--u)) rgba(0, 0, 0, 0.6),
+    0 0 calc(3 * var(--u)) rgba(245, 205, 110, 0.32),
+    inset 0 calc(0.4 * var(--u)) 0 rgba(255, 255, 255, 0.6),
+    inset 0 calc(-0.6 * var(--u)) 0 rgba(120, 80, 12, 0.5);
+}
+
+.lb-go::after {
+  left: 0;
+  will-change: transform;
+  animation-name: lb-go-glint;
+}
+
+@keyframes lb-go-glint {
+  0%,
+  55% {
+    transform: translateX(-140%) skewX(-18deg);
+  }
+  85%,
+  100% {
+    transform: translateX(440%) skewX(-18deg);
+  }
+}
+
+/* the booster pack: its glow pulses by opacity, not by blurring again every frame */
+.bp-glow {
+  filter: blur(calc(2 * var(--u))) brightness(1.3);
+  will-change: opacity;
+  animation-name: bp-glow-pulse;
+}
+
+@keyframes bp-glow-pulse {
+  from {
+    opacity: 0.32;
+  }
+  to {
+    opacity: 0.62;
+  }
+}
+
+/* its holographic foil sweeps by sliding a wide sheet, not by repainting the gradient */
+.bp-foil {
+  inset: 0 auto 0 0;
+  width: 260%;
+  background:
+    linear-gradient(105deg, transparent 38%, rgba(255, 255, 255, 0.55) 48%, transparent 58%),
+    repeating-linear-gradient(125deg, rgba(255, 90, 170, 0.2) 0%, rgba(255, 220, 100, 0.2) 2%, rgba(90, 255, 210, 0.2) 4%, rgba(100, 150, 255, 0.2) 6%, rgba(255, 90, 170, 0.2) 8%);
+  background-size: 100% 100%;
+  will-change: transform;
+  animation-name: bp-foil-slide;
+}
+
+@keyframes bp-foil-slide {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-61.5%);
+  }
+}
+
+/* the "swipe here" light crosses the seam by transform */
+.bp-hint {
+  width: 100%;
+  height: calc(3.6 * var(--u));
+  margin-left: 0;
+  border-radius: 0;
+  background: none;
+  will-change: transform, opacity;
+  animation-name: bp-hint-slide;
+}
+
+.bp-hint::before {
+  content: '';
+  position: absolute;
+  left: calc(-1.8 * var(--u));
+  top: 0;
+  width: calc(3.6 * var(--u));
+  height: calc(3.6 * var(--u));
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff, rgba(255, 226, 140, 0.8) 40%, transparent 70%);
+}
+
+@keyframes bp-hint-slide {
+  0% {
+    transform: translateX(0);
+    opacity: 0;
+  }
+  15%,
+  80% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(100%);
+    opacity: 0;
+  }
+}
+
+/* the sky breathes by opacity; the stars drift by transform */
+.rm-sky {
+  will-change: opacity;
+  animation-name: rm-breathe-o;
+}
+
+@keyframes rm-breathe-o {
+  50% {
+    opacity: 0.78;
+  }
+}
+
+.rm-stars {
+  top: -480px;
+  will-change: transform;
+  animation-name: rm-drift-t;
+}
+
+.rm-stars.two {
+  top: -510px;
+  animation-name: rm-drift-t2;
+}
+
+@keyframes rm-drift-t {
+  to {
+    transform: translateY(480px);
+  }
+}
+
+@keyframes rm-drift-t2 {
+  to {
+    transform: translateY(510px);
+  }
+}

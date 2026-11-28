@@ -148,6 +148,9 @@ export class SparkFx {
     this.ambient.colors = colors;
   }
 
+  /** Something was drawn on the last frame (the canvas needs clearing). */
+  private dirty = false;
+
   private tick = (now: number) => {
     this.raf = requestAnimationFrame(this.tick);
     const dt = Math.min(0.05, this.last ? (now - this.last) / 1000 : 0.016);
@@ -175,9 +178,12 @@ export class SparkFx {
         });
       }
     }
+    // nothing to draw and nothing left on the canvas: leave it alone (no upload every frame)
+    if (!this.ps.length && !this.dirty) return;
     const g = this.g;
     g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     g.clearRect(0, 0, this.w, this.h);
+    this.dirty = this.ps.length > 0;
     if (!this.ps.length) return;
     g.globalCompositeOperation = 'lighter';
     g.lineCap = 'round';

@@ -131,6 +131,15 @@ export class Stage {
       this.updateCamera();
     }
     for (const cb of this.frameCbs) cb(dt);
-    this.renderer.render(this.scene, this.camera);
+    // a full page (the booster, the stage select, the museum...) covers the table: keep its last frame
+    if (!this.covered()) this.renderer.render(this.scene, this.camera);
+  }
+
+  /** An opaque full-screen page lies over the table (fully faded in). */
+  private covered(): boolean {
+    const page = this.host.querySelector<HTMLElement>(':scope > #hud > .screen');
+    if (!page) return false;
+    const o = page.style.opacity;
+    return o === '' || Number(o) >= 0.999;
   }
 }
