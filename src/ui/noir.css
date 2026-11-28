@@ -743,3 +743,170 @@ svg [stroke='#2c7a14'] {
   top: calc(3.4 * var(--u));
   right: calc(4.4 * var(--u));
 }
+
+/* ---------------------------------------------------------------- home: the Achievements cover */
+/* the illustrated cup in its laurels, on a halo of light, with sparkles that come and go */
+.lb-card-art.trophy {
+  width: calc(21 * var(--u));
+  height: calc(21 * var(--u));
+  right: calc(2.4 * var(--u));
+  top: calc(2.6 * var(--u));
+  animation: lb-bob 3.4s ease-in-out infinite;
+}
+
+.lb-card-art.trophy svg {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  fill: initial;
+  filter: drop-shadow(0 calc(0.6 * var(--u)) calc(0.8 * var(--u)) rgba(0, 0, 0, 0.55));
+}
+
+.lb-halo {
+  position: absolute;
+  inset: -12%;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, rgba(255, 228, 150, 0.42) 0%, rgba(255, 210, 110, 0.14) 38%, transparent 66%),
+    repeating-conic-gradient(rgba(255, 225, 150, 0.12) 0deg 6deg, transparent 6deg 20deg);
+  mask: radial-gradient(circle, #000 30%, transparent 68%);
+  -webkit-mask: radial-gradient(circle, #000 30%, transparent 68%);
+  animation: lb-halo-turn 24s linear infinite;
+}
+
+@keyframes lb-halo-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.lb-spark {
+  position: absolute;
+  width: calc(2.6 * var(--u));
+  height: calc(2.6 * var(--u));
+  background: #fff6d6;
+  clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%);
+  filter: drop-shadow(0 0 calc(0.8 * var(--u)) rgba(255, 220, 120, 0.9));
+  opacity: 0;
+  animation: lb-spark 2.6s ease-in-out infinite;
+}
+
+.lb-spark.s1 {
+  left: 18%;
+  top: 14%;
+}
+
+.lb-spark.s2 {
+  right: 10%;
+  top: 34%;
+  width: calc(1.9 * var(--u));
+  height: calc(1.9 * var(--u));
+  animation-delay: 0.9s;
+}
+
+.lb-spark.s3 {
+  left: 30%;
+  bottom: 20%;
+  width: calc(1.6 * var(--u));
+  height: calc(1.6 * var(--u));
+  animation-delay: 1.7s;
+}
+
+@keyframes lb-spark {
+  0%,
+  100% {
+    opacity: 0;
+    transform: scale(0.3) rotate(0deg);
+  }
+  45% {
+    opacity: 1;
+    transform: scale(1) rotate(45deg);
+  }
+}
+
+/* the progress bar: a gold fill in a dark groove */
+.lb-card.ach .lb-bar {
+  height: calc(1.8 * var(--u));
+  background: rgba(0, 0, 0, 0.55);
+  box-shadow:
+    inset 0 calc(0.3 * var(--u)) calc(0.5 * var(--u)) rgba(0, 0, 0, 0.6),
+    0 0 0 calc(0.2 * var(--u)) rgba(240, 205, 120, 0.35);
+}
+
+/* a medal for each tier, with its count */
+.lb-tiers {
+  display: flex;
+  gap: calc(1.6 * var(--u));
+  margin-top: calc(0.8 * var(--u));
+}
+
+.lb-tiers i {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(0.6 * var(--u));
+  font: 700 calc(2.6 * var(--u)) / 1 'Barlow Condensed';
+  font-style: normal;
+  color: rgba(243, 239, 230, 0.55);
+}
+
+.lb-tiers i.on {
+  color: var(--ng-text);
+}
+
+.lb-tiers b {
+  width: calc(2.8 * var(--u));
+  height: calc(2.8 * var(--u));
+  border-radius: 50%;
+  --m1: #f3c193;
+  --m2: #c07a3c;
+  --m3: #6e3d14;
+  background: radial-gradient(circle at 35% 30%, var(--m1), var(--m2) 55%, var(--m3));
+  box-shadow:
+    0 0 0 calc(0.22 * var(--u)) rgba(0, 0, 0, 0.45),
+    inset 0 0 0 calc(0.35 * var(--u)) rgba(255, 255, 255, 0.18);
+  opacity: 0.6;
+}
+
+.lb-tiers i.on b {
+  opacity: 1;
+}
+
+.lb-tiers [data-tier='silver'] b {
+  --m1: #ffffff;
+  --m2: #b9c0c8;
+  --m3: #5e6670;
+}
+
+.lb-tiers [data-tier='gold'] b {
+  --m1: #fff3c4;
+  --m2: #e6c35a;
+  --m3: #8c6a1f;
+}
+
+.lb-tiers [data-tier='platinum'] b {
+  --m1: #f2fbff;
+  --m2: #9fe0f2;
+  --m3: #3b7e95;
+}
+
+/* the cup sits clear of the title below it */
+.lb-card-art.trophy {
+  width: calc(18.5 * var(--u));
+  height: calc(18.5 * var(--u));
+  right: calc(3 * var(--u));
+  top: calc(2.2 * var(--u));
+}
+
+.lb-card-art.trophy {
+  width: calc(17 * var(--u));
+  height: calc(17 * var(--u));
+  top: calc(0.9 * var(--u));
+}
+
+.lb-card.ach .lb-card-txt {
+  gap: calc(0.7 * var(--u));
+}
+
+.lb-card.ach .lb-tiers {
+  margin-top: calc(0.4 * var(--u));
+}
