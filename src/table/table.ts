@@ -5,13 +5,13 @@ import type { Stage } from './stage';
 import { CARD_H, CARD_W } from './cardMesh';
 
 export const FELTS = {
-  lobby: '#14583a',
+  lobby: '#0e3f2a',
   /** The table: casino green (a run's First Table, and the Free Battle). */
-  trump21: '#17703d',
+  trump21: '#0f5530',
   /** A run's Second Table: casino blue. */
-  second: '#1b4f96',
+  second: '#163e76',
   /** A run's Royal Table: red. */
-  boss: '#8e1622',
+  boss: '#701119',
 } as const;
 export type FeltKey = keyof typeof FELTS;
 
@@ -112,7 +112,7 @@ export class Table {
   }
 
   private buildRail() {
-    const leather = new THREE.MeshStandardMaterial({ color: '#2a160c', roughness: 0.48, metalness: 0 });
+    const leather = new THREE.MeshStandardMaterial({ color: '#121113', roughness: 0.42, metalness: 0 });
     const gold = new THREE.MeshStandardMaterial({ color: '#d9b45c', roughness: 0.28, metalness: 1 });
     const pad = new THREE.Mesh(new THREE.CapsuleGeometry(0.26, 12, 8, 24).rotateZ(Math.PI / 2), leather);
     pad.position.y = 0.2;

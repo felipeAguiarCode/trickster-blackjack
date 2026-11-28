@@ -4,7 +4,7 @@
   justify-content: flex-start;
   gap: calc(2 * var(--u));
   padding: max(calc(4 * var(--u)), env(safe-area-inset-top)) 0 max(calc(3 * var(--u)), env(safe-area-inset-bottom));
-  background: #05040b;
+  background: #080807;
   overflow: hidden;
 }
 
@@ -126,7 +126,7 @@
 }
 
 .bp-pcap b {
-  font: 800 calc(3.4 * var(--u)) / 1.05 'Cinzel';
+  font: 800 calc(3.81 * var(--u)) / 1.05 'Barlow Condensed';
   color: var(--cat);
   text-shadow: 0 0 calc(1.6 * var(--u)) color-mix(in srgb, var(--cat) 60%, transparent);
 }
@@ -259,7 +259,7 @@
 }
 
 .bp-brand {
-  font: 900 calc(3.8 * var(--u)) / 1 'Cinzel';
+  font: 800 calc(4.26 * var(--u)) / 1 'Barlow Condensed';
   letter-spacing: 0.22em;
   color: #fff3cf;
   text-shadow:
@@ -289,7 +289,7 @@
 }
 
 .bp-art b {
-  font: 900 calc(6.6 * var(--u)) / 1 'Cinzel';
+  font: 800 calc(7.39 * var(--u)) / 1 'Barlow Condensed';
   letter-spacing: 0.08em;
   background: linear-gradient(180deg, #fffbe8, #ffe08a 45%, #c8901e);
   -webkit-background-clip: text;
@@ -302,7 +302,7 @@
   padding: calc(0.7 * var(--u)) calc(2.2 * var(--u));
   border-radius: calc(3 * var(--u));
   background: rgba(0, 0, 0, 0.45);
-  font: italic 800 calc(2.5 * var(--u)) / 1 'Barlow Condensed';
+  font: 800 calc(2.5 * var(--u)) / 1 'Barlow Condensed';
   letter-spacing: 0.06em;
   white-space: nowrap;
   text-transform: uppercase;
@@ -626,13 +626,13 @@
   font: 700 calc(3 * var(--u)) / 1 'Barlow Condensed';
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: #c9d0da;
+  color: #d4d2cf;
 }
 
 .bp-count {
   display: inline-block;
   margin-left: calc(0.8 * var(--u));
-  font: 800 calc(3.8 * var(--u)) / 1 'Cinzel';
+  font: 800 calc(4.26 * var(--u)) / 1 'Barlow Condensed';
   color: #f0d58f;
 }
 
@@ -749,7 +749,7 @@
   padding: calc(1 * var(--u));
   background: none;
   font: 600 calc(3.4 * var(--u)) / 1 'Barlow Condensed';
-  color: #aeb6c2;
+  color: #bcb9b4;
   text-decoration: underline;
 }
 

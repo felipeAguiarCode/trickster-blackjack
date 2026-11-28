@@ -30,7 +30,7 @@
   margin-left: calc(-50 * var(--u));
   translate: 0 -55%;
   text-align: center;
-  font: 900 calc(92 * var(--u)) / 1 'Cinzel';
+  font: 800 calc(103.04 * var(--u)) / 1 'Barlow Condensed';
   color: rgba(150, 8, 20, 0.28);
   -webkit-text-stroke: calc(0.8 * var(--u)) rgba(222, 30, 48, 0.85);
   text-shadow: 0 0 calc(6 * var(--u)) rgba(200, 20, 30, 0.45);
@@ -113,14 +113,14 @@
 .bc-lead {
   align-self: flex-start;
   margin: calc(0.8 * var(--u)) 0 calc(-1.4 * var(--u)) calc(11 * var(--u));
-  font: 900 calc(5.2 * var(--u)) / 1 'Cinzel';
+  font: 800 calc(5.82 * var(--u)) / 1 'Barlow Condensed';
   letter-spacing: 0.22em;
   color: #fff1e8;
   filter: url(#bc-ink) drop-shadow(0 calc(0.4 * var(--u)) 0 #1a0204);
 }
 
 .bc-name {
-  font-family: 'Cinzel';
+  font-family: 'Barlow Condensed';
   font-weight: 900;
   line-height: 0.95;
   letter-spacing: 0.02em;
@@ -135,7 +135,7 @@
   align-self: flex-end;
   margin: calc(0.6 * var(--u)) calc(9 * var(--u)) 0 0;
   padding: calc(0.9 * var(--u)) calc(2.6 * var(--u)) calc(1 * var(--u));
-  font: 700 calc(3.3 * var(--u)) / 1 'Cinzel';
+  font: 700 calc(3.7 * var(--u)) / 1 'Barlow Condensed';
   letter-spacing: 0.14em;
   text-transform: uppercase;
   white-space: nowrap;
@@ -167,7 +167,7 @@
 
 .bc-rule i {
   padding: calc(0.9 * var(--u)) calc(2.6 * var(--u));
-  font: italic 900 calc(3 * var(--u)) / 1 'Barlow Condensed';
+  font: 900 calc(3 * var(--u)) / 1 'Barlow Condensed';
   letter-spacing: 0.24em;
   text-transform: uppercase;
   color: #fff;
@@ -177,7 +177,7 @@
 }
 
 .bc-rule strong {
-  font: 900 calc(6 * var(--u)) / 1.05 'Cinzel';
+  font: 800 calc(6.72 * var(--u)) / 1.05 'Barlow Condensed';
   color: #ffe39a;
   text-shadow: 0 calc(0.4 * var(--u)) 0 #1a0204;
 }

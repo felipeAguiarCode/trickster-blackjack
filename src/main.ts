@@ -14,6 +14,7 @@ import { setLang, t } from './core/i18n';
 import { loadSettings } from './core/settings';
 import { App } from './app';
 import { Splash } from './ui/splash';
+import './ui/noir.css';
 
 setLang(loadSettings().lang);
 

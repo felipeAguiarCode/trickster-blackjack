@@ -19,7 +19,7 @@
 .tg-dim {
   position: absolute;
   inset: 0;
-  background: radial-gradient(ellipse 85% 55% at 50% var(--cy), rgba(14, 9, 26, 0.8), rgba(3, 2, 8, 0.93) 75%);
+  background: radial-gradient(ellipse 85% 55% at 50% var(--cy), rgba(19, 18, 16, 0.8), rgba(5, 5, 5, 0.93) 75%);
   opacity: 0;
 }
 
@@ -103,7 +103,7 @@
   white-space: nowrap;
   padding: calc(1.2 * var(--u)) calc(3.4 * var(--u)) calc(1.4 * var(--u));
   border-radius: calc(2 * var(--u));
-  background: linear-gradient(180deg, rgba(36, 26, 52, 0.94), rgba(14, 10, 22, 0.94));
+  background: linear-gradient(180deg, rgba(42, 40, 36, 0.94), rgba(17, 16, 15, 0.94));
   border: calc(0.35 * var(--u)) solid #d6b46a;
   box-shadow:
     0 calc(0.8 * var(--u)) calc(2.4 * var(--u)) rgba(0, 0, 0, 0.6),
@@ -111,7 +111,7 @@
 }
 
 .tg-call b {
-  font: 900 calc(5 * var(--u)) / 1 'Cinzel';
+  font: 800 calc(5.6 * var(--u)) / 1 'Barlow Condensed';
   letter-spacing: 0.08em;
   color: #ffe39a;
   text-shadow:
@@ -155,7 +155,7 @@
 }
 
 .tg-text b {
-  font: 900 calc(6.2 * var(--u)) / 1.05 'Cinzel';
+  font: 800 calc(6.94 * var(--u)) / 1.05 'Barlow Condensed';
   color: #fff3cf;
   text-shadow:
     0 0 calc(2.4 * var(--u)) color-mix(in srgb, var(--rc) 70%, transparent),
@@ -169,15 +169,15 @@
 }
 
 .tg-meta i {
-  font: italic 800 calc(3.2 * var(--u)) / 1 'Barlow Condensed';
+  font: 800 calc(3.2 * var(--u)) / 1 'Barlow Condensed';
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--rt);
 }
 
 .tg-text em {
-  font: italic 600 calc(2.8 * var(--u)) / 1.1 'Barlow Condensed';
-  color: #a9b3c2;
+  font: 600 calc(2.8 * var(--u)) / 1.1 'Barlow Condensed';
+  color: #b9b7b2;
 }
 
 .tg-text p {
@@ -187,7 +187,7 @@
   border-radius: calc(2.2 * var(--u));
   font: 500 calc(4.4 * var(--u)) / 1.25 'Barlow Condensed';
   color: #f6eedb;
-  background: rgba(10, 7, 18, 0.72);
+  background: rgba(13, 13, 12, 0.72);
   border: calc(0.3 * var(--u)) solid color-mix(in srgb, var(--rc) 60%, transparent);
   box-shadow: 0 0 calc(3 * var(--u)) color-mix(in srgb, var(--rc) 25%, transparent);
 }
